@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "protonvpn-id-1",
   "title": "Install Proton VPN",
   "description": "Proton VPN is a privacy-focused VPN service. This installs the Proton VPN desktop app and/or the protonvpn command-line tool from the Arch [extra] repository (a community-maintained package, no AUR needed), together with the helpers they need: NetworkManager, a keyring and a network applet. The latest version is detected automatically.",
