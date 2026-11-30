@@ -2,33 +2,58 @@
 
 File: `.github/workflows/release.yml`
 
-The workflow runs inside an **`archlinux:latest` container**, builds once, and produces:
+The release is built in **two independent containers** and published by a
+third job:
 
-| Artifact | Contents |
-|---|---|
-| `tux-store-<version>-x86_64-linux.tar.gz` | portable build: `tux-store`, `libtux_*.so`, `data/`, `LICENSE`, `README.md`; runs in place |
-| `tux-store-<version>-1-x86_64.pkg.tar.zst` | Arch package built by `makepkg` from `packaging/PKGBUILD` |
-| `SHA256SUMS` | checksums of both |
+| Job | Container | Artifacts |
+|---|---|---|
+| `arch` | `archlinux:latest` | `tux-store-<version>-1-x86_64.pkg.tar.zst` only — unchanged `makepkg` + `packaging/PKGBUILD` behaviour |
+| `ubuntu` | `ubuntu:22.04` | `tux-store-<version>-x86_64-linux.tar.gz` (same name/pattern as before) and `tux-store_<version>_amd64.deb` |
+| `release` | `ubuntu-latest` | downloads both, writes `SHA256SUMS`, publishes the GitHub Release |
+
+The portable tarball and the `.deb` both come from the **Ubuntu 22.04** build
+(`glibc 2.35` baseline). That build uses
+`cargo build --profile dist --workspace --no-default-features`:
+
+- the `libalpm` Cargo feature is **off**, so neither `tux-store` nor any
+  `libtux_*.so` has a `NEEDED` entry for `libalpm.so`;
+- only the Direct engine is compiled in; the Libalpm choice is hidden and a
+  saved `libalpm` setting falls back to Direct with a small notice;
+- no symbol newer than `GLIBC_2.35` is referenced (the old `GLIBC_2.43`
+  `atan2f` / `acosf` requirements came from an Arch-built `libtux_ui.so`);
+- on a machine without a package adapter (Ubuntu → apt) the store opens and
+  shows only the add-on scripts whose `package_manager` matches (`apt` or
+  `any`). No apt adapter is shipped yet.
+
+See [PORTABLE_LINUX_BUILD.md](PORTABLE_LINUX_BUILD.md) for the rationale and
+the verification script (`packaging/check-portable.sh`).
 
 ## Triggers
 
-- **Push a tag** `v*` (e.g. `v0.2.1`): builds, then publishes a GitHub Release with the three files.
-- **Manual run** (*Actions → Release → Run workflow*): builds and uploads the files as workflow artifacts only.
+- **Push a tag** `v*` (e.g. `v0.2.1`): builds both containers, then publishes a
+  GitHub Release with all files plus `SHA256SUMS`.
+- **Manual run** (*Actions → Release → Run workflow*): builds and uploads the
+  files as workflow artifacts only.
 
-The version is the tag without the leading `v`; for manual runs it is the `version` in the root `Cargo.toml`.
+The version is the tag without the leading `v`; for manual runs it is the
+`version` in the root `Cargo.toml`.
 
 ## Steps
 
-1. Install the build dependencies with `pacman` (`base-devel`, `rust`, `git`, Slint's system libraries).
-2. Create an unprivileged `builder` user — `makepkg` refuses to run as root.
-3. `makepkg` runs `packaging/PKGBUILD`, which compiles the whole workspace (`cargo build --release`) and runs `make install` into the package.
-4. The tarball is assembled from the finished `target/release` directory (no second compile).
-5. Checksums are written and everything is uploaded.
+1. **arch** installs build dependencies with `pacman`, creates an unprivileged
+   `builder` (`makepkg` refuses root), runs `makepkg` from `packaging/` and
+   verifies that every `libtux_*.so` dlopens cleanly. Its Cargo build uses the
+   default features, so the Arch package still has pacman + libalpm support.
+2. **ubuntu** installs build dependencies with `apt`, installs stable Rust via
+   `rustup`, then runs `packaging/build-portable.sh`. That script compiles with
+   `--no-default-features`, assembles the tar.gz and the `.deb` (including
+   `DEBIAN/control`), and runs `packaging/check-portable.sh`.
+3. **release** merges the two artifacts, writes `SHA256SUMS` and publishes.
 
 ## Cutting a release
 
 ```bash
-# bump `version` in Cargo.toml (workspace) and, optionally, pkgver in packaging/PKGBUILD
+# bump `version` in Cargo.toml (workspace); pkgver in PKGBUILD is set from the tag
 git commit -am "Release 0.2.1"
 git tag v0.2.1
 git push origin main v0.2.1
@@ -37,13 +62,22 @@ git push origin main v0.2.1
 ## Installing the result
 
 ```bash
+# Arch (full pacman/libalpm support)
 sudo pacman -U tux-store-0.2.1-1-x86_64.pkg.tar.zst
-# or
+
+# Debian / Ubuntu / any glibc >= 2.35 (add-on scripts only, no libalpm)
+sudo apt install ./tux-store_0.2.1_amd64.deb
+# or, portably:
 tar xzf tux-store-0.2.1-x86_64-linux.tar.gz && ./tux-store-0.2.1/tux-store
 ```
 
 ## Notes
 
-- Arch packages are `.pkg.tar.zst` by default. To get `.pkg.tar.gz` instead, export `PKGEXT=.pkg.tar.gz` for the `makepkg` step; `pacman -U` installs either.
-- Runtime dependencies of the package: `pacman polkit util-linux xdg-utils fontconfig libxkbcommon libglvnd`; optional `pacman-contrib` for the Updates tab.
-- The workflow overrides `pkgver` from the tag, so `packaging/PKGBUILD` does not need editing for every release.
+- Arch packages are `.pkg.tar.zst` by default (`PKGEXT` can override this).
+- Arch runtime dependencies: `pacman polkit util-linux xdg-utils fontconfig
+  libxkbcommon libglvnd`; optional `pacman-contrib` for the Updates tab.
+- Portable runtime dependencies: `libc6 (>= 2.35)`, `libgcc-s1`,
+  `libfontconfig1`, `curl`, `xdg-utils`, `polkit`, `util-linux`.
+- `TUX_BACKEND=pacman` on a non-Arch machine no longer crashes or hangs: the
+  override is checked for a real command/database, a notice is shown, and
+  automatic detection takes over.
