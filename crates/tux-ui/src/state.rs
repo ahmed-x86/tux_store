@@ -400,7 +400,7 @@ impl State {
         ui.set_can_install(self.backend.capabilities.install);
         ui.set_can_remove(self.backend.capabilities.remove);
         ui.set_can_update(self.backend.capabilities.updates && self.backend.capabilities.system_upgrade);
-        ui.set_engine_enabled(self.backend.is_supported());
+        ui.set_engine_enabled(self.backend.supports(Feature::Details));
     }
 
     // ───────────────────────── bus → UI ─────────────────────────
@@ -1528,7 +1528,9 @@ impl State {
         // else: the side menu, search, tabs and package pages ask for their
         // data when they are opened.
         self.bus.publish(&Message::HomeRequested);
-        self.bus.publish(&Message::CoversRequested);
+        if self.backend.supports(Feature::Search) {
+            self.bus.publish(&Message::CoversRequested);
+        }
     }
 
     /// The Engine setting changed: persist it, tell the backends, and refresh
@@ -1573,7 +1575,12 @@ impl State {
     }
 
     pub fn open_by_name(&mut self, name: String) {
-        if !self.backend.supports(Feature::Details) {
+        // Add-on packages have their own page even when there is no package
+        // adapter (apt/dnf): only their JSON is needed.
+        let is_script = tux_abi::script::load_all_for(self.backend.kind)
+            .iter()
+            .any(|l| l.script.id == name);
+        if !self.backend.supports(Feature::Details) && !is_script {
             return;
         }
         self.bus.publish(&Message::ExactRequested { name });
@@ -1653,7 +1660,11 @@ impl State {
         let q = raw.trim().to_string();
         self.search_query = q.clone();
         let Some(ui) = self.ui.upgrade() else { return };
-        if q.is_empty() || !self.backend.supports(Feature::Search) {
+        // Without a package adapter (apt/dnf) search still answers with
+        // standalone add-on packages, so keep the box usable there.
+        if q.is_empty()
+            || (!self.backend.supports(Feature::Search) && !self.backend.supports(Feature::Addons))
+        {
             self.search_paged.reset(Vec::new());
             self.search.set_vec(Vec::new());
             ui.set_has_more_results(false);
@@ -1802,7 +1813,7 @@ impl State {
             }
         }
         // Add-on packages can have screenshots too (declared in their JSON).
-        if backend_details && !is_local {
+        if (backend_details || is_script) && !is_local {
             self.bus.publish(&Message::ScreenshotsRequested {
                 name: pkg.name.clone(),
             });
