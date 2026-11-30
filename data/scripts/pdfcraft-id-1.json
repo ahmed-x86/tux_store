@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "pdfcraft-id-1",
   "title": "Install PdfCraft",
   "description": "PdfCraft is an open-source PDF workbench: read, organize, combine, split and secure PDFs. This downloads the latest Linux AppImage from GitHub, You choose how to install it: wrap the official AppImage into a local pacman package (icon + desktop entry + a pdfcraft command), or install the official native Arch package (.pkg.tar.zst) directly. The latest version is detected automatically.",
