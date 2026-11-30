@@ -16,19 +16,21 @@ cd "$ROOT"
 VERSION="${VERSION:-$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)}"
 OUT="${OUT:-dist}"
 TARGET_DIR="${CARGO_TARGET_DIR:-target/ubuntu}"
+# Custom Cargo profiles get their own directory: profile "dist" -> <target>/dist.
+BIN_DIR="$TARGET_DIR/dist"
 NAME="tux-store-${VERSION}-x86_64-linux"
 STAGE_ROOT="$(mktemp -d)"
 STAGE="$STAGE_ROOT/$NAME"
 
 echo "== building portable Tux Store $VERSION (glibc baseline: $(ldd --version | head -1))"
-echo "== cargo target: $TARGET_DIR"
+echo "== cargo target: $TARGET_DIR (binaries in $BIN_DIR)"
 
 CARGO_TARGET_DIR="$TARGET_DIR" \
   cargo build --profile dist --workspace --no-default-features
 
 mkdir -p "$STAGE"
-install -m755 "$TARGET_DIR/tux-store" "$STAGE/"
-install -m755 "$TARGET_DIR"/libtux_*.so "$STAGE/"
+install -m755 "$BIN_DIR/tux-store" "$STAGE/"
+install -m755 "$BIN_DIR"/libtux_*.so "$STAGE/"
 cp -r data "$STAGE/data"
 cp LICENSE README.md "$STAGE/"
 
@@ -44,8 +46,8 @@ mkdir -p "$DEB_ROOT/DEBIAN" \
          "$DEB_ROOT/usr/share/tux-store" \
          "$DEB_ROOT/usr/share/applications"
 
-install -m755 "$TARGET_DIR/tux-store" "$DEB_ROOT/usr/bin/tux-store"
-install -m755 "$TARGET_DIR"/libtux_*.so "$DEB_ROOT/usr/lib/tux-store/"
+install -m755 "$BIN_DIR/tux-store" "$DEB_ROOT/usr/bin/tux-store"
+install -m755 "$BIN_DIR"/libtux_*.so "$DEB_ROOT/usr/lib/tux-store/"
 cp -r data/. "$DEB_ROOT/usr/share/tux-store/"
 install -m644 packaging/tux-store.desktop "$DEB_ROOT/usr/share/applications/tux-store.desktop"
 install -Dm644 LICENSE "$DEB_ROOT/usr/share/doc/tux-store/copyright" 2>/dev/null || \
@@ -81,7 +83,7 @@ chmod 755 "$DEB_ROOT/DEBIAN/postinst" "$DEB_ROOT/DEBIAN/postrm"
 dpkg-deb --build --root-owner-group "$DEB_ROOT" "$OUT/tux-store_${VERSION}_amd64.deb"
 echo "== wrote $OUT/tux-store_${VERSION}_amd64.deb"
 
-"$ROOT/packaging/check-portable.sh" "$TARGET_DIR"
+"$ROOT/packaging/check-portable.sh" "$BIN_DIR"
 
 rm -rf "$STAGE_ROOT"
 echo "== portable artifacts ready in $OUT"

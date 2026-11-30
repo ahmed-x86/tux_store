@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Verify a --no-default-features build is safe to ship to arbitrary distros.
-# Usage: ./packaging/check-portable.sh [target-dir]
+# Usage: ./packaging/check-portable.sh [bin-dir]
+# The default is the "dist" profile inside the portable target directory.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TARGET_DIR="${1:-${CARGO_TARGET_DIR:-target/ubuntu}}"
+BIN_DIR="${1:-${CARGO_TARGET_DIR:-target/ubuntu}/dist}"
 MAX_GLIBC="${MAX_GLIBC:-2.35}"
 fail=0
 
@@ -20,7 +21,9 @@ check_file() {
   highest="$(objdump -T "$f" 2>/dev/null | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1 || true)"
   if [[ -n "$highest" ]]; then
     echo "   highest GLIBC requirement: $highest"
-    if [[ "$(printf '%s\n%s\n' "$MAX_GLIBC" "$highest" | sort -V | head -1)" != "$MAX_GLIBC" ]]; then
+    # sort -V puts the smaller version first: if that is not `highest`, then
+    # `highest` is newer than the allowed baseline.
+    if [[ "$(printf '%s\n%s\n' "$MAX_GLIBC" "$highest" | sort -V | head -1)" != "$highest" ]]; then
       echo "::error::$(basename "$f") needs GLIBC_$highest (> $MAX_GLIBC)"; fail=1
     fi
   fi
@@ -31,7 +34,7 @@ check_file() {
   fi
 }
 
-for f in "$TARGET_DIR/tux-store" "$TARGET_DIR"/libtux_*.so; do
+for f in "$BIN_DIR/tux-store" "$BIN_DIR"/libtux_*.so; do
   [[ -f "$f" ]] || { echo "::error::missing $f"; fail=1; continue; }
   check_file "$f"
 done
