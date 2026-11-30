@@ -76,6 +76,7 @@ export component SettingsView inherits Rectangle {
     in property <string> cache-status;
     in property <string> engine;
     in property <bool> engine-enabled: true;
+    in property <bool> engine-libalpm-available: true;
     in property <string> backend-message;
     callback back-clicked();
     callback theme-selected(bool);
@@ -143,7 +144,7 @@ export component SettingsView inherits Rectangle {
                                     enabled: root.engine-enabled;
                                     clicked => { root.engine-selected("direct"); }
                                 }
-                                ChoiceButton {
+                                if root.engine-libalpm-available : ChoiceButton {
                                     label: Strings.engine-libalpm;
                                     width: 110px;
                                     selected: root.engine == "libalpm";
