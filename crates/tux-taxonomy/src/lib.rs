@@ -143,7 +143,7 @@ fn build_categories(index: &SyncIndex) -> Categories {
     // they belong to. Custom add-on categories (`data/addon_categories/…`) are
     // store rows rather than AppStream ones; they come first, and their ids are
     // prefixed with `addon:` so they can never collide with an AppStream id.
-    let addon_categories = tux_abi::addon_category::load_all();
+    let addon_categories = tux_abi::addon_category::load_all_for(tux_backend::detect().kind);
     let mut buckets: Vec<tux_appstream::Bucket> = addon_categories
         .iter()
         .map(|l| tux_appstream::Bucket {
@@ -424,6 +424,7 @@ mod tests {
             title: "ArtCraft".into(),
             description: String::new(),
             icon: None,
+            package_manager: tux_abi::PackageManagers::default(),
         };
         let loaded = tux_abi::addon_category::LoadedCategory {
             category: custom,
