@@ -32,6 +32,7 @@ mkdir -p "$STAGE"
 install -m755 "$BIN_DIR/tux-store" "$STAGE/"
 install -m755 "$BIN_DIR"/libtux_*.so "$STAGE/"
 cp -r data "$STAGE/data"
+cp -r data_apt "$STAGE/data_apt"
 cp LICENSE README.md "$STAGE/"
 
 mkdir -p "$OUT"
@@ -49,6 +50,7 @@ mkdir -p "$DEB_ROOT/DEBIAN" \
 install -m755 "$BIN_DIR/tux-store" "$DEB_ROOT/usr/bin/tux-store"
 install -m755 "$BIN_DIR"/libtux_*.so "$DEB_ROOT/usr/lib/tux-store/"
 cp -r data/. "$DEB_ROOT/usr/share/tux-store/"
+cp -r data_apt "$DEB_ROOT/usr/share/tux-store/data_apt"
 install -m644 packaging/tux-store.desktop "$DEB_ROOT/usr/share/applications/tux-store.desktop"
 install -Dm644 LICENSE "$DEB_ROOT/usr/share/doc/tux-store/copyright" 2>/dev/null || \
   { mkdir -p "$DEB_ROOT/usr/share/doc/tux-store"; cp LICENSE "$DEB_ROOT/usr/share/doc/tux-store/copyright"; }
