@@ -120,7 +120,7 @@ impl Module for ThumbnailModule {
     fn on_message(&self, msg: Message) {
         match msg {
             Message::IconRequested { name, .. } => {
-                if !self.supports(Feature::Search) {
+                if !self.allows(Feature::Search, Some(&name)) {
                     return;
                 }
                 if !is_valid_package_name(&name) {
@@ -150,7 +150,7 @@ impl Module for ThumbnailModule {
                 });
             }
             Message::ScreenshotsRequested { name } => {
-                if !self.supports(Feature::Details) {
+                if !self.allows(Feature::Details, Some(&name)) {
                     return;
                 }
                 let (bus, shots) = (self.bus, self.shots.clone());
@@ -172,6 +172,24 @@ impl Module for ThumbnailModule {
 }
 
 impl ThumbnailModule {
+    /// A standalone add-on still has an icon and screenshots when there is no
+    /// package adapter: the files live next to its JSON, not in pacman.
+    fn allows(&self, feature: Feature, name: Option<&str>) -> bool {
+        if self.backend.supports(feature) {
+            return true;
+        }
+        if self.backend.supports(Feature::Addons)
+            && name.is_some_and(|n| {
+                tux_abi::script::load_all_for(self.backend.kind)
+                    .iter()
+                    .any(|l| l.script.id == n)
+            })
+        {
+            return true;
+        }
+        self.supports(feature)
+    }
+
     /// Thumbnails are only useful for packages the backend can list. Unknown
     /// managers get the typed "unsupported" answer instead of a stalled job.
     fn supports(&self, feature: Feature) -> bool {
