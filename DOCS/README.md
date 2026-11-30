@@ -12,6 +12,9 @@ what you are changing. A full Arabic translation of every page lives in
 | [MESSAGE_BUS.md](MESSAGE_BUS.md) | every message, who sends it and who reacts |
 | [PACKAGE_MODEL.md](PACKAGE_MODEL.md) | shared types in `tux-abi` and text helpers |
 | [PACMAN_MANAGER.md](PACMAN_MANAGER.md) | pacman queries, search, details, installed and update lists |
+| [APT_SYSTEM.md](APT_SYSTEM.md) | user-facing overview of apt support: what works, what does not, `TUX_BACKEND=apt` and backend-aware data |
+| [all_pacman_command_used.md](all_pacman_command_used.md) | every pacman surface, as the map for adding an adapter |
+| [all_apt_command_used.md](all_apt_command_used.md) | every apt/dpkg command, file read and data file used by the apt adapter |
 | [ARABIC_SEARCH.md](ARABIC_SEARCH.md) | Arabic letter folding, search keys and description matching |
 | [TAXONOMY.md](TAXONOMY.md) | side menu: repositories, groups/families, AppStream categories, add-on category metadata |
 | [HIDDEN_PACKAGES.md](HIDDEN_PACKAGES.md) | `hidden_packages.json` and every surface it filters |
