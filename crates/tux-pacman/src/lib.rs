@@ -6,3 +6,4 @@ pub mod progress;
 pub mod queries;
 pub mod runner;
 pub mod taxonomy;
+pub mod vercmp;
