@@ -5,7 +5,7 @@
 //! shipped with the store only gets evaluated when the user asked for it.
 
 use crate::runner::run_check;
-use tux_abi::script::{load_all, CommandSpec, Origin, Vars};
+use tux_abi::script::{load_all_for, CommandSpec, Origin, Vars};
 use tux_abi::{Bus, Message, ScriptValues};
 
 /// First number on the last non-empty line, rounded up (megabytes).
@@ -28,7 +28,12 @@ fn output_of(spec: &CommandSpec, vars: &Vars, path: &std::path::Path) -> Option<
 }
 
 pub fn run(bus: Bus, id: &str, confirmed: bool) {
-    let Some(loaded) = load_all().into_iter().find(|l| l.script.id == id) else { return };
+    let Some(loaded) = load_all_for(tux_backend::detect().kind)
+        .into_iter()
+        .find(|l| l.script.id == id)
+    else {
+        return;
+    };
     if loaded.origin == Origin::User && !confirmed {
         log::warn!("add-on {id}: refusing to run value commands without the user's confirmation");
         return;
