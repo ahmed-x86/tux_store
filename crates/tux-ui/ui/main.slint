@@ -94,10 +94,12 @@ export component MainWindow inherits Window {
     // ── package-manager backend capabilities (read-only, set from Rust) ──
     in property <bool> backend-supported: true;
     in property <string> backend-message;
+    in property <string> backend-notice;
     in property <bool> can-install: true;
     in property <bool> can-remove: true;
     in property <bool> can-update: true;
     in property <bool> engine-enabled: true;
+    in property <bool> engine-libalpm-available: true;
 
     // ── side menu ──
     in-out property <bool> menu-open: false;
@@ -295,6 +297,29 @@ export component MainWindow inherits Window {
             }
         }
 
+        // One-line informational banner. Never covers the UI and never blocks
+        // input: it explains a refused backend override / missing engine /
+        // detected manager that has no package adapter yet.
+        if root.view == AppView.main && root.backend-notice != "" : Rectangle {
+            height: 34px;
+            background: Theme.surface0;
+            border-radius: 8px;
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: root.backend-notice;
+                        color: Theme.yellow;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
         // Home / search / Updates / Installed share one area. Home is only hidden
         // (not destroyed) when you switch tab or search, so it keeps its scroll.
         Rectangle {
@@ -410,6 +435,7 @@ export component MainWindow inherits Window {
         install-file-clicked => { root.install-file-clicked(); }
         remove-clicked(mode) => { root.remove-clicked(mode); }
         suggestion-clicked(p) => { root.app-clicked(p); }
+        member-clicked(p) => { root.app-clicked(p); }
         open-url(repo, name) => { root.open-url(repo, name); }
         addon-clicked(n) => { root.addon-clicked(n); }
         view-all-addons-clicked => { root.view = AppView.addons; root.view-all-addons-clicked(); }
@@ -432,6 +458,7 @@ export component MainWindow inherits Window {
         cache-status: root.cache-status;
         engine: root.engine;
         engine-enabled: root.engine-enabled;
+        engine-libalpm-available: root.engine-libalpm-available;
         backend-message: root.backend-message;
         back-clicked => { root.view = AppView.main; }
         theme-selected(dark) => { root.theme-changed(dark); }
