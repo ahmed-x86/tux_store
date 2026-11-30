@@ -333,6 +333,8 @@ pub struct FamilyConfig {
     pub labels: BTreeMap<String, String>,
     /// Hand-made families whose members do not share a first word.
     pub bundles: BTreeMap<String, Vec<String>>,
+    /// Which manager(s) this config is for. Missing = pacman.
+    pub package_manager: tux_abi::PackageManagers,
 }
 
 impl Default for FamilyConfig {
@@ -352,6 +354,7 @@ impl Default for FamilyConfig {
                 ("vst".to_string(), "VST plugins".to_string()),
             ]),
             bundles: BTreeMap::new(),
+            package_manager: tux_abi::PackageManagers::default(),
         }
     }
 }
@@ -360,10 +363,17 @@ impl FamilyConfig {
     /// `data/group-families.json`, overridden by the user's own copy in
     /// `~/.config/tux-store/group-families.json` when it exists.
     pub fn load() -> Self {
-        for file in [paths::config_dir().join("group-families.json"), paths::data_dir().join("group-families.json")] {
+        Self::load_for(tux_abi::BackendKind::Pacman)
+    }
+
+    pub fn load_for(kind: tux_abi::BackendKind) -> Self {
+        for shipped in [paths::config_dir().join("group-families.json"), paths::data_dir().join("group-families.json")] {
+            let file = paths::for_backend(&shipped, kind);
+            let file = if file.is_file() { file } else { shipped };
             if let Ok(text) = std::fs::read_to_string(&file) {
                 match serde_json::from_str::<FamilyConfig>(&text) {
-                    Ok(cfg) => return cfg,
+                    Ok(cfg) if cfg.package_manager.supports(kind) => return cfg,
+                    Ok(_) => continue,
                     Err(e) => log::warn!("{}: {e}", file.display()),
                 }
             }
@@ -470,7 +480,7 @@ pub fn build_entries(groups: &BTreeSet<String>, cfg: &FamilyConfig) -> Vec<Entry
 /// Rows of the Groups page, families collapsed (member rows have depth 1 and
 /// `parent` = the family key).
 pub fn group_entries(groups: &[Group], index: &SyncIndex) -> Vec<TaxonomyEntry> {
-    let cfg = FamilyConfig::load();
+    let cfg = FamilyConfig::load_for(tux_backend::detect().kind);
     let by_name: BTreeMap<&str, &Group> = groups.iter().map(|g| (g.name.as_str(), g)).collect();
     let names: BTreeSet<String> = groups.iter().map(|g| g.name.clone()).collect();
 
