@@ -32,6 +32,20 @@ pub struct Dependency {
     pub installed: bool,
 }
 
+/// One direct dependency of a meta package, resolved to a real package.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetaMember {
+    pub name: String,
+    pub repo: String,
+    pub version: String,
+    pub description: String,
+    pub installed: bool,
+    pub installed_size: u64,
+    /// What the plan would download for this member (0 when already installed).
+    pub download_size: u64,
+    pub will_install: bool,
+}
+
 /// Real transaction plan from pacman's own resolver.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PackageDetails {
@@ -48,6 +62,13 @@ pub struct PackageDetails {
     pub dependencies: Vec<Dependency>,
     /// `false` when pacman could not produce a plan (AUR / foreign package…).
     pub plan_ok: bool,
+    /// True for a dependency-only package (base-devel, base, *-meta…).
+    #[serde(default)]
+    pub is_meta: bool,
+    /// Direct `Depends On` members, resolved to real packages (first level
+    /// only, not the whole tree). Empty for ordinary packages.
+    #[serde(default)]
+    pub members: Vec<MetaMember>,
 }
 
 impl PackageDetails {
@@ -326,6 +347,11 @@ pub enum Message {
     /// to pacman must switch to it and drop its caches.
     EngineChanged {
         engine: Engine,
+    },
+    /// A short, non-blocking note for the UI: an invalid backend override,
+    /// an unavailable engine, or a detected manager without a package adapter.
+    Notice {
+        text: String,
     },
 
     // ── requests (UI → backends) ──
