@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "misterdownloadmanager-id-1",
   "title": "Install Mister Download Manager",
   "description": "Mister Download Manager is a download manager with browser extensions for Firefox and Chrome. This detects the latest release on GitHub, downloads the official Linux AppImage and wraps it into a local pacman package (icon + desktop entry + a misterdownloadmanager command). The latest version is detected automatically.",
