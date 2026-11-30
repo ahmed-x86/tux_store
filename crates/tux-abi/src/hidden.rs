@@ -9,6 +9,7 @@ use std::fs;
 use std::sync::OnceLock;
 use serde::Deserialize;
 
+use crate::backend::BackendKind;
 use crate::paths;
 use crate::text::is_valid_package_name;
 use crate::Package;
@@ -23,6 +24,9 @@ struct HiddenFile {
     #[serde(default)]
     #[allow(dead_code)]
     note: Option<String>,
+    /// Which manager(s) this file is for. Missing = pacman.
+    #[serde(default)]
+    package_manager: crate::PackageManagers,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -33,13 +37,22 @@ pub struct HiddenPackages {
 
 impl HiddenPackages {
     pub fn load() -> Self {
+        Self::load_for(BackendKind::Pacman)
+    }
+
+    pub fn load_for(kind: BackendKind) -> Self {
         let mut hidden = HashSet::new();
         let mut hide_in_installed = false;
 
-        for path in paths::hidden_packages_files() {
+        for shipped in paths::hidden_packages_files() {
+            let path = paths::for_backend(&shipped, kind);
+            let path = if path.is_file() { path } else { shipped.clone() };
             let Ok(text) = fs::read_to_string(&path) else { continue };
             match serde_json::from_str::<HiddenFile>(&text) {
                 Ok(f) => {
+                    if !f.package_manager.supports(kind) && path != shipped {
+                        continue;
+                    }
                     hide_in_installed |= f.hide_in_installed;
                     for name in f.hidden_packages {
                         let trimmed = name.trim();
