@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "podman-containers-id-1",
   "title": "Install Podman",
   "description": "Guided installation of Podman, the rootless container engine, with optional compose, Docker compatibility, image tools and a ready-to-use rootless setup.",
