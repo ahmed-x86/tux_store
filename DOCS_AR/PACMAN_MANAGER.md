@@ -10,6 +10,10 @@
 
 تحتوي `tux-abi::backend` على الأنواع `Backend` و`BackendKind` و`Capabilities` و`Feature` بوصفها بيانات فقط؛ وتكشف الحزمة الصغيرة `tux-backend` المدير النشط (`TUX_BACKEND` يتجاوزها، وإلا فتُفحص `/var/lib/pacman` و`pacman` و`apt-get` و`dnf` و`zypper` و`nix` بهذا الترتيب). تقرأ الواجهة القدرات ولا تشغّل pacman أبداً. تتحقق `tux-search` و`tux-install` و`tux-thumbnail` من الخلفية النشطة قبل الإجابة، وتردّ بـ `Message::Unsupported{backend, feature}` عندما لا يكون الطلب مدعوماً. يعرض pacman و libalpm مجموعة القدرات كاملة؛ أما المديرون الآخرون فمعروفون لكن بلا مُكيّف حزم: فهم يعرضون `Feature::Addons` فقط، لذا يُظهر المتجر إضافات السكربتات المستقلة بلا نتائج حزم (راجع [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md#package-managers) للحقل `package_manager` الذي يقرر أي سكربتات تظهر). يبقى كل كود pacman/libalpm في `tux-pacman`/`tux-libalpm` (إضافة إلى مُكيّفي `tux-search`/`tux-install`).
 
+يُتحقق من `TUX_BACKEND`: إذا كان التجاوز يسمّي مديرًا لا أمرًا تنفيذيًا ولا قاعدة بيانات له، يُرفض مع `Message::Notice` واحد غير حاجب ويعمل الكشف التلقائي (مثال: `TUX_BACKEND=pacman` على Ubuntu → «pacman is not available on this machine; detecting automatically»). والمدير المكتشف بلا مُكيّف يعرض إشعارًا قصيرًا آخر ويعمل بوضع الإضافات فقط.
+
+تبعية `alpm` خلف ميزة Cargo باسم `libalpm` (مفعّلة افتراضيًا لـ Arch، ومطفأة مع `cargo build --no-default-features`). بدونها يكون Direct هو المحرك الوحيد ولا يربط أي ملف `libalpm.so`. ويستخدم كاشف الرجع في Direct الدالة `tux_pacman::vercmp`، وهي نقل صرف بلغة Rust لمقارنة إصدارات pacman، فتعمل بدون libalpm أيضًا. راجع [PORTABLE_LINUX_BUILD.md](PORTABLE_LINUX_BUILD.md).
+
 ## `runner.rs`
 
 `run(program, args, timeout) -> Captured { stdout, stderr, code, timed_out }`
@@ -65,6 +69,17 @@
 5. تُرتَّب التبعيات بالمثبّتة أولاً (ترتيب مستقر).
 
 أي عمليتان بدلاً من أربع (`-Si`, `-Sp`, `-Q`, `-Si`).
+
+**الحزم الوصفية (Meta packages).** أي حزمة `Installed Size = 0` و`Depends On`
+مباشر غير فارغ هي حزمة تعتمد على غيرها فقط (`base-devel`، `base`،
+`plasma-meta`…)؛ لاحقة `-meta` مجرد إشارة مساعدة وليست شرطًا. القاعدة مطبّقة
+مرة واحدة في `tux-pacman::info` (`is_meta` / `is_meta_from_parts`)، و`direct_dep_names`
+يزيل قيود الإصدار مثل `glibc>=2.27`. كلا المحركين يستدعيانها، فيعطيان نفس
+النتيجة في Direct وLibalpm. للحزمة الوصفية تُحلّ الخطة من أعضائها في **استدعاء
+`-Sp` دفعة واحدة** (أو معاملة libalpm واحدة): الحزمة الوصفية المثبّتة تستخدم
+`%DEPENDS%` من قاعدة البيانات المحلية للكشف، ثم `-Si -- <members>` دفعة واحدة
+لصفوف الأعضاء. صفحات الحزم العادية لا تدفع أي ثمن من هذا.
+راجع `DOCS_AR/all_pacman_command_used.md#11-الحزم-الوصفية-meta-packages-مقابل-مجموعات-الحزم-groups`.
 
 ### التحديثات
 
