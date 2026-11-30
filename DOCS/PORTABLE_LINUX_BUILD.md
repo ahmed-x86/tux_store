@@ -71,6 +71,7 @@ baseline.
 override is validated against a real command/database; an absent manager
 produces one non-blocking banner ("pacman is not available on this machine;
 detecting automatically") and automatic detection takes over. On Ubuntu that
-means `apt` → `Capabilities::ADDONS_ONLY`: the store opens, and the only
-packages listed are add-on scripts whose `package_manager` is `apt` or `any`.
-No apt adapter is compiled in this release.
+means `apt` → `Capabilities::APT` when `libtux_apt.so` is shipped alongside
+the other modules (it is optional at load time); without that file the store
+falls back to `ADDONS_ONLY` and lists only scripts whose `package_manager` is
+`apt` or `any`. See [APT_SYSTEM.md](APT_SYSTEM.md).
