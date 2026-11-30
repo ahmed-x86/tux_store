@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "cadcraft-id-1",
   "title": "Install CADCraft",
   "description": "CADCraft is an open-source computer-aided design and drafting app — an AutoCAD-style tool. This downloads the latest Linux AppImage from GitHub, You choose how to install it: wrap the official AppImage into a local pacman package (icon + desktop entry + a cadcraft command), or install the official native Arch package (.pkg.tar.zst) directly. The latest version is detected automatically.",
