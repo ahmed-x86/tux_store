@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "fonts-pack-id-1",
   "title": "Fonts pack",
   "description": "Install a good set of fonts: system fonts with emoji and Arabic/Latin coverage, and popular programming fonts.",
