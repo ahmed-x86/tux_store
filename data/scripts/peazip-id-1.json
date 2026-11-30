@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "peazip-id-1",
   "title": "Install PeaZip",
   "description": "Installs PeaZip from pacman, then adds PeaZip to the right-click menu of the file managers you choose.",
