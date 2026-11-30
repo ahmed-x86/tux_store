@@ -158,7 +158,7 @@ fn build_categories(index: &SyncIndex) -> Categories {
     buckets.append(&mut discovered.buckets);
     discovered.buckets = buckets;
 
-    let loaded_scripts = tux_abi::script::load_all();
+    let loaded_scripts = tux_abi::script::load_all_for(tux_backend::detect().kind);
     let scripts: HashMap<String, Package> = loaded_scripts
         .iter()
         .map(|l| (l.script.id.clone(), l.script.package()))
