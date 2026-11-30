@@ -16,6 +16,8 @@ pub struct LocalPackage {
     pub install_size: u64,
     /// Installed explicitly (not pulled in as a dependency).
     pub explicit: bool,
+    /// Direct `Depends On` entries, one per line in `desc`.
+    pub depends: Vec<String>,
 }
 
 pub fn db_path() -> PathBuf {
@@ -70,6 +72,10 @@ fn parse_desc(text: &str, name: &str, ver_rel: &str) -> LocalPackage {
             "%DESC%" if p.description.is_empty() => p.description = line.to_string(),
             "%SIZE%" => p.install_size = line.trim().parse().unwrap_or(0),
             "%REASON%" => p.explicit = line.trim() == "0",
+            "%DEPENDS%" => {
+                let cleaned = crate::info::direct_dep_names(line);
+                p.depends.extend(cleaned);
+            }
             _ => {}
         }
     }
