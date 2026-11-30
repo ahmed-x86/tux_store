@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
-import { UiPackage, UiPackageDependency, UiInstallState, OpPhase, OpKind, UiScriptView, UiDowngrade } from "types.slint";
+import { UiPackage, UiPackageDependency, UiMetaMember, UiInstallState, OpPhase, OpKind, UiScriptView, UiDowngrade } from "types.slint";
 
 // ── Buttons ────────────────────────────────────────────────────────────────
 
@@ -1030,6 +1030,67 @@ export component DepRow inherits Rectangle {
             color: root.dep.installed ? Theme.overlay1 : Theme.subtext0;
             font-size: 12px;
             font-weight: root.dep.installed ? 400 : 700;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A clickable first-level member of a meta package.
+export component MetaMemberRow inherits Rectangle {
+    in property <UiMetaMember> member;
+    in property <color> accent;
+    callback clicked();
+
+    height: 46px;
+    border-radius: 8px;
+    background: ta.has-hover ? Theme.surface1 : transparent;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        alignment: start;
+
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            background: root.member.installed ? Theme.surface1 : root.accent.transparentize(0.82);
+            Text {
+                text: root.member.installed ? "✓" : "↓";
+                color: root.member.installed ? Theme.overlay1 : root.accent;
+                font-size: 11px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: root.member.pkg.pretty-name;
+                color: Theme.text;
+                font-size: 13px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.member.repo-version;
+                color: Theme.subtext0;
+                font-size: 11px;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: root.member.size-str;
+            color: root.member.installed ? Theme.overlay1 : Theme.subtext0;
+            font-size: 12px;
+            font-weight: root.member.installed ? 400 : 700;
             vertical-alignment: center;
         }
     }
