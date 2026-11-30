@@ -143,7 +143,7 @@ impl Resolver {
         let mut g = tux_abi::sync::lock(&self.script_icons);
         g.get_or_insert_with(|| {
             let mut list = Vec::new();
-            for l in tux_abi::script::load_all() {
+            for l in tux_abi::script::load_all_for(tux_backend::detect().kind) {
                 let Some(dir) = l.path.parent().map(Path::to_path_buf) else {
                     continue;
                 };
