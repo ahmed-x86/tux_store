@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "qemu-virt-manager-id-1",
   "title": "Install QEMU/KVM and virt-manager",
   "description": "Guided installation of QEMU/KVM, libvirt and a virtual machine manager (virt-manager, Cockpit or GNOME Boxes) for virtual machines on Arch Linux.",
