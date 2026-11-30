@@ -402,6 +402,11 @@ impl State {
         self.apply_backend(ui);
         ui.set_backend_notice(self.notices.join("  ·  ").into());
         ui.set_engine_libalpm_available(cfg!(feature = "libalpm"));
+        ui.set_required_modules(match self.backend.kind {
+            tux_abi::BackendKind::Apt => "Backend modules: libtux_apt.so, libtux_search.so, libtux_install.so (all optional at load time)".into(),
+            tux_abi::BackendKind::Pacman | tux_abi::BackendKind::Libalpm => "Backend modules: libtux_search.so, libtux_install.so (libtux_apt.so optional)".into(),
+            _ => "Add-ons only: libtux_script.so is enough".into(),
+        });
     }
 
     /// Show one more short note. Duplicates are ignored (several modules
@@ -931,7 +936,14 @@ impl State {
                 BrowseSection::Groups => {
                     format!("{top} entries · {} groups · from pacman", top + deep)
                 }
-                BrowseSection::Repositories => format!("{top} repositories · from pacman.conf"),
+                BrowseSection::Repositories => {
+                    let source = if self.backend.kind == tux_abi::BackendKind::Apt {
+                        "from sources.list"
+                    } else {
+                        "from pacman.conf"
+                    };
+                    format!("{top} repositories · {source}")
+                }
             };
             ui.set_browse_section(match self.browse_section {
                 BrowseSection::Categories => 0,
