@@ -26,6 +26,15 @@ export struct UiPackageDependency {
     installed: bool,
 }
 
+// One direct dependency of a meta package, resolved to a real package.
+export struct UiMetaMember {
+    pkg: UiPackage,
+    repo-version: string,
+    installed: bool,
+    size-str: string,
+    will-install: bool,
+}
+
 export struct UiPackageDetails {
     app-size-str: string,
     dependencies: [UiPackageDependency],
@@ -42,6 +51,11 @@ export struct UiPackageDetails {
     net-upgrade-str: string,
     is-loading: bool,
     plan-ok: bool,
+    is-meta: bool,
+    members: [UiMetaMember],
+    meta-summary-str: string,
+    meta-missing-str: string,
+    meta-install-count: int,
 }
 
 export struct UiInstallState {
