@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "any",
   "id": "winrar-wine-id-1",
   "title": "Install WinRAR (Wine)",
   "description": "Downloads the official WinRAR installer from rarlab.com and installs it silently inside Wine, then adds WinRAR to the right-click menu of the file managers you choose. Can be removed again with WinRAR's own uninstaller or the Wine uninstaller window.",
