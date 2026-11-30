@@ -1,0 +1,14 @@
+[package]
+name = "tux-apt-module"
+description = "libtux_apt.so — optional apt bus module (queries run in tux-search via tux-apt rlib)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "tux_apt"
+crate-type = ["cdylib"]
+
+[dependencies]
+tux-abi.workspace = true
+log.workspace = true
