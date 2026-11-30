@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "texturecraft-id-1",
   "title": "Install TextureCraft",
   "description": "TextureCraft is an open-source 3D texture painting app — a Substance Painter-style tool. This downloads the latest Linux AppImage from GitHub, You choose how to install it: wrap the official AppImage into a local pacman package (icon + desktop entry + a texturecraft command), or install the official native Arch package (.pkg.tar.zst) directly. The latest version is detected automatically.",
