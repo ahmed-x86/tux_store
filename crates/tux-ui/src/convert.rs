@@ -1,8 +1,8 @@
 //! Bus types → Slint structs (and back).
 
 use crate::{
-    UiAddon, UiDowngrade, UiPackage, UiPackageDependency, UiPackageDetails, UiScriptButton,
-    UiScriptOption, UiScriptView, UiSpecialCase, UiTaxonomyEntry, UiUpdate,
+    UiAddon, UiDowngrade, UiMetaMember, UiPackage, UiPackageDependency, UiPackageDetails,
+    UiScriptButton, UiScriptOption, UiScriptView, UiSpecialCase, UiTaxonomyEntry, UiUpdate,
 };
 use slint::{Image, ModelRc, VecModel};
 use std::collections::HashMap;
@@ -10,8 +10,8 @@ use std::rc::Rc;
 use tux_abi::text::{format_size, prettify_name};
 use tux_abi::script::{ButtonStyle, Tone};
 use tux_abi::{
-    DowngradeEntry, Package, PackageDetails, ScriptViewData, SpecialCase, TaxonomyEntry,
-    UpdateEntry,
+    DowngradeEntry, MetaMember, Package, PackageDetails, ScriptViewData, SpecialCase,
+    TaxonomyEntry, UpdateEntry,
 };
 
 pub fn to_ui(p: &Package, icon: Option<&Image>) -> UiPackage {
@@ -42,7 +42,30 @@ pub fn from_ui(p: &UiPackage) -> Package {
     }
 }
 
-pub fn details(d: &PackageDetails) -> UiPackageDetails {
+fn meta_member(m: &MetaMember) -> UiMetaMember {
+    let package = Package {
+        name: m.name.clone(),
+        title: String::new(),
+        repo: m.repo.clone(),
+        version: m.version.clone(),
+        description: m.description.clone(),
+        installed: m.installed,
+    };
+    UiMetaMember {
+        pkg: to_ui(&package, None),
+        repo_version: if m.repo.is_empty() {
+            m.version.clone()
+        } else {
+            format!("{} · {}", m.repo, m.version)
+        }
+        .into(),
+        installed: m.installed,
+        size_str: format_size(if m.installed { m.installed_size } else { m.download_size }).into(),
+        will_install: m.will_install,
+    }
+}
+
+pub fn details(d: &PackageDetails, package_installed: bool) -> UiPackageDetails {
     let total = d.total_footprint() as f32;
     let (installed_ratio, new_ratio, app_ratio) = if total > 0.0 {
         (d.installed_deps as f32 / total, d.new_deps as f32 / total, d.app_size as f32 / total)
@@ -58,6 +81,27 @@ pub fn details(d: &PackageDetails) -> UiPackageDetails {
             installed: x.installed,
         })
         .collect();
+    let members: Vec<UiMetaMember> = d.members.iter().map(meta_member).collect();
+    let installed_members = d.members.iter().filter(|m| m.installed).count();
+    let to_install = d.members.iter().filter(|m| m.will_install).count();
+    let member_download: u64 = d.members.iter().filter(|m| m.will_install).map(|m| m.download_size).sum();
+    let meta_summary = format!(
+        "{} packages · {} installed · {} will be installed ({})",
+        d.members.len(),
+        installed_members,
+        to_install,
+        format_size(member_download)
+    );
+    let missing = if package_installed {
+        let names: Vec<&str> = d.members.iter().filter(|m| !m.installed).map(|m| m.name.as_str()).collect();
+        if names.is_empty() {
+            String::new()
+        } else {
+            format!("Missing members: {} ({})", names.join(", "), names.len())
+        }
+    } else {
+        String::new()
+    };
     UiPackageDetails {
         app_size_str: format_size(d.app_size).into(),
         dependencies: ModelRc::new(VecModel::from(deps)),
@@ -76,6 +120,11 @@ pub fn details(d: &PackageDetails) -> UiPackageDetails {
         },
         is_loading: false,
         plan_ok: d.plan_ok,
+        is_meta: d.is_meta,
+        members: ModelRc::new(VecModel::from(members)),
+        meta_summary_str: meta_summary.into(),
+        meta_missing_str: missing.into(),
+        meta_install_count: to_install as i32,
     }
 }
 
