@@ -43,4 +43,5 @@ what you are changing. A full Arabic translation of every page lives in
 | Document | What it covers |
 |---|---|
 | [CONTRIBUTING.md](CONTRIBUTING.md) | build, conventions, where to add things |
-| [RELEASING.md](RELEASING.md) | release workflow and artifacts |
+| [RELEASING.md](RELEASING.md) | release workflow: Arch package, portable tar.gz and .deb |
+| [PORTABLE_LINUX_BUILD.md](PORTABLE_LINUX_BUILD.md) ([عربي](../DOCS_AR/PORTABLE_LINUX_BUILD.md)) | why the portable build has no libalpm / newer glibc, and how it is verified |
