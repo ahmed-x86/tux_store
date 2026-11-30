@@ -232,6 +232,19 @@ impl Backend {
         self.capabilities.addons && !self.capabilities.search && !self.capabilities.install
     }
 
+    /// A small non-blocking notice for a manager that is present but has no
+    /// package adapter (apt/dnf/zypper/nix today). Empty for pacman / none.
+    pub fn detected_notice(&self) -> Option<String> {
+        if self.is_addons_only() {
+            Some(format!(
+                "{} detected — only add-on scripts are available (package support is being added).",
+                self.display_name
+            ))
+        } else {
+            None
+        }
+    }
+
     /// The single message the UI shows when the backend cannot be used.
     pub fn unsupported_message(&self) -> String {
         match self.kind {
