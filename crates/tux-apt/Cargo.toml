@@ -1,0 +1,15 @@
+[package]
+name = "tux-apt"
+description = "tux-apt — apt/dpkg adapter (read-only queries, plans, taxonomy and progress)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "tux_apt"
+crate-type = ["rlib"]
+
+[dependencies]
+tux-abi.workspace = true
+log.workspace = true
+libc.workspace = true
