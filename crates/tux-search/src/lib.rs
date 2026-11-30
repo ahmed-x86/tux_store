@@ -21,8 +21,8 @@ use std::time::{Duration, Instant};
 use tux_abi::sync::lock;
 use tux_abi::text::is_valid_package_name;
 use tux_abi::{
-    paths, Backend, Bus, Feature, Message, Module, Package, PackageDetails, ScriptInfo, Section,
-    TaxonomyKind,
+    paths, Backend, BackendKind, Bus, Feature, Message, Module, Package, PackageDetails,
+    ScriptInfo, Section, Taxonomy, TaxonomyKind,
 };
 use tux_pacman::localdb;
 use tux_taxonomy::{packages_for, TaxonomyState};
@@ -179,15 +179,26 @@ impl SearchModule {
         self.backend.is_addons_only()
     }
 
+    fn is_apt(&self) -> bool {
+        self.backend.kind == BackendKind::Apt
+    }
+
     fn home(&self) {
         let (bus, catalog, cache) = (self.bus, self.catalog.clone(), self.home_cache.clone());
         let scripts_only = self.scripts_only();
+        let apt = self.is_apt();
         thread::spawn(move || {
             let cached = lock(&cache).clone();
             let sections = match cached {
                 Some(mut secs) => {
                     // Cheap: refresh only the installed flags.
-                    let installed = localdb::installed_names();
+                    let installed = if scripts_only {
+                        std::collections::HashSet::new()
+                    } else if apt {
+                        tux_apt::localdb::installed_names()
+                    } else {
+                        localdb::installed_names()
+                    };
                     for p in secs.iter_mut().flat_map(|s| s.packages.iter_mut()) {
                         p.installed = installed.contains(&p.name);
                     }
@@ -207,15 +218,18 @@ impl SearchModule {
         let my_gen = self.search_gen.fetch_add(1, Ordering::SeqCst) + 1;
         let (bus, latest, catalog) = (self.bus, self.search_gen.clone(), self.catalog.clone());
         let scripts_only = self.scripts_only();
+        let is_apt = self.is_apt();
         thread::spawn(move || {
             // Scripts that match come first, then the pacman results. With no
             // package adapter only the scripts are answered.
             let mut packages = catalog.scripts_matching(&query);
             if !scripts_only {
-                packages.extend(catalog.filter_visible(tux_libalpm::search(
-                    &query,
-                    tux_pacman::queries::SEARCH_LIMIT,
-                )));
+                let found = if is_apt {
+                    tux_apt::queries::search(&query)
+                } else {
+                    tux_libalpm::search(&query, tux_pacman::queries::SEARCH_LIMIT)
+                };
+                packages.extend(catalog.filter_visible(found));
             }
             if latest.load(Ordering::SeqCst) == my_gen {
                 bus.publish(&Message::SearchResults { query, packages });
@@ -228,13 +242,14 @@ impl SearchModule {
             return;
         }
         let (bus, catalog, cache) = (self.bus, self.catalog.clone(), self.details_cache.clone());
+        let apt = self.is_apt();
         thread::spawn(move || {
             let fresh = lock(&cache)
                 .get(&name)
                 .filter(|(at, _)| at.elapsed() < DETAILS_TTL)
                 .map(|(_, d)| d.clone());
             let details = fresh.unwrap_or_else(|| {
-                let d = tux_libalpm::details(&name);
+                let d = if apt { tux_apt::queries::details(&name) } else { tux_libalpm::details(&name) };
                 let mut g = lock(&cache);
                 if g.len() >= DETAILS_CACHE_MAX {
                     g.clear();
@@ -256,9 +271,10 @@ impl SearchModule {
             return;
         }
         let bus = self.bus;
+        let apt = self.is_apt();
         thread::spawn(move || {
             bus.publish(&Message::ExactReady {
-                package: tux_libalpm::exact(&name),
+                package: if apt { tux_apt::queries::exact(&name) } else { tux_libalpm::exact(&name) },
             });
         });
     }
@@ -278,9 +294,13 @@ impl SearchModule {
 
     fn local_package(&self, path: String) {
         let bus = self.bus;
+        let apt = self.is_apt();
         thread::spawn(move || {
-            let (package, details, error, reinstall) = match tux_pacman::queries::local_package(&path)
-            {
+            let (package, details, error, reinstall) = match if apt {
+                tux_apt::queries::local_package(&path)
+            } else {
+                tux_pacman::queries::local_package(&path)
+            } {
                 Ok((package, details, reinstall)) => (package, details, None, reinstall),
                 Err(error) => {
                     log::warn!("local package file: {error}");
@@ -312,16 +332,28 @@ impl SearchModule {
             return;
         }
         let (bus, catalog) = (self.bus, self.catalog.clone());
+        let apt = self.is_apt();
         thread::spawn(move || {
-            let packages = catalog.filter_visible(tux_libalpm::packages_by_name(&names));
+            let found = if apt {
+                tux_apt::queries::packages_by_name(&names)
+            } else {
+                tux_libalpm::packages_by_name(&names)
+            };
+            let packages = catalog.filter_visible(found);
             bus.publish(&Message::AddonsReady { package, packages });
         });
     }
 
     fn installed(&self) {
         let (bus, catalog) = (self.bus, self.catalog.clone());
+        let apt = self.is_apt();
         thread::spawn(move || {
-            let mut packages = catalog.filter_installed(tux_libalpm::installed_packages());
+            let found = if apt {
+                tux_apt::queries::installed_packages()
+            } else {
+                tux_libalpm::installed_packages()
+            };
+            let mut packages = catalog.filter_installed(found);
             packages.extend(catalog.installed_addons());
             bus.publish(&Message::InstalledReady { packages });
         });
@@ -329,8 +361,15 @@ impl SearchModule {
 
     fn updates(&self) {
         let bus = self.bus;
+        let apt = self.is_apt();
         thread::spawn(move || {
-            let msg = match tux_libalpm::updates() {
+            let msg = if apt {
+                match tux_apt::queries::updates() {
+                    Ok(updates) => Message::UpdatesReady { updates, error: None },
+                    Err(error) => Message::UpdatesReady { updates: Vec::new(), error: Some(error) },
+                }
+            } else {
+            match tux_libalpm::updates() {
                 Ok(updates) => Message::UpdatesReady {
                     updates,
                     error: None,
@@ -339,6 +378,7 @@ impl SearchModule {
                     updates: Vec::new(),
                     error: Some(e),
                 },
+            }
             };
             bus.publish(&msg);
         });
@@ -348,8 +388,15 @@ impl SearchModule {
     /// The UI asks this before a system update and offers the three choices.
     fn downgrades(&self) {
         let bus = self.bus;
+        let apt = self.is_apt();
         thread::spawn(move || {
-            let msg = match tux_libalpm::downgrades() {
+            let msg = if apt {
+                match tux_apt::queries::downgrades() {
+                    Ok(packages) => Message::DowngradeCheckReady { packages, error: None },
+                    Err(error) => Message::DowngradeCheckReady { packages: Vec::new(), error: Some(error) },
+                }
+            } else {
+            match tux_libalpm::downgrades() {
                 Ok(packages) => Message::DowngradeCheckReady {
                     packages,
                     error: None,
@@ -358,6 +405,7 @@ impl SearchModule {
                     packages: Vec::new(),
                     error: Some(e),
                 },
+            }
             };
             bus.publish(&msg);
         });
@@ -367,6 +415,14 @@ impl SearchModule {
 
     /// Every section at once; kept for `TaxonomyRequested` callers.
     fn taxonomy(&self) {
+        if self.is_apt() {
+            let msg = Taxonomy {
+                repositories: tux_apt::taxonomy::repository_entries(),
+                ..Default::default()
+            };
+            self.bus.publish(&Message::TaxonomyReady { taxonomy: msg });
+            return;
+        }
         let (bus, slot) = (self.bus, self.taxonomy.clone());
         thread::spawn(move || {
             let state = Arc::new(tux_taxonomy::build());
@@ -384,6 +440,15 @@ impl SearchModule {
 
     /// Discover just one section (the page the user opened).
     fn taxonomy_section(&self, kind: TaxonomyKind) {
+        if self.is_apt() {
+            let entries = if kind == TaxonomyKind::Repository {
+                tux_apt::taxonomy::repository_entries()
+            } else {
+                Vec::new()
+            };
+            self.bus.publish(&Message::TaxonomySectionReady { kind, entries });
+            return;
+        }
         if let Some(state) = lock(&self.taxonomy).get(&kind).cloned() {
             self.bus.publish(&Message::TaxonomySectionReady {
                 kind,
@@ -403,6 +468,16 @@ impl SearchModule {
     }
 
     fn taxonomy_packages(&self, kind: TaxonomyKind, id: String) {
+        if self.is_apt() {
+            self.bus.publish(&Message::TaxonomyPackagesReady {
+                kind,
+                id: id.clone(),
+                title: id,
+                subtitle: String::new(),
+                packages: Vec::new(),
+            });
+            return;
+        }
         let cached = lock(&self.taxonomy).get(&kind).cloned();
         let bus = self.bus;
         match cached {
@@ -447,7 +522,11 @@ fn build_home(catalog: &Catalog, scripts_only: bool) -> Vec<Section> {
         Vec::new()
     } else {
         let all = catalog.all_package_names();
-        let by_name: HashMap<String, Package> = tux_libalpm::packages_by_name(&all)
+        let by_name: HashMap<String, Package> = if tux_backend::detect().kind == BackendKind::Apt {
+            tux_apt::queries::packages_by_name(&all)
+        } else {
+            tux_libalpm::packages_by_name(&all)
+        }
             .into_iter()
             .map(|p| (p.name.clone(), p))
             .collect();
