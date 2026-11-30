@@ -25,7 +25,7 @@ use session::{Input, Mode, Session};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use tux_abi::script::load_all;
+use tux_abi::script::load_all_for;
 use tux_abi::sync::lock;
 use tux_abi::{Bus, Message, Module};
 
@@ -69,7 +69,9 @@ impl ScriptModule {
             let id = id.clone();
             move || {
                 // Re-read the files on every start: edits apply without a restart.
-                let loaded = load_all().into_iter().find(|s| s.script.id == id);
+                let loaded = load_all_for(tux_backend::detect().kind)
+                    .into_iter()
+                    .find(|s| s.script.id == id);
                 let (tx, rx) = unbounded();
                 *lock(&input_slot) = Some(tx);
 
