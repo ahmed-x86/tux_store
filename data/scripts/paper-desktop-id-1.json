@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "paper-desktop-id-1",
   "title": "Install Paper",
   "description": "Paper is a fast, minimal note-taking app. This downloads the latest Linux AppImage straight from paper.design, packages it into a native pacman package (icon + desktop entry + a paper-desktop command), and installs it — no manual extracting or building needed.",
