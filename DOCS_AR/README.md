@@ -14,6 +14,9 @@
 | [MESSAGE_BUS.md](MESSAGE_BUS.md) | كل رسالة، ومَن يرسلها ومَن يستجيب لها |
 | [PACKAGE_MODEL.md](PACKAGE_MODEL.md) | الأنواع المشتركة في `tux-abi` ودوال النصوص المساعدة |
 | [PACMAN_MANAGER.md](PACMAN_MANAGER.md) | استعلامات pacman، البحث، التفاصيل، وقوائم المثبَّت والتحديثات |
+| [APT_SYSTEM.md](APT_SYSTEM.md) | نظرة للمستخدم عن دعم apt: ما يعمل وما لا يعمل، و `TUX_BACKEND=apt`، والبيانات الخاصة بكل خلفية |
+| [all_pacman_command_used.md](all_pacman_command_used.md) | كل مواضع pacman، كخريطة لإضافة مُكيّف جديد |
+| [all_apt_command_used.md](all_apt_command_used.md) | كل أوامر apt/dpkg وقراءات الملفات وملفات البيانات التي يستخدمها مُكيّف apt |
 | [ARABIC_SEARCH.md](ARABIC_SEARCH.md) | توحيد حروف العربية، ومفاتيح البحث، ومطابقة الوصف |
 | [TAXONOMY.md](TAXONOMY.md) | القائمة الجانبية: المستودعات، المجموعات/العائلات، فئات AppStream، وبيانات فئات الإضافة |
 | [HIDDEN_PACKAGES.md](HIDDEN_PACKAGES.md) | `hidden_packages.json` وكل واجهة يُرشّحها |
