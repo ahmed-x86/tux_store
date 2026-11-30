@@ -17,10 +17,17 @@
 //! The crate builds both an `rlib` (linked into the host and the modules) and
 //! a `cdylib`, so the build tree contains `libtux_libalpm.so` just like the
 //! other libraries.
+//!
+//! The `libalpm` Cargo feature (on by default, off for portable builds) is the
+//! only link-time dependency on `libalpm.so`. Without it the Direct engine is
+//! the sole engine; selecting Libalpm is ignored with a clear notice instead
+//! of crashing.
 
 pub mod direct;
+#[cfg(feature = "libalpm")]
 pub mod libalpm;
 
+#[cfg(feature = "libalpm")]
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -30,15 +37,28 @@ use tux_abi::{DowngradeEntry, Engine, Operation, Package, PackageDetails, Update
 static ACTIVE: AtomicU8 = AtomicU8::new(Engine::Direct as u8);
 
 /// Remember which engine this module should use. Called from `on_message`.
+/// In a build without the `libalpm` feature the Libalpm choice is ignored and
+/// Direct stays active (a notice is published by the caller).
 pub fn set_active(engine: Engine) {
-    ACTIVE.store(engine as u8, Ordering::SeqCst);
+    if engine == Engine::Libalpm && !engine_available(engine) {
+        log::warn!("libalpm engine is unavailable in this build; using Direct");
+    }
+    ACTIVE.store(if engine_available(engine) { engine } else { Engine::Direct } as u8, Ordering::SeqCst);
 }
 
 pub fn active() -> Engine {
-    if ACTIVE.load(Ordering::SeqCst) == Engine::Libalpm as u8 {
+    if cfg!(feature = "libalpm") && ACTIVE.load(Ordering::SeqCst) == Engine::Libalpm as u8 {
         Engine::Libalpm
     } else {
         Engine::Direct
+    }
+}
+
+/// Is this engine compiled into the current build?
+pub fn engine_available(engine: Engine) -> bool {
+    match engine {
+        Engine::Direct => true,
+        Engine::Libalpm => cfg!(feature = "libalpm"),
     }
 }
 
@@ -75,53 +95,60 @@ impl Emitter {
 /// Search the sync databases. Blocking; run it on a worker thread.
 pub fn search(query: &str, limit: usize) -> Vec<Package> {
     match active() {
-        Engine::Direct => direct::search(query, limit),
+        #[cfg(feature = "libalpm")]
         Engine::Libalpm => libalpm::search(query, limit),
+        _ => direct::search(query, limit),
     }
 }
 
 /// One entry per requested name, in the same order.
 pub fn packages_by_name(names: &[String]) -> Vec<Package> {
     match active() {
-        Engine::Direct => tux_pacman::queries::packages_by_name(names),
+        #[cfg(feature = "libalpm")]
         Engine::Libalpm => libalpm::packages_by_name(names),
+        _ => tux_pacman::queries::packages_by_name(names),
     }
 }
 
 pub fn exact(name: &str) -> Package {
     match active() {
-        Engine::Direct => tux_pacman::queries::exact(name),
+        #[cfg(feature = "libalpm")]
         Engine::Libalpm => libalpm::exact(name),
+        _ => tux_pacman::queries::exact(name),
     }
 }
 
 /// The dependency plan of installing `name`.
 pub fn details(name: &str) -> PackageDetails {
     match active() {
-        Engine::Direct => tux_pacman::queries::details(name),
+        #[cfg(feature = "libalpm")]
         Engine::Libalpm => libalpm::details(name),
+        _ => tux_pacman::queries::details(name),
     }
 }
 
 pub fn installed_packages() -> Vec<Package> {
     match active() {
-        Engine::Direct => tux_pacman::queries::installed_packages(),
+        #[cfg(feature = "libalpm")]
         Engine::Libalpm => libalpm::installed_packages(),
+        _ => tux_pacman::queries::installed_packages(),
     }
 }
 
 pub fn updates() -> Result<Vec<UpdateEntry>, String> {
     match active() {
-        Engine::Direct => tux_pacman::queries::updates(),
+        #[cfg(feature = "libalpm")]
         Engine::Libalpm => libalpm::updates(),
+        _ => tux_pacman::queries::updates(),
     }
 }
 
 /// Installed packages whose local version is newer than the repository's.
 pub fn downgrades() -> Result<Vec<DowngradeEntry>, String> {
     match active() {
-        Engine::Direct => direct::downgrades(),
+        #[cfg(feature = "libalpm")]
         Engine::Libalpm => libalpm::downgrades(),
+        _ => direct::downgrades(),
     }
 }
 
@@ -136,8 +163,9 @@ pub fn run_transaction(op: &Operation, weights: &HashMap<String, u64>, emitter: 
         return direct::run_transaction(op, weights, emitter);
     }
     match active() {
-        Engine::Direct => direct::run_transaction(op, weights, emitter),
+        #[cfg(feature = "libalpm")]
         Engine::Libalpm => libalpm::run_privileged(op, emitter),
+        _ => direct::run_transaction(op, weights, emitter),
     }
 }
 
@@ -148,6 +176,7 @@ pub fn run_transaction(op: &Operation, weights: &HashMap<String, u64>, emitter: 
 /// parent turns back into [`TxEvent`]s.
 pub const HELPER_FLAG: &str = "--engine-transaction";
 
+#[cfg(feature = "libalpm")]
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "lowercase")]
 enum HelperEvent {
@@ -156,6 +185,14 @@ enum HelperEvent {
 }
 
 /// Entry point for `tux-store --engine-transaction '<json>'`.
+#[cfg(not(feature = "libalpm"))]
+pub fn run_helper(_json: &str) -> i32 {
+    eprintln!("tux-store: the libalpm engine is not available in this build");
+    2
+}
+
+/// Entry point for `tux-store --engine-transaction '<json>'`.
+#[cfg(feature = "libalpm")]
 pub fn run_helper(json: &str) -> i32 {
     let op: Operation = match serde_json::from_str(json) {
         Ok(op) => op,
@@ -181,6 +218,7 @@ pub fn run_helper(json: &str) -> i32 {
 }
 
 /// Parse one line printed by the helper and forward it to `emitter`.
+#[cfg(feature = "libalpm")]
 pub(crate) fn forward_helper_line(line: &str, emitter: &Emitter) {
     let line = line.trim();
     if line.is_empty() {
