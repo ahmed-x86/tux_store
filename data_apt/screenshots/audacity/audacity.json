@@ -1,0 +1,12 @@
+{
+  "package": "audacity",
+  "flathub": "https://flathub.org/en/apps/org.audacityteam.Audacity",
+  "count": 8,
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "audacity"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "package": "obs-studio",
+  "flathub": "https://flathub.org/en/apps/com.obsproject.Studio",
+  "count": 8,
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "obs-studio"
+  }
+}

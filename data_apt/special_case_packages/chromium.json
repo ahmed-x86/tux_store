@@ -1,0 +1,13 @@
+{
+  "package": "chromium",
+  "addons": {
+    "Widevine DRM": "chromium-widevine"
+  },
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "chromium"
+  }
+}

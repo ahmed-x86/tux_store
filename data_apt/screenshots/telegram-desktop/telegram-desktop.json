@@ -1,0 +1,12 @@
+{
+  "package": "telegram-desktop",
+  "flathub": "https://flathub.org/en/apps/org.telegram.desktop",
+  "count": 8,
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "telegram-desktop"
+  }
+}

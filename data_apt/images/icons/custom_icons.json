@@ -1,0 +1,6 @@
+{
+  "libreoffice": "libreoffice-still",
+  "package_manager": [
+    "apt"
+  ]
+}

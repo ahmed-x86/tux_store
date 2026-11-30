@@ -1,0 +1,13 @@
+{
+  "package": "krita",
+  "addons": {
+    "G'MIC plugin": "krita-plugin-gmic"
+  },
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "krita"
+  }
+}

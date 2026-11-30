@@ -1,0 +1,16 @@
+{
+  "package": "zsh",
+  "addons": {
+    "Completions": "zsh-completions",
+    "Syntax highlighting": "zsh-syntax-highlighting",
+    "Autosuggestions": "zsh-autosuggestions",
+    "History substring search": "zsh-history-substring-search"
+  },
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "zsh"
+  }
+}

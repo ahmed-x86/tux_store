@@ -1,0 +1,14 @@
+{
+  "package": "docker.io",
+  "addons": {
+    "Compose": "docker-compose",
+    "Buildx": "docker-buildx"
+  },
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "docker.io"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "package": "obs-studio",
+  "addons": {
+    "Backgroundremoval": "obs-backgroundremoval",
+    "Gstreamer": "obs-gstreamer",
+    "Pipewire Audio Capture": "obs-pipewire-audio-capture",
+    "Rtspserver": "obs-rtspserver",
+    "Vaapi": "obs-vaapi"
+  },
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "obs-studio"
+  }
+}

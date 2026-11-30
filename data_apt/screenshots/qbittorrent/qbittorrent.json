@@ -1,0 +1,12 @@
+{
+  "package": "qbittorrent",
+  "flathub": "https://flathub.org/en/apps/org.qbittorrent.qBittorrent",
+  "count": 8,
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "qbittorrent"
+  }
+}

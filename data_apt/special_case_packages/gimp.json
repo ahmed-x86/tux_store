@@ -1,0 +1,16 @@
+{
+  "package": "gimp",
+  "addons": {
+    "Gmic": "gimp-plugin-gmic",
+    "Resynthesizer": "gimp-plugin-resynthesizer",
+    "Bimp": "gimp-plugin-bimp",
+    "Fblur": "gimp-plugin-fblur"
+  },
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "gimp"
+  }
+}

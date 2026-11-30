@@ -1,0 +1,12 @@
+{
+  "package": "inkscape",
+  "flathub": "https://flathub.org/en/apps/org.inkscape.Inkscape",
+  "count": 8,
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "inkscape"
+  }
+}

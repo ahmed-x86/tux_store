@@ -1,0 +1,12 @@
+{
+  "package": "mpv",
+  "flathub": "https://flathub.org/en/apps/io.mpv.Mpv",
+  "count": 8,
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "mpv"
+  }
+}

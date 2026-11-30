@@ -1,0 +1,14 @@
+{
+  "package": "mpv",
+  "addons": {
+    "MPRIS support": "mpv-mpris",
+    "YouTube support (yt-dlp)": "yt-dlp"
+  },
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "mpv"
+  }
+}

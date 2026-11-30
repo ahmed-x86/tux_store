@@ -1,0 +1,12 @@
+{
+  "package": "chromium",
+  "flathub": "https://flathub.org/en/apps/org.chromium.Chromium",
+  "count": 8,
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "chromium"
+  }
+}

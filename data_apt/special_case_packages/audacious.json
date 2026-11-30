@@ -1,0 +1,13 @@
+{
+  "package": "audacious",
+  "addons": {
+    "Plugins (codecs, effects, visualizations)": "audacious-plugins"
+  },
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "audacious"
+  }
+}
