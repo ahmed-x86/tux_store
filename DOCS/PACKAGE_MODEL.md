@@ -1,8 +1,16 @@
 # Package / Data Model
 
-Files: `crates/tux-abi/src/message.rs`, `crates/tux-abi/src/text.rs`
+Files: `crates/tux-abi/src/message.rs`, `crates/tux-abi/src/text.rs`, `crates/tux-abi/src/package_manager.rs`, `crates/tux-abi/src/paths.rs`
 
 Pure data and pure helpers — no I/O, shared by every module.
+
+`PackageManager` / `PackageManagers` live in
+`crates/tux-abi/src/package_manager.rs` and are shared by **every data file**,
+not only scripts: values are `pacman`, `apt`, `dnf`, `any`; a field is one string
+or a list of 1..=3 managers (`any` stands alone), and a missing field means
+`pacman`. `crates/tux-abi/src/paths.rs::for_backend` redirects apt lookups into
+the sibling `data_apt/` tree; `data/` itself keeps the pacman files. See
+[APT_SYSTEM.md](APT_SYSTEM.md).
 
 ## Structs
 
