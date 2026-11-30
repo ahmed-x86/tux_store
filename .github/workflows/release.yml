@@ -13,8 +13,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build in Arch Linux container
+  # ─────────────────────────────────────────────────────────────────────────
+  # Arch container: builds ONLY the .pkg.tar.zst, exactly as before.
+  # Default Cargo features keep the libalpm engine available.
+  # ─────────────────────────────────────────────────────────────────────────
+  arch:
+    name: Build Arch package in archlinux container
     runs-on: ubuntu-latest
     # The "dist" profile (fat LTO + codegen-units=1) is intentionally slow
     # in exchange for the smallest binary, so the old 60-minute budget is
@@ -52,7 +56,7 @@ jobs:
             VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Building version $VERSION"
+          echo "Building Arch package for version $VERSION"
 
           # pkgver may not contain '-' (e.g. tag v1.0.0-rc1 -> 1.0.0_rc1).
           PKGVER="${VERSION//-/_}"
@@ -106,31 +110,102 @@ jobs:
           done
           exit $fail
 
-      - name: Assemble portable tar.gz from the finished build
+      - name: Upload Arch package
+        uses: actions/upload-artifact@v4
+        with:
+          name: tux-store-${{ env.VERSION }}-arch
+          path: dist/*.pkg.tar.*
+          if-no-files-found: error
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Ubuntu 22.04 container: builds ONLY portable artifacts:
+  #   - tux-store-<version>-x86_64-linux.tar.gz  (same name/pattern as before)
+  #   - tux-store_<version>_amd64.deb
+  # --no-default-features removes the libalpm link; glibc 2.35 is the
+  # compatibility baseline so the tarball runs on older and newer distros.
+  # ─────────────────────────────────────────────────────────────────────────
+  ubuntu:
+    name: Build portable tar.gz + .deb in ubuntu:22.04
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: ubuntu:22.04
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Install build dependencies
         run: |
-          NAME="tux-store-${VERSION}-x86_64-linux"
-          STAGE="$(mktemp -d)/$NAME"
-          mkdir -p "$STAGE"
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq \
+            build-essential curl git pkg-config ca-certificates binutils dpkg-dev \
+            libfontconfig1-dev libxkbcommon-dev libx11-dev libxcb1-dev \
+            libxrandr-dev libxi-dev libxcursor-dev libwayland-dev libgl1-mesa-dev
 
-          install -m755 target/dist/tux-store "$STAGE/"
-          install -m755 target/dist/libtux_*.so "$STAGE/"
-          cp -r data "$STAGE/data"
-          cp LICENSE README.md "$STAGE/"
+      - name: Install Rust (stable)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustc" --version
 
-          # Same file set as the installed package, runnable in place.
-          ls "$STAGE"
-          tar -C "$(dirname "$STAGE")" -czf "dist/${NAME}.tar.gz" "$NAME"
+      - name: Check out sources
+        uses: actions/checkout@v4
+
+      - name: Prepare version
+        run: |
+          git config --global --add safe.directory '*'
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          sed -i "0,/^version = \".*\"/s//version = \"$VERSION\"/" Cargo.toml
+          grep -m1 '^version' Cargo.toml
+
+      - name: Build portable artifacts
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          VERSION="$VERSION" OUT="$GITHUB_WORKSPACE/dist" \
+            ./packaging/build-portable.sh
+
+      - name: Upload portable artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tux-store-${{ env.VERSION }}-linux
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+          if-no-files-found: error
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Publish everything together.
+  # ─────────────────────────────────────────────────────────────────────────
+  release:
+    name: Publish release artifacts
+    needs: [arch, ubuntu]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tux-store-*
+          path: dist
+          merge-multiple: true
 
       - name: Checksums
         run: |
           cd dist
-          sha256sum *.tar.gz *.pkg.tar.* > SHA256SUMS
+          ls -la
+          sha256sum * > SHA256SUMS
           cat SHA256SUMS
 
-      - name: Upload workflow artifacts
+      - name: Upload combined artifact
         uses: actions/upload-artifact@v4
         with:
-          name: tux-store-${{ env.VERSION }}
+          name: tux-store-release
           path: dist/*
           if-no-files-found: error
 
@@ -140,4 +215,3 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
-          
