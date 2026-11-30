@@ -55,7 +55,7 @@ Only candidate **[0]** is requested over the network; stage 1 tries every candid
 
 The theme name comes from, in order: `$TUX_ICON_THEME`; on KDE `~/.config/kdeglobals` `[Icons] Theme`; otherwise `gsettings org.gnome.desktop.interface icon-theme`, `gtk-4.0/settings.ini`, `gtk-3.0/settings.ini` (`gtk-icon-theme-name`), then `kdeglobals`. The first name that exists under an icon root wins. Its `index.theme` `Inherits=` chain is followed; installed-but-unselected themes are not searched. If nothing can be detected, every installed theme is used (old behaviour).
 
-No Qt, no per-file index: the `…/apps` directories of the chosen themes are collected once (hicolor/Papirus layout `<theme>/<size>/apps` and Breeze layout `<theme>/apps/<size>`), sorted by closeness to 64 px (scalable first). A lookup is a few `stat` calls for `<dir>/<candidate>.svg|png`.
+No per-file index and no GUI toolkit linked into the module: the `…/apps` directories of the chosen themes are collected once (hicolor/Papirus layout `<theme>/<size>/apps` and Breeze layout `<theme>/apps/<size>`), sorted by closeness to 64 px (scalable first). A lookup is a few `stat` calls for `<dir>/<candidate>.svg|png`.
 
 ## Validation
 
