@@ -4592,6 +4592,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "tux-apt"
+version = "0.17.0"
+dependencies = [
+ "libc",
+ "log",
+ "tux-abi",
+]
+
+[[package]]
+name = "tux-apt-module"
+version = "0.17.0"
+dependencies = [
+ "log",
+ "tux-abi",
+]
+
+[[package]]
 name = "tux-backend"
 version = "0.17.0"
 dependencies = [
@@ -4604,6 +4621,7 @@ name = "tux-install"
 version = "0.17.0"
 dependencies = [
  "tux-abi",
+ "tux-apt",
  "tux-backend",
  "tux-libalpm",
 ]
@@ -4629,6 +4647,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tux-abi",
+ "tux-backend",
 ]
 
 [[package]]
@@ -4653,6 +4672,7 @@ dependencies = [
  "serde_json",
  "tux-abi",
  "tux-appstream",
+ "tux-apt",
  "tux-backend",
  "tux-libalpm",
  "tux-pacman",
