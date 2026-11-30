@@ -9,6 +9,13 @@ license.workspace = true
 name = "tux_libalpm"
 crate-type = ["rlib", "cdylib"]
 
+[features]
+# The Arch package builds with default features (libalpm available, exactly
+# as before). Portable Ubuntu builds use --no-default-features, which removes
+# every link-time reference to libalpm; only the Direct engine remains.
+default = ["libalpm"]
+libalpm = ["dep:alpm"]
+
 [dependencies]
 tux-abi.workspace = true
 tux-pacman.workspace = true
@@ -16,4 +23,4 @@ serde.workspace = true
 serde_json.workspace = true
 log.workspace = true
 libc.workspace = true
-alpm.workspace = true
+alpm = { workspace = true, optional = true }
