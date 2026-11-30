@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "craft-anything-id-1",
   "title": "Install Craft Anything",
   "description": "Craft Anything is an open-source app to explore how software works and build your own version. This downloads the latest Linux AppImage from GitHub, You choose how to install it: wrap the official AppImage into a local pacman package (icon + desktop entry + a craft-anything command), or install the official native Arch package (.pkg.tar.zst) directly. The latest version is detected automatically.",
