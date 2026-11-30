@@ -6,7 +6,12 @@ Files: `crates/tux-pacman/src/{runner,info,localdb,queries}.rs`, `crates/tux-sea
 
 ## Backend layer
 
-`tux-abi::backend` holds the data-only `Backend`, `BackendKind`, `Capabilities` and `Feature` types; the small `tux-backend` crate detects the active manager (`TUX_BACKEND` overrides it, otherwise `/var/lib/pacman`, `pacman`, `apt-get`, `dnf`, `zypper`, `nix` are checked in that order). The UI reads capabilities and never runs pacman. `tux-search`, `tux-install` and `tux-thumbnail` check the active backend before answering and reply `Message::Unsupported{backend, feature}` when a request is not supported. Pacman and libalpm expose the full capability set; the other managers are recognised but currently report as unsupported. All pacman/libalpm code stays in `tux-pacman`/`tux-libalpm` (plus the `tux-search`/`tux-install` adapters).
+`tux-abi::backend` holds the data-only `Backend`, `BackendKind`, `Capabilities` and `Feature` types; the small `tux-backend` crate detects the active manager (`TUX_BACKEND` overrides it, otherwise `/var/lib/pacman`, `pacman`, `apt-get`, `dnf`, `zypper`, `nix` are checked in that order). The UI reads capabilities and never runs pacman. `tux-search`, `tux-install` and `tux-thumbnail` check the active backend before answering and reply `Message::Unsupported{backend, feature}` when a request is not supported. Pacman and libalpm expose the full capability set; the other managers are recognised but have no package adapter: they expose
+only `Feature::Addons`, so the store shows standalone script add-ons and no
+package results (see [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md#package-managers)
+for the `package_manager` field that decides which scripts appear). All
+pacman/libalpm code stays in `tux-pacman`/`tux-libalpm` (plus the
+`tux-search`/`tux-install` adapters).
 
 ## `runner.rs`
 
@@ -24,7 +29,7 @@ Files: `crates/tux-pacman/src/{runner,info,localdb,queries}.rs`, `crates/tux-sea
 - `installed_names()` is one `readdir`; the package name is everything before the last two dashes of the directory name.
 - `read_all()` / `read_one()` parse `desc` for `%VERSION%`, `%DESC%`, `%SIZE%` and `%REASON%` (`1` = installed as a dependency, absent = explicit).
 
-This replaces every `pacman -Q` call of the C++ version.
+This replaces `pacman -Q` calls entirely: the local database is read directly in Rust.
 
 ## `info.rs`
 
@@ -46,10 +51,10 @@ Timeouts: info 10 s, plan 20 s, search 8 s, `-Sl` 15 s, `checkupdates` 60 s.
 
 ### Search
 
-- Each word is escaped for pacman's POSIX regex engine (`c++` no longer breaks), and `--` stops a query like `-x` from being read as an option.
-- A result is kept only if the **normalised name** (Arabic variants folded, lower-case, without spaces, `-`, `_`, `.`) contains the normalised query — the same rule as the C++ version.
+- Each word is escaped for pacman's POSIX regex engine (a package name such as `c++` is handled correctly), and `--` stops a query like `-x` from being read as an option.
+- A result is kept only if the **normalised name** (Arabic variants folded, lower-case, without spaces, `-`, `_`, `.`) contains the normalised query — the same rule used by add-on script search.
 - For a query containing Arabic, a normalised **description** match is accepted too (`pacman -Ss` already searched descriptions; the parser used to keep names only).
-- Results are de-duplicated and ranked: exact match, then prefix match, then shorter names first. The cap is **200** (the C++ version cut at 60 *before* ranking); the UI paginates.
+- Results are de-duplicated and ranked: exact match, then prefix match, then shorter names first. The cap is **200** (an earlier limit of 60 *before* ranking was removed); the UI paginates.
 - The `installed` flag comes from the local database, not from `[installed]` in the output.
 
 Arabic folding is shared with the libalpm engine and the add-on catalog. See
@@ -64,7 +69,7 @@ exact fallback rules.
 4. For each planned package: add to `total_installed`; if it is **not** installed also add to `total_download` and `net_upgrade`; the target itself becomes `app_size`; other packages become dependencies, split into `installed_deps` / `new_deps`.
 5. Dependencies are sorted installed-first (stable).
 
-That is 2 processes instead of the C++ version's 4 (`-Si`, `-Sp`, `-Q`, `-Si`).
+That is 2 processes instead of 4 (`-Si`, `-Sp`, `-Q`, `-Si`).
 
 ### Updates
 
