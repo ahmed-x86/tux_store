@@ -17,7 +17,13 @@
 - `data/images/` — أيقونات مضمّنة، وأسماء بديلة لكل حزمة، وروابط أيقونات عن بُعد، وشريط أغلفة الصفحة الرئيسية.
 - `data/screenshots/` — لقطات شاشة لكل حزمة أو إضافة، من ملفات محلية أو روابط موثوقة أو Flathub.
 
-دعم Arch (`pacman` / `libalpm`) كامل اليوم، و**سيدعم المتجر `apt` و `dnf` قريبًا** — وإلى ذلك الحين تعمل سكربتات الإضافات المطابقة على هذه الخلفيات.
+كل ملف بيانات يُعلن مدى انطباقه عبر `package_manager` (`pacman` / `apt` /
+`dnf` / `any`) أو يعيش في شجرة apt المستقلة `data_apt/`
+(`data_apt/categories.json` و `data_apt/hidden_packages.json` …)؛ وبيانات اللقطات تربط اسمًا لكل خلفية في
+`"packages": {"pacman": …, "apt": …}`.
+
+دعم Arch (`pacman` / `libalpm`) وعائلة Debian (`apt` / `dpkg`) كامل اليوم،
+و**دعم `dnf` قريبًا**. ولا تزال سكربتات الإضافات تُصفَّى حسب `package_manager`.
 
 ![platform](https://img.shields.io/badge/platform-Arch%20Linux-1793d1)
 ![language](https://img.shields.io/badge/language-Rust-dea584)
@@ -87,7 +93,8 @@ target/release/
 ├── libtux_ui.so           الواجهة (Slint)
 ├── libtux_search.so       الكتالوج والبحث والتفاصيل وقوائم المثبّت والتحديثات
 ├── libtux_thumbnail.so    الأيقونات وصور الأغلفة
-└── libtux_install.so      عمليات pacman بصلاحيات root
+├── libtux_apt.so          وحدة apt اختيارية (استعلامات apt تعمل داخل libtux_search.so عبر tux-apt)
+└── libtux_install.so      عمليات pacman / apt بصلاحيات root
 ```
 
 <div dir="rtl">
@@ -105,7 +112,7 @@ target/release/
 - **تبويب المثبّتة** — الحزم التي ثبّتّها صراحةً، مع فلتر.
 - **تبويب التحديثات** — قائمة الترقيات المعلّقة (عبر `checkupdates` إن وُجد) وزر **Update all**.
 - **خمسة أنماط للحذف** — من الحذف البسيط إلى التنظيف الكامل.
-- **إضافات وحزم لغات** من ملفات `data/special_case_packages/*.json`، وإضافات تفاعلية تظهر في التصنيفات عبر `"category"` وتُحدَّد مدير الحزم الذي تعمل معه عبر `"package_manager"` (`pacman` / `apt` / `dnf` / `any`)؛ ومع `TUX_BACKEND=apt` أو `dnf` تظهر الإضافات فقط إلى أن يُدعم مدير الحزم.
+- **إضافات وحزم لغات** من ملفات `data/special_case_packages/*.json`، وإضافات تفاعلية تظهر في التصنيفات عبر `"category"` وتُحدَّد مدير الحزم الذي تعمل معه عبر `"package_manager"` (`pacman` / `apt` / `dnf` / `any`)؛ ومع `TUX_BACKEND=apt` تقدّم وحدة apt عروض الحزم، أمّا `dnf` فلا تظهر معه إلا الإضافات.
 - **أيقونات ذكية** — الكاش ثم الأيقونات المضمّنة ثم ثيم النظام ثم طلب واحد من Papirus، مع كاش للفشل.
 - **زر رجوع** يعيدك عبر الحزم التي فتحتها من الاقتراحات والإضافات.
 - **ثيم داكن/فاتح** يُحفظ بين التشغيلات.
