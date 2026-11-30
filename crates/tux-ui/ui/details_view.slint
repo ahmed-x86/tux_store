@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { UiPackage, UiPackageDetails, UiInstallState, UiSpecialCase, UiScriptInfo, OpPhase } from "types.slint";
-import { SuggestionCard, DepRow, HScrollBar, PillButton, ProgressCard, TopBar, ScreenshotGallery, ScreenshotViewer, VScrollBar, ToTopButton, UnsupportedState } from "components.slint";
+import { SuggestionCard, DepRow, MetaMemberRow, HScrollBar, PillButton, ProgressCard, TopBar, ScreenshotGallery, ScreenshotViewer, VScrollBar, ToTopButton, UnsupportedState } from "components.slint";
 
 // One choice in the "how do you want to uninstall?" dialog.
 component RemoveOption inherits Rectangle {
@@ -97,6 +97,7 @@ export component DetailsView inherits Rectangle {
     callback install-file-clicked();
     callback remove-clicked(string);
     callback suggestion-clicked(UiPackage);
+    callback member-clicked(UiPackage);
     callback open-url(string, string);
     callback addon-clicked(string);
     callback view-all-addons-clicked();
@@ -311,6 +312,20 @@ export component DetailsView inherits Rectangle {
                                         vertical-alignment: center;
                                     }
                                 }
+                                if root.details.is-meta : Rectangle {
+                                    width: meta-txt.width + 20px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: Theme.blue.transparentize(0.85);
+                                    meta-txt := Text {
+                                        text: Strings.badge-meta;
+                                        color: Theme.blue;
+                                        font-size: 11px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
                                 if root.is-local-package : Rectangle {
                                     width: local-txt.width + 20px;
                                     height: 24px;
@@ -353,6 +368,14 @@ export component DetailsView inherits Rectangle {
                             text: root.pkg.description;
                             color: Theme.subtext0;
                             font-size: 14px;
+                            wrap: word-wrap;
+                            max-width: 560px;
+                        }
+
+                        if root.details.is-meta : Text {
+                            text: Strings.meta-explanation;
+                            color: Theme.subtext1;
+                            font-size: 13px;
                             wrap: word-wrap;
                             max-width: 560px;
                         }
@@ -481,13 +504,23 @@ export component DetailsView inherits Rectangle {
                             Text {
                                 text: root.pkg.installed
                                     ? (root.busy && root.mine ? Strings.uninstalling : Strings.remove)
-                                    : (root.busy && root.mine ? Strings.installing : Strings.install);
+                                    : (root.details.is-meta && root.details.meta-install-count > 1
+                                        ? Strings.install-meta-prefix + root.details.meta-install-count + Strings.install-meta-suffix
+                                        : (root.busy && root.mine ? Strings.installing : Strings.install));
                                 color: root.pkg.installed ? Theme.red : Theme.crust;
                                 font-size: 14px;
                                 font-weight: 700;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
                             }
+                        }
+                        if root.details.is-meta && root.pkg.installed : Text {
+                            text: Strings.meta-remove-note;
+                            color: Theme.overlay1;
+                            font-size: 11px;
+                            wrap: word-wrap;
+                            max-width: 240px;
+                            horizontal-alignment: center;
                         }
                     }
                 }
@@ -716,7 +749,34 @@ export component DetailsView inherits Rectangle {
                 }
 
                 // ---- Dependencies ------------------------------------------
-                if !root.is-script && !root.is-local-package && !root.details.is-loading && root.details.dependencies.length > 0 : Card {
+                if !root.is-script && !root.is-local-package && !root.details.is-loading && root.details.is-meta && root.details.members.length > 0 : Card {
+                    VerticalLayout {
+                        spacing: 10px;
+                        Text {
+                            text: Strings.meta-contains-prefix + root.details.members.length + Strings.meta-contains-suffix;
+                            color: Theme.text;
+                            font-size: 16px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: root.details.meta-summary-str;
+                            color: Theme.subtext0;
+                            font-size: 12px;
+                        }
+                        if root.details.meta-missing-str != "" : Text {
+                            text: root.details.meta-missing-str;
+                            color: Theme.yellow;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                        for member in root.details.members : MetaMemberRow {
+                            member: member;
+                            accent: root.accent;
+                            clicked => { root.member-clicked(member.pkg); }
+                        }
+                    }
+                }
+                if !root.is-script && !root.is-local-package && !root.details.is-loading && !root.details.is-meta && root.details.dependencies.length > 0 : Card {
                     Text {
                         text: Strings.dependencies-prefix + root.details.dependencies.length + ")";
                         color: Theme.text;
@@ -728,7 +788,7 @@ export component DetailsView inherits Rectangle {
                         accent: root.accent;
                     }
                 }
-                if !root.is-script && !root.is-local-package && !root.details.is-loading && root.details.plan-ok && root.details.dependencies.length == 0 : Card {
+                if !root.is-script && !root.is-local-package && !root.details.is-loading && !root.details.is-meta && root.details.plan-ok && root.details.dependencies.length == 0 : Card {
                     Text { text: Strings.no-dependencies; color: Theme.subtext1; font-size: 13px; }
                 }
 
