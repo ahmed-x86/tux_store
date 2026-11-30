@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "vectorcraft-id-1",
   "title": "Install VectorCraft",
   "description": "VectorCraft is a fast open-source vector illustration app — an Illustrator-style tool. This downloads the latest Linux AppImage from GitHub, You choose how to install it: wrap the official AppImage into a local pacman package (icon + desktop entry + a vectorcraft command), or install the official native Arch package (.pkg.tar.zst) directly. The latest version is detected automatically.",
