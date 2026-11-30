@@ -13,6 +13,20 @@ for the `package_manager` field that decides which scripts appear). All
 pacman/libalpm code stays in `tux-pacman`/`tux-libalpm` (plus the
 `tux-search`/`tux-install` adapters).
 
+`TUX_BACKEND` is validated: an override naming a manager that has neither an
+executable nor a database is refused with one non-blocking `Message::Notice`
+and automatic detection takes over (e.g. `TUX_BACKEND=pacman` on Ubuntu →
+"pacman is not available on this machine; detecting automatically"). A
+detected manager without an adapter shows a second short notice and runs in
+add-ons-only mode.
+
+The `alpm` dependency is behind the `libalpm` Cargo feature (default on for
+Arch, off for `cargo build --no-default-features`). Without it the Direct
+engine is the only engine and no binary links `libalpm.so`. The Direct
+downgrade detector uses `tux_pacman::vercmp`, a pure-Rust port of pacman's
+version comparison, so it works without libalpm too. See
+[PORTABLE_LINUX_BUILD.md](PORTABLE_LINUX_BUILD.md).
+
 ## `runner.rs`
 
 `run(program, args, timeout) -> Captured { stdout, stderr, code, timed_out }`
@@ -70,6 +84,17 @@ exact fallback rules.
 5. Dependencies are sorted installed-first (stable).
 
 That is 2 processes instead of 4 (`-Si`, `-Sp`, `-Q`, `-Si`).
+
+**Meta packages.** A package with `Installed Size = 0` and a non-empty direct
+`Depends On` is dependency-only (`base-devel`, `base`, `plasma-meta`…); the
+`-meta` suffix is only a hint, not a requirement. `tux-pacman::info`
+implements the rule once (`is_meta` / `is_meta_from_parts`) and `direct_dep_names`
+strips version constraints such as `glibc>=2.27`. Both engines call it, so
+Direct and Libalpm answer identically. For a meta package the plan is resolved
+from its members in **one** batched `-Sp` (or one libalpm transaction):
+installed meta packages use the local db's `%DEPENDS%` for detection, then a
+batched `-Si -- <members>` supplies the member rows. Ordinary pages do not
+pay for any of this. See `DOCS/all_pacman_command_used.md#11-meta-packages-vs-package-groups`.
 
 ### Updates
 
