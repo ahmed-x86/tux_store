@@ -13,6 +13,9 @@ use tux_abi::{Addon, Package, SpecialCase};
 #[derive(Debug, Deserialize)]
 struct CategoriesFile {
     sections: Vec<SectionDef>,
+    /// Missing = pacman, so old files are unchanged.
+    #[serde(default)]
+    package_manager: tux_abi::PackageManagers,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -20,11 +23,15 @@ pub struct SectionDef {
     pub id: String,
     pub title: String,
     pub packages: Vec<String>,
+    #[serde(default)]
+    pub package_manager: tux_abi::PackageManagers,
 }
 
 #[derive(Debug, Deserialize)]
 struct SpecialFile {
     package: Option<String>,
+    #[serde(default)]
+    package_manager: tux_abi::PackageManagers,
     #[serde(default)]
     language_packs: BTreeMap<String, String>,
     #[serde(default)]
@@ -50,15 +57,23 @@ impl Catalog {
     pub fn load(data_dir: &Path, backend: BackendKind) -> Self {
         let mut cat = Catalog::default();
 
-        match fs::read_to_string(data_dir.join("categories.json"))
+        let categories = tux_abi::paths::for_backend(&data_dir.join("categories.json"), backend);
+        match fs::read_to_string(&categories)
             .map_err(|e| e.to_string())
             .and_then(|t| serde_json::from_str::<CategoriesFile>(&t).map_err(|e| e.to_string()))
         {
-            Ok(f) => cat.sections = f.sections,
-            Err(e) => log::warn!("categories.json unusable: {e}"),
+            Ok(f) => {
+                cat.sections = if f.package_manager.supports(backend) {
+                    f.sections.into_iter().filter(|s| s.package_manager.supports(backend)).collect()
+                } else {
+                    Vec::new()
+                };
+            }
+            Err(e) => log::warn!("{} unusable: {e}", categories.display()),
         }
 
-        let mut files: Vec<_> = fs::read_dir(data_dir.join("special_case_packages"))
+        let special_dir = tux_abi::paths::for_backend(&data_dir.join("special_case_packages"), backend);
+        let mut files: Vec<_> = fs::read_dir(&special_dir)
             .map(|rd| rd.flatten().map(|e| e.path()).collect())
             .unwrap_or_default();
         files.sort();
@@ -74,6 +89,9 @@ impl Catalog {
                     continue;
                 }
             };
+            if !file.package_manager.supports(backend) {
+                continue;
+            }
             let parent = file.package.clone().unwrap_or_else(|| {
                 path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
             });
@@ -95,7 +113,7 @@ impl Catalog {
             cat.specials.insert(parent, SpecialDef { kind, items });
         }
 
-        cat.hidden = tux_abi::hidden::HiddenPackages::load();
+        cat.hidden = tux_abi::hidden::HiddenPackages::load_for(backend);
         cat.scripts = tux_abi::script::load_all_for(backend);
 
         log::info!(
@@ -203,5 +221,25 @@ impl Catalog {
                 s.items.iter().map(|a| a.package.clone()).filter(|n| !self.is_hidden(n)).collect()
             })
             .unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn data() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    }
+
+    #[test]
+    fn apt_variant_is_loaded_for_apt() {
+        let pacman = Catalog::load(&data(), tux_abi::BackendKind::Pacman);
+        let apt = Catalog::load(&data(), tux_abi::BackendKind::Apt);
+        assert!(!pacman.sections.is_empty());
+        assert!(!apt.sections.is_empty());
+        let names: Vec<&str> = apt.sections.iter().flat_map(|s| s.packages.iter().map(String::as_str)).collect();
+        assert!(names.contains(&"firefox"), "{names:?}");
+        assert!(!names.contains(&"base-devel"), "pacman names must not leak into apt shelves");
     }
 }
