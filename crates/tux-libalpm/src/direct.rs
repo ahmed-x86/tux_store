@@ -2,7 +2,8 @@
 //!
 //! This is the code that used to live in `tux-install`; it moved here so the
 //! engine selection can switch between it and [`crate::libalpm`] without the
-//! install module knowing anything about the difference.
+//! install module knowing anything about the difference. It links no
+//! `libalpm`: version comparison is a pure-Rust port of pacman's algorithm.
 
 use crate::Emitter;
 use std::cmp::Ordering;
@@ -22,15 +23,16 @@ pub fn search(query: &str, limit: usize) -> Vec<Package> {
 }
 
 /// Installed packages newer than their repository version, using one
-/// `pacman -Sl` call and the local database. `vercmp` comes from libalpm, so
-/// epochs and pkgrel compare exactly like pacman does.
+/// `pacman -Sl` call and the local database. `tux_pacman::vercmp` is a pure-Rust
+/// port of pacman's algorithm, so epochs and pkgrel compare exactly like
+/// pacman does without linking `libalpm`.
 pub fn downgrades() -> Result<Vec<DowngradeEntry>, String> {
     let repos = tux_pacman::queries::sync_versions()?;
     let mut entries: Vec<DowngradeEntry> = tux_pacman::localdb::read_all()
         .into_iter()
         .filter_map(|local| {
             let (repo, repo_version) = repos.get(&local.name)?;
-            if alpm::vercmp(local.version.as_str(), repo_version.as_str()) != Ordering::Greater {
+            if tux_pacman::vercmp::vercmp(local.version.as_str(), repo_version.as_str()) != Ordering::Greater {
                 return None;
             }
             Some(DowngradeEntry {
