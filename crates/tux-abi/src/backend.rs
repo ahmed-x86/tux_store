@@ -149,6 +149,24 @@ impl Capabilities {
         addons: true,
     };
 
+    /// apt/dpkg: read-only queries, plans, transactions, updates, installed
+    /// list, repositories and categories. Groups and downgrades are not
+    /// mapped yet (apt has no groups; downgrade needs explicit versions).
+    pub const APT: Capabilities = Capabilities {
+        search: true,
+        details: true,
+        install: true,
+        remove: true,
+        updates: true,
+        system_upgrade: true,
+        downgrade: false,
+        taxonomy_groups: false,
+        taxonomy_repositories: true,
+        categories: true,
+        installed_list: true,
+        addons: true,
+    };
+
     /// A manager we can recognise but have no adapter for yet.
     pub const NONE: Capabilities = Capabilities {
         search: false,
@@ -195,9 +213,8 @@ impl Backend {
     pub fn new(kind: BackendKind) -> Self {
         let capabilities = match kind {
             BackendKind::Pacman | BackendKind::Libalpm => Capabilities::PACMAN,
-            BackendKind::Apt | BackendKind::Dnf | BackendKind::Zypper | BackendKind::Nix => {
-                Capabilities::ADDONS_ONLY
-            }
+            BackendKind::Apt => Capabilities::APT,
+            BackendKind::Dnf | BackendKind::Zypper | BackendKind::Nix => Capabilities::ADDONS_ONLY,
             BackendKind::None => Capabilities::NONE,
         };
         Backend {
@@ -316,9 +333,21 @@ mod tests {
     }
 
     #[test]
+    fn apt_has_a_real_adapter() {
+        let b = Backend::new(BackendKind::Apt);
+        assert!(b.is_supported());
+        assert!(!b.is_addons_only());
+        for f in [Feature::Search, Feature::Details, Feature::Install, Feature::Remove, Feature::Updates, Feature::InstalledList, Feature::Categories] {
+            assert!(b.supports(f), "{f:?}");
+        }
+        assert!(!b.supports(Feature::TaxonomyGroups));
+        assert!(!b.supports(Feature::Downgrade));
+        assert!(b.detected_notice().is_none());
+    }
+
+    #[test]
     fn recognised_managers_only_show_addons() {
         for kind in [
-            BackendKind::Apt,
             BackendKind::Dnf,
             BackendKind::Zypper,
             BackendKind::Nix,
