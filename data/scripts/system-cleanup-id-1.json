@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "system-cleanup-id-1",
   "title": "System cleanup",
   "description": "Free disk space: trim the pacman cache, remove orphaned packages and old system logs. Shows what will be removed first.",
