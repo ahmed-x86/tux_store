@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "waydroid-id-1",
   "title": "Install Waydroid",
   "description": "Run Android apps on your Arch desktop. Installs Waydroid (with GPU acceleration on NVIDIA cards), lets you set up windows, screen size and other Waydroid options, and can remove it again.",
