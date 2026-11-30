@@ -213,6 +213,9 @@ pub struct State {
     engine: Engine,
     /// What this machine can actually do; read-only for the UI.
     backend: Backend,
+    /// Small non-blocking notes (invalid override, missing engine, detected
+    /// manager without a package adapter).
+    notices: Vec<String>,
 
     icons: HashMap<String, Image>,
     icon_requested: HashSet<String>,
@@ -327,11 +330,18 @@ struct ScriptPage {
 
 impl State {
     pub fn new(ui: Weak<MainWindow>, bus: Bus) -> Self {
+        let (backend, mut notices) = tux_backend::detect_with_notice();
+        let mut engine = crate::config::load().engine;
+        if engine == Engine::Libalpm && !cfg!(feature = "libalpm") {
+            engine = Engine::Direct;
+            notices.push("libalpm engine is unavailable in this build; using Direct (pacman commands).".into());
+        }
         State {
             ui,
             bus,
-            engine: crate::config::load().engine,
-            backend: tux_backend::detect(),
+            engine,
+            backend,
+            notices,
             icons: HashMap::new(),
             icon_requested: HashSet::new(),
             sections: Rc::new(VecModel::default()),
@@ -390,6 +400,20 @@ impl State {
         ui.set_browse_entries(ModelRc::from(self.browse_entries.clone()));
         ui.set_browse_packages(ModelRc::from(self.browse_packages.clone()));
         self.apply_backend(ui);
+        ui.set_backend_notice(self.notices.join("  ·  ").into());
+        ui.set_engine_libalpm_available(cfg!(feature = "libalpm"));
+    }
+
+    /// Show one more short note. Duplicates are ignored (several modules
+    /// report the same engine fallback on start-up).
+    fn push_notice(&mut self, text: String) {
+        if self.notices.contains(&text) {
+            return;
+        }
+        self.notices.push(text);
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_backend_notice(self.notices.join("  ·  ").into());
+        }
     }
 
     /// Tell Slint what the active manager can do. The UI only reads this; it
@@ -407,6 +431,7 @@ impl State {
 
     pub fn handle(&mut self, msg: Message) {
         match msg {
+            Message::Notice { text } => self.push_notice(text),
             Message::HomeReady { sections } => self.on_home(sections),
             Message::SearchResults { query, packages } => self.on_search_results(query, packages),
             Message::DetailsReady {
@@ -575,7 +600,8 @@ impl State {
             return; // user already navigated elsewhere
         }
         if let Some(ui) = self.ui.upgrade() {
-            ui.set_current_details(convert::details(&details));
+            let installed = self.current.as_ref().is_some_and(|p| p.installed);
+            ui.set_current_details(convert::details(&details, installed));
             ui.set_current_special_case(convert::special(special));
         }
         self.last_details = details;
@@ -600,10 +626,11 @@ impl State {
             self.set_local_error(error);
             return;
         }
+        let package_installed = package.installed;
         self.open_package(package, true);
         self.last_details = details.clone();
         if let Some(ui) = self.ui.upgrade() {
-            ui.set_current_details(convert::details(&details));
+            ui.set_current_details(convert::details(&details, package_installed));
             ui.set_local_install_label(if reinstall { "Reinstall".into() } else { "Install".into() });
             ui.set_local_error("".into());
         }
@@ -1539,6 +1566,10 @@ impl State {
         let Some(engine) = Engine::from_key(key) else {
             return;
         };
+        if engine == Engine::Libalpm && !cfg!(feature = "libalpm") {
+            self.push_notice("libalpm engine is unavailable in this build; using Direct (pacman commands).".into());
+            return;
+        }
         if engine == self.engine {
             return;
         }
