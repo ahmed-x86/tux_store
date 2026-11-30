@@ -127,6 +127,8 @@ struct RawEntry {
 struct RawFile {
     #[serde(default)]
     images: BTreeMap<String, RawEntry>,
+    #[serde(default)]
+    package_manager: crate::PackageManagers,
     #[allow(dead_code)]
     #[serde(default)]
     note: Option<String>,
@@ -135,6 +137,7 @@ struct RawFile {
 /// Parse one mapping file. Bad names / links are dropped with a warning.
 pub fn parse(text: &str, origin: &str) -> Result<RemoteMap, String> {
     let raw: RawFile = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let _ = &raw.package_manager; // file-level metadata; variant file chosen by the loader
     let mut out = RemoteMap::new();
     for (name, e) in raw.images {
         if !is_valid_package_name(&name) {
@@ -208,8 +211,13 @@ fn load_file(path: &Path) -> RemoteMap {
 
 /// Shipped mappings, overridden per package by the user's own file.
 pub fn load() -> RemoteMap {
-    let mut all = load_file(&paths::system_remote_images_file());
-    all.extend(load_file(&paths::user_remote_images_file()));
+    load_for(crate::backend::BackendKind::Pacman)
+}
+
+pub fn load_for(kind: crate::backend::BackendKind) -> RemoteMap {
+    let mut all = load_file(&paths::for_backend(&paths::system_remote_images_file(), kind));
+    let user = paths::for_backend(&paths::user_remote_images_file(), kind);
+    all.extend(load_file(&user));
     all
 }
 
