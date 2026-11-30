@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "effectcraft-id-1",
   "title": "Install EffectCraft",
   "description": "EffectCraft is an open-source motion graphics and visual effects app — an After Effects-style tool. This downloads the latest Linux AppImage from GitHub, You choose how to install it: wrap the official AppImage into a local pacman package (icon + desktop entry + a effectcraft command), or install the official native Arch package (.pkg.tar.zst) directly. The latest version is detected automatically.",
