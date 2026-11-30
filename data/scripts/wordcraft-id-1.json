@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "wordcraft-id-1",
   "title": "Install WordCraft",
   "description": "WordCraft is a fast open-source word processor — a Word-style tool. This downloads the latest Linux AppImage from GitHub, You choose how to install it: wrap the official AppImage into a local pacman package (icon + desktop entry + a wordcraft command), or install the official native Arch package (.pkg.tar.zst) directly. The latest version is detected automatically.",
