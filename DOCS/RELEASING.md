@@ -11,6 +11,10 @@ third job:
 | `ubuntu` | `ubuntu:22.04` | `tux-store-<version>-x86_64-linux.tar.gz` (same name/pattern as before) and `tux-store_<version>_amd64.deb` |
 | `release` | `ubuntu-latest` | downloads both, writes `SHA256SUMS`, publishes the GitHub Release |
 
+Both archives include every `libtux_*.so`, including the optional
+`libtux_apt.so` (the apt bus module from `crates/tux-apt-module`); a pacman-only
+install can simply omit that file.
+
 The portable tarball and the `.deb` both come from the **Ubuntu 22.04** build
 (`glibc 2.35` baseline). That build uses
 `cargo build --profile dist --workspace --no-default-features`:
@@ -21,9 +25,10 @@ The portable tarball and the `.deb` both come from the **Ubuntu 22.04** build
   saved `libalpm` setting falls back to Direct with a small notice;
 - no symbol newer than `GLIBC_2.35` is referenced (the old `GLIBC_2.43`
   `atan2f` / `acosf` requirements came from an Arch-built `libtux_ui.so`);
-- on a machine without a package adapter (Ubuntu → apt) the store opens and
-  shows only the add-on scripts whose `package_manager` matches (`apt` or
-  `any`). No apt adapter is shipped yet.
+- with apt present the store now uses the apt adapter (`tux-apt` rlib plus the
+  optional `libtux_apt.so`) for package views; add-on scripts still filter by
+  `package_manager` (`apt` or `any`). Managers without an adapter (dnf, zypper,
+  nix) still open in add-ons-only mode.
 
 See [PORTABLE_LINUX_BUILD.md](PORTABLE_LINUX_BUILD.md) for the rationale and
 the verification script (`packaging/check-portable.sh`).
@@ -65,7 +70,7 @@ git push origin main v0.2.1
 # Arch (full pacman/libalpm support)
 sudo pacman -U tux-store-0.2.1-1-x86_64.pkg.tar.zst
 
-# Debian / Ubuntu / any glibc >= 2.35 (add-on scripts only, no libalpm)
+# Debian / Ubuntu / any glibc >= 2.35 (apt support, no libalpm)
 sudo apt install ./tux-store_0.2.1_amd64.deb
 # or, portably:
 tar xzf tux-store-0.2.1-x86_64-linux.tar.gz && ./tux-store-0.2.1/tux-store
