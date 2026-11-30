@@ -1,7 +1,8 @@
 # Tux Store Documentation
 
 Start with [ARCHITECTURE.md](ARCHITECTURE.md), then read the pages that match
-what you are changing.
+what you are changing. A full Arabic translation of every page lives in
+[DOCS_AR](../DOCS_AR/README.md).
 
 ## Core
 
