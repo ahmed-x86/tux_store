@@ -78,6 +78,7 @@ export component SettingsView inherits Rectangle {
     in property <bool> engine-enabled: true;
     in property <bool> engine-libalpm-available: true;
     in property <string> backend-message;
+    in property <string> required-modules;
     callback back-clicked();
     callback theme-selected(bool);
     callback engine-selected(string);
@@ -151,6 +152,12 @@ export component SettingsView inherits Rectangle {
                                     enabled: root.engine-enabled;
                                     clicked => { root.engine-selected("libalpm"); }
                                 }
+                            }
+                            if root.required-modules != "" : Text {
+                                text: root.required-modules;
+                                color: Theme.overlay1;
+                                font-size: 12px;
+                                wrap: word-wrap;
                             }
                             if root.backend-message != "" : Text {
                                 text: root.backend-message;
