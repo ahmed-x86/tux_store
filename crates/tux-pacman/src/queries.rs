@@ -1,13 +1,13 @@
 //! High-level pacman questions the UI asks. Everything here is blocking and
 //! meant to run on a worker thread.
 
-use crate::info::{parse_info, parse_size, InfoBlock};
+use crate::info::{direct_dep_names, is_meta, is_meta_from_parts, parse_info, parse_size, InfoBlock};
 use crate::{localdb, runner};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::time::Duration;
 use tux_abi::text::{is_local_package_file_name, is_valid_package_name};
-use tux_abi::{Dependency, Package, PackageDetails, UpdateEntry};
+use tux_abi::{Dependency, MetaMember, Package, PackageDetails, UpdateEntry};
 
 const T_INFO: Duration = Duration::from_secs(10);
 const T_PLAN: Duration = Duration::from_secs(20);
@@ -250,20 +250,73 @@ fn parse_plan(text: &str) -> Vec<(String, u64)> {
         .collect()
 }
 
-/// Ask pacman's own resolver what installing `name` would do (two processes:
-/// the plan, then one `-Si` for every planned package).
+/// One batched `pacman -Sp` for a list of targets (no process per package).
+fn plan_for(targets: &[String]) -> Vec<(String, u64)> {
+    if targets.is_empty() {
+        return Vec::new();
+    }
+    let mut args: Vec<&str> = vec!["-Sp", "--print-format", "%n|%s", "--"];
+    args.extend(targets.iter().map(String::as_str));
+    parse_plan(&runner::run_pacman(&args, T_PLAN).stdout)
+}
+
+/// One batched `pacman -Si` for a list of names.
+fn info_for(names: &[String]) -> Vec<InfoBlock> {
+    if names.is_empty() {
+        return Vec::new();
+    }
+    let mut args: Vec<&str> = vec!["-Si", "--"];
+    args.extend(names.iter().map(String::as_str));
+    parse_info(&runner::run_pacman(&args, T_PLAN).stdout)
+}
+
+/// Ask pacman's own resolver what installing `name` would do.
+///
+/// Normal packages take the original path: one `-Sp`, then one `-Si` for the
+/// planned packages. A meta package additionally gets one `-Si` for its direct
+/// dependencies so the page can show its first-level members; all of them are
+/// still fetched in a single batch.
 pub fn details(name: &str) -> PackageDetails {
     let mut d = PackageDetails::default();
     if !is_valid_package_name(name) {
         return d;
     }
     let installed = localdb::installed_names();
+    let mut planned = plan_for(&[name.to_string()]);
 
-    let plan_out = runner::run_pacman(&["-Sp", "--print-format", "%n|%s", "--", name], T_PLAN);
-    let planned = parse_plan(&plan_out.stdout);
+    // Determine the meta flag without an extra process for ordinary packages:
+    // the target is part of the plan when it is not installed, and the local
+    // database already holds depends/size when it is.
+    let (is_meta, member_names) = if planned.is_empty() {
+        match localdb::read_one(name) {
+            Some(lp) => (is_meta_from_parts(lp.install_size, &lp.depends.join(" ")), lp.depends.clone()),
+            None => {
+                // Plan failed (conflicts / uninstallable meta): still read the
+                // sync info so the page can explain what the package contains.
+                let blocks = info_for(&[name.to_string()]);
+                match blocks.first() {
+                    Some(b) => (
+                        is_meta(b),
+                        direct_dep_names(b.get("Depends On").map(String::as_str).unwrap_or("")),
+                    ),
+                    None => (false, Vec::new()),
+                }
+            }
+        }
+    } else {
+        let blocks = info_for(&planned.iter().map(|(n, _)| n.clone()).collect::<Vec<_>>());
+        match blocks.iter().find(|b| b.get("Name").map(String::as_str) == Some(name)) {
+            Some(b) => (
+                is_meta(b),
+                direct_dep_names(b.get("Depends On").map(String::as_str).unwrap_or("")),
+            ),
+            None => (false, Vec::new()),
+        }
+    };
+    d.is_meta = is_meta;
 
-    if planned.is_empty() {
-        // Foreign / AUR / unresolvable: show at least what is on disk.
+    if !is_meta && planned.is_empty() {
+        // Foreign / AUR / unresolvable / ordinary installed package.
         if let Some(lp) = localdb::read_one(name) {
             d.app_size = lp.install_size;
             d.total_installed = lp.install_size;
@@ -271,13 +324,44 @@ pub fn details(name: &str) -> PackageDetails {
         return d;
     }
 
-    let mut args: Vec<&str> = vec!["-Si", "--"];
-    args.extend(planned.iter().map(|(n, _)| n.as_str()));
-    let info_out = runner::run_pacman(&args, T_PLAN);
-    let sizes: HashMap<String, u64> = parse_info(&info_out.stdout)
-        .into_iter()
+    // An installed meta package has an empty plan for itself; resolve its
+    // missing members instead (one more batched -Sp, only on meta pages).
+    if is_meta && planned.is_empty() {
+        planned = plan_for(&member_names);
+    }
+    let planned_names: Vec<String> = planned.iter().map(|(n, _)| n.clone()).collect();
+    let blocks = info_for(&planned_names);
+    let sizes: HashMap<String, u64> = blocks
+        .iter()
         .filter_map(|b| Some((b.get("Name")?.clone(), parse_size(b.get("Installed Size")?))))
         .collect();
+    let download_of: HashMap<String, u64> = planned.iter().cloned().collect();
+
+    if is_meta {
+        let member_blocks = info_for(&member_names);
+        let mut members: Vec<MetaMember> = member_blocks
+            .iter()
+            .filter_map(|b| {
+                let name = b.get("Name")?.clone();
+                let already = installed.contains(&name);
+                let download = download_of.get(&name).copied().unwrap_or(0);
+                Some(MetaMember {
+                    name: name.clone(),
+                    repo: b.get("Repository").cloned().unwrap_or_default(),
+                    version: b.get("Version").cloned().unwrap_or_default(),
+                    description: b.get("Description").cloned().unwrap_or_default(),
+                    installed: already,
+                    installed_size: parse_size(b.get("Installed Size").map(String::as_str).unwrap_or("")),
+                    download_size: download,
+                    will_install: !already && download_of.contains_key(&name),
+                })
+            })
+            .collect();
+        members.sort_by(|a, b| {
+            b.installed.cmp(&a.installed).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        });
+        d.members = members;
+    }
 
     let mut deps: Vec<Dependency> = Vec::new();
     for (n, download) in &planned {
@@ -285,7 +369,7 @@ pub fn details(name: &str) -> PackageDetails {
         let already = installed.contains(n);
         d.total_installed += isz;
         if !already {
-            d.total_download += download;
+            d.total_download += *download;
             d.net_upgrade += isz;
         }
         if n == name {
