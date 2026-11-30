@@ -30,6 +30,7 @@ Name the file after the id: `my-tool-id-1.json`. The `id` must be lowercase lett
 ```json
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "hello-id-1",
   "title": "Hello",
   "description": "A harmless demo.",
@@ -71,6 +72,7 @@ Name the file after the id: `my-tool-id-1.json`. The `id` must be lowercase lett
 | Key | Required | Meaning |
 |---|---|---|
 | `schema` | yes | `2` (version `1` files still load, but have no `info` / `icon` / `percent`) |
+| `package_manager` | no | manager(s) the add-on works with: `"pacman"`, `"apt"`, `"dnf"`, `"any"`, or a list of up to three. Missing = `"pacman"`; see *Package managers* below |
 | `id` | yes | unique id, see above |
 | `title` | yes | name shown on the card and page |
 | `description` | no | one or two sentences; also matched by search (including Arabic letter variants) |
@@ -109,6 +111,51 @@ Name the file after the id: `my-tool-id-1.json`. The `id` must be lowercase lett
 - Without `top_button` the window is drawn exactly as before.
 
 Stores older than 0.17.0 reject the unknown `top_button` key, like every other key added after their release.
+
+### Package managers
+
+A script declares which package manager(s) it can be used with. The store
+compares it with the backend chosen by `tux-backend` (the `TUX_BACKEND`
+environment variable wins; otherwise the manager is detected from the system).
+Only matching add-ons are listed in search, on Home and in Categories, and only
+matching add-ons can be started or evaluated.
+
+```json
+"package_manager": "pacman"
+```
+
+```json
+"package_manager": ["pacman", "apt", "dnf"]
+```
+
+Values:
+
+| Value | Shown when the backend is |
+|---|---|
+| `"pacman"` | `pacman` or `libalpm` (the two Arch engines) |
+| `"apt"` | `apt` |
+| `"dnf"` | `dnf` |
+| `"any"` | every recognised backend (`pacman`, `libalpm`, `apt`, `dnf`, `zypper`, `nix`) |
+
+Rules:
+
+- One string or a list of **1–3** managers; duplicates and more than three are
+  rejected. `"any"` stands alone (it cannot be combined with a named manager).
+- A file without `package_manager` means `"pacman"`, so scripts written before
+  0.18.0 keep working on Arch.
+- `zypper` and `nix` are recognised backends but have no add-ons shipped for
+  them; a script can still opt into them by using `"any"`.
+- With `TUX_BACKEND=apt` or `TUX_BACKEND=dnf` the package views are empty
+  (no apt/dnf adapter yet), but the store no longer shows a dead window: it
+  shows **only** the standalone add-on scripts whose `package_manager`
+  matches — i.e. `"any"` (or `"apt"` / `"dnf"` respectively). Their pages,
+  icons, screenshots, install and uninstall flows all work because they only
+  need the JSON and its own folder.
+- The engine also checks this field: a non-matching id cannot be started even
+  if a stale page still holds it.
+
+Stores older than 0.18.0 reject the unknown `package_manager` key, like every
+other key added after their release.
 
 ### Home and Categories
 
