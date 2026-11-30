@@ -34,8 +34,14 @@ The transaction plan as pacman's own resolver reports it.
 | `net_upgrade` | installed size of what is **not** already installed (0 when only a reinstall) |
 | `dependencies` | installed ones first, then new ones |
 | `plan_ok` | `false` when pacman produced no plan (AUR / foreign package) |
+| `is_meta` | `true` for a dependency-only package (`base-devel`, `base`, `*-meta`): installed size 0 and a non-empty direct `Depends On`. Both engines use the same rule |
+| `members` | direct `Depends On` entries resolved to real packages (first level only): name, repo, version, description, installed flag, installed/download size and `will_install`. Empty for ordinary packages |
 
 `total_footprint()` = `app_size + installed_deps + new_deps`; the UI derives the three bar proportions from it.
+
+### `MetaMember`
+
+`{ name, repo, version, description, installed, installed_size, download_size, will_install }` — one direct dependency of a meta package. `will_install` means the member is missing and is part of the resolved plan. Both `PackageDetails::is_meta` and `members` use `#[serde(default)]`, so old messages / caches without them still deserialize.
 
 ### Others
 `Addon { label, package }`, `SpecialCase { kind, items, addon_for }`, `Section { id, title, packages }`, `Cover { name, images }`, `UpdateEntry { name, old_version, new_version }`.
