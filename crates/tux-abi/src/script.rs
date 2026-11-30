@@ -14,6 +14,7 @@
 //!   explicit `shell` text;
 //! * `check` steps run silently and therefore can never use `root`.
 
+use crate::backend::BackendKind;
 use crate::text::is_valid_package_name;
 use crate::Package;
 use serde::{Deserialize, Serialize};
@@ -104,6 +105,97 @@ pub struct Cond {
     pub any: Option<Vec<Cond>>,
     #[serde(default)]
     pub not: Option<Box<Cond>>,
+}
+
+/// A package-manager family an add-on works with. `any` means every backend,
+/// including the ones the store cannot use for packages yet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PackageManager {
+    Pacman,
+    Apt,
+    Dnf,
+    Any,
+}
+
+impl PackageManager {
+    pub fn key(self) -> &'static str {
+        match self {
+            PackageManager::Pacman => "pacman",
+            PackageManager::Apt => "apt",
+            PackageManager::Dnf => "dnf",
+            PackageManager::Any => "any",
+        }
+    }
+
+    /// `libalpm` is the other engine of the Arch backend, so a `pacman`
+    /// add-on is shown there too.
+    pub fn supports(self, kind: BackendKind) -> bool {
+        match self {
+            PackageManager::Any => true,
+            PackageManager::Pacman => matches!(kind, BackendKind::Pacman | BackendKind::Libalpm),
+            PackageManager::Apt => kind == BackendKind::Apt,
+            PackageManager::Dnf => kind == BackendKind::Dnf,
+        }
+    }
+}
+
+/// One manager, or a list of up to three (`"pacman"`, `["pacman", "apt"]`, …).
+/// `any` stands on its own. A file written before this field existed means
+/// `pacman`, so old add-ons keep working on Arch.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(transparent)]
+pub struct PackageManagers(Vec<PackageManager>);
+
+impl Default for PackageManagers {
+    fn default() -> Self {
+        Self(vec![PackageManager::Pacman])
+    }
+}
+
+impl<'de> Deserialize<'de> for PackageManagers {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Repr {
+            One(PackageManager),
+            Many(Vec<PackageManager>),
+        }
+        Ok(Self(match Repr::deserialize(deserializer)? {
+            Repr::One(m) => vec![m],
+            Repr::Many(v) => v,
+        }))
+    }
+}
+
+impl PackageManagers {
+    pub fn as_slice(&self) -> &[PackageManager] {
+        &self.0
+    }
+
+    /// Is this add-on listed on the given backend?
+    pub fn supports(&self, kind: BackendKind) -> bool {
+        self.0.iter().any(|m| m.supports(kind))
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        if self.0.is_empty() || self.0.len() > 3 {
+            return Err("package_manager needs 1..=3 managers".into());
+        }
+        let mut seen = HashSet::new();
+        for m in &self.0 {
+            if !seen.insert(*m) {
+                return Err(format!("package_manager lists {:?} twice", m.key()));
+            }
+        }
+        if self.0.contains(&PackageManager::Any) && self.0.len() != 1 {
+            return Err("package_manager \"any\" cannot be combined with other managers".into());
+        }
+        Ok(())
+    }
 }
 
 pub type Vars = BTreeMap<String, String>;
@@ -666,6 +758,10 @@ pub struct Script {
     /// files next to the JSON and/or links on trusted hosts, in display order.
     #[serde(default)]
     pub screenshots: Vec<ShotSource>,
+    /// Package managers this add-on works with (since 0.18.0). Missing =
+    /// `pacman`; `any` shows it on every backend.
+    #[serde(default)]
+    pub package_manager: PackageManagers,
     /// Initial variables.
     #[serde(default)]
     pub vars: Vars,
@@ -811,6 +907,7 @@ impl Script {
         if self.title.trim().is_empty() {
             return Err("title is empty".into());
         }
+        self.package_manager.validate()?;
         if self.steps.is_empty() || self.steps.len() > MAX_STEPS {
             return Err(format!("a script needs 1..={MAX_STEPS} steps"));
         }
@@ -1243,6 +1340,13 @@ pub fn load_all() -> Vec<LoadedScript> {
     all
 }
 
+/// Like [`load_all`], but only the add-ons that work with `kind`. Every place
+/// that lists scripts (search, Home, Categories, the engine) uses this so a
+/// `pacman` add-on never appears while the active manager is apt or dnf.
+pub fn load_all_for(kind: BackendKind) -> Vec<LoadedScript> {
+    load_all().into_iter().filter(|l| l.script.package_manager.supports(kind)).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1262,6 +1366,54 @@ mod tests {
               }}"#,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn package_manager_defaults_to_pacman_and_filters_by_backend() {
+        let s: Script = serde_json::from_str(
+            r#"{"schema":2,"id":"old-1","title":"Old","start":"a","steps":{"a":{"type":"finish","title":"Done"}}}"#,
+        )
+        .unwrap();
+        s.validate().unwrap();
+        assert_eq!(s.package_manager.as_slice(), [PackageManager::Pacman]);
+        for kind in [BackendKind::Pacman, BackendKind::Libalpm] {
+            assert!(s.package_manager.supports(kind), "{kind:?}");
+        }
+        for kind in [BackendKind::Apt, BackendKind::Dnf, BackendKind::None] {
+            assert!(!s.package_manager.supports(kind), "{kind:?}");
+        }
+
+        let parse = |json: &str| -> PackageManagers { serde_json::from_str(json).unwrap() };
+        assert_eq!(parse(r#""any""#).as_slice(), [PackageManager::Any]);
+        assert_eq!(
+            parse(r#"["pacman","apt"]"#).as_slice(),
+            [PackageManager::Pacman, PackageManager::Apt]
+        );
+        let any = parse(r#""any""#);
+        assert!(any.supports(BackendKind::Apt));
+        assert!(any.supports(BackendKind::Dnf));
+        assert!(any.supports(BackendKind::None));
+        let both = parse(r#"["apt","dnf"]"#);
+        assert!(both.supports(BackendKind::Apt));
+        assert!(both.supports(BackendKind::Dnf));
+        assert!(!both.supports(BackendKind::Pacman));
+    }
+
+    #[test]
+    fn package_manager_rejects_bad_lists() {
+        for bad in [
+            r#"[]"#,
+            r#"["pacman","apt","dnf","any"]"#,
+            r#"["pacman","pacman"]"#,
+            r#"["any","apt"]"#,
+            r#""brew""#,
+        ] {
+            assert!(serde_json::from_str::<PackageManagers>(bad).is_err()
+                || serde_json::from_str::<PackageManagers>(bad)
+                    .unwrap()
+                    .validate()
+                    .is_err(), "{bad}");
+        }
     }
 
     #[test]
@@ -1614,5 +1766,10 @@ mod shipped {
         for f in fs::read_dir(&dir).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "json")) {
             load_file(&f.path()).unwrap_or_else(|e| panic!("{}: {e}", f.path().display()));
         }
+        // Every shipped add-on is for Arch except the two marked `any`.
+        assert_eq!(load_all_for(BackendKind::Pacman).len(), files);
+        let on_apt = load_all_for(BackendKind::Apt);
+        assert_eq!(on_apt.len(), 2, "only the `any` add-ons may show on apt");
+        assert!(on_apt.iter().all(|l| l.script.package_manager.supports(BackendKind::Dnf)));
     }
 }
