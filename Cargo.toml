@@ -37,7 +37,10 @@ tux-backend = { path = "crates/tux-backend" }
 tux-appstream = { path = "crates/tux-appstream" }
 tux-taxonomy = { path = "crates/tux-taxonomy" }
 tux-pacman = { path = "crates/tux-pacman" }
-tux-libalpm = { path = "crates/tux-libalpm" }
+# default-features = false is intentional: the workspace root controls the
+# `libalpm` feature. Arch builds select tux-libalpm with its default features;
+# portable builds use `cargo build --no-default-features` and get no libalpm.
+tux-libalpm = { path = "crates/tux-libalpm", default-features = false }
 alpm = { version = "5", default-features = false, features = ["pkg-config"] }
 
 # ============================================================
