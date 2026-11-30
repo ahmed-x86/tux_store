@@ -100,6 +100,7 @@ export component MainWindow inherits Window {
     in property <bool> can-update: true;
     in property <bool> engine-enabled: true;
     in property <bool> engine-libalpm-available: true;
+    in property <string> required-modules;
 
     // ── side menu ──
     in-out property <bool> menu-open: false;
@@ -460,6 +461,7 @@ export component MainWindow inherits Window {
         engine-enabled: root.engine-enabled;
         engine-libalpm-available: root.engine-libalpm-available;
         backend-message: root.backend-message;
+        required-modules: root.required-modules;
         back-clicked => { root.view = AppView.main; }
         theme-selected(dark) => { root.theme-changed(dark); }
         engine-selected(engine) => { root.engine = engine; root.engine-selected(engine); }
