@@ -104,7 +104,7 @@ pub fn flathub_app_id(raw: &str) -> Option<String> {
     tux_abi::remote::flathub_app_id(raw)
 }
 
-fn read_manifest(dir: &Path, name: &str) -> Option<Manifest> {
+fn read_manifest(dir: &Path, name: &str, kind: tux_abi::BackendKind) -> Option<Manifest> {
     let path = dir.join(format!("{name}.json"));
     let text = fs::read_to_string(&path).ok()?;
     let v: Value = match serde_json::from_str(&text) {
@@ -114,14 +114,15 @@ fn read_manifest(dir: &Path, name: &str) -> Option<Manifest> {
             return None;
         }
     };
-    if let Some(p) = v.get("package").and_then(Value::as_str) {
-        if p != name {
-            log::warn!(
-                "screenshots {}: \"package\" is {p:?}, expected {name:?}",
-                path.display()
-            );
-            return None;
-        }
+    // New manifests declare a name per manager; `null` means "not available
+    // on that backend". Old manifests only have "package" (pacman).
+    let declared = v
+        .get("packages")
+        .and_then(|m| m.get(kind.key()))
+        .and_then(Value::as_str)
+        .or_else(|| v.get("package").and_then(Value::as_str));
+    if declared.is_none() || declared != Some(name) {
+        return None;
     }
     let flathub = v
         .get("flathub")
@@ -146,10 +147,12 @@ fn run(bus: Option<&Bus>, inflight: &Inflight, name: &str) {
     if !is_valid_package_name(name) {
         return;
     }
+    let kind = tux_backend::detect().kind;
     for root in [
         paths::user_screenshots_dir(),
         paths::system_screenshots_dir(),
     ] {
+        let root = paths::for_backend(&root, kind);
         let dir = root.join(name);
         if !dir.is_dir() {
             continue;
@@ -159,7 +162,7 @@ fn run(bus: Option<&Bus>, inflight: &Inflight, name: &str) {
             publish(bus, name, &local);
             return;
         }
-        let Some(manifest) = read_manifest(&dir, name) else {
+        let Some(manifest) = read_manifest(&dir, name, tux_backend::detect().kind) else {
             continue;
         };
         if let Some(id) = manifest.flathub {
@@ -237,7 +240,7 @@ fn ready_slots(slots: &[Slot], cache: &Path, name: &str) -> Vec<PathBuf> {
 }
 
 fn from_script(bus: Option<&Bus>, inflight: &Inflight, name: &str) {
-    let Some(loaded) = tux_abi::script::load_all()
+    let Some(loaded) = tux_abi::script::load_all_for(tux_backend::detect().kind)
         .into_iter()
         .find(|l| l.script.id == name)
     else {
