@@ -6,6 +6,7 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::Path;
+use tux_abi::backend::BackendKind;
 use tux_abi::script::LoadedScript;
 use tux_abi::{Addon, Package, SpecialCase};
 
@@ -46,7 +47,7 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    pub fn load(data_dir: &Path) -> Self {
+    pub fn load(data_dir: &Path, backend: BackendKind) -> Self {
         let mut cat = Catalog::default();
 
         match fs::read_to_string(data_dir.join("categories.json"))
@@ -95,7 +96,7 @@ impl Catalog {
         }
 
         cat.hidden = tux_abi::hidden::HiddenPackages::load();
-        cat.scripts = tux_abi::script::load_all();
+        cat.scripts = tux_abi::script::load_all_for(backend);
 
         log::info!(
             "catalog: {} sections, {} packages with add-ons, {} hidden, {} scripts",
