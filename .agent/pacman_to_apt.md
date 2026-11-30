@@ -9,6 +9,34 @@ Source of truth for this skill: the project's audit file `DOCS/all_pacman_comman
 
 The apt column is design guidance written without a Debian machine at hand. **Every apt output format and flag below must be verified on a real Debian/Ubuntu (a container is fine), and the real output saved as a test fixture, before a parser is written against it.**
 
+## Implemented so far
+
+The adapter now exists, so treat the implemented parts below as the current
+state and the rest of this skill as the plan / reference:
+
+- **`crates/tux-apt`** (rlib): `runner`, `info` (deb822 parser), `localdb`
+  (dpkg status + extended_states), `queries`, `taxonomy`, `progress`, `vercmp`
+  and `transaction`, linked into `tux-search` / `tux-install`, which dispatch to
+  it on `BackendKind::Apt`. Its unit-test fixtures came from real Ubuntu 22.04
+  outputs.
+- **`Capabilities::APT`** in `tux-abi::backend`: search, details, install,
+  remove, updates, system_upgrade, installed_list, taxonomy_repositories,
+  categories and addons; **not** groups, **not** downgrade yet.
+- **Dispatch** in `tux-search` (queries, search, details, updates, list) and
+  `tux-install` (`tux_apt::transaction::run_transaction`) instead of touching
+  shared pacman code paths.
+- **Data metadata**: `PackageManagers` (`pacman`/`apt`/`dnf`/`any`) is shared
+  from `tux-abi`, every data JSON carries `package_manager` or a per-backend
+  separate `data_apt/` tree, and screenshot manifests have
+  `"packages": {"pacman": …, "apt": …}`.
+- **Optional `libtux_apt.so`** from `crates/tux-apt-module` (cdylib exporting
+  the bus module `"apt"`); it is optional at load time like every `libtux_*.so`.
+- **Docs**: `DOCS/all_apt_command_used.md` / `DOCS_AR/all_apt_command_used.md`
+  plus `APT_SYSTEM.md` (EN/AR) and short apt notes in the related EN/AR pages.
+
+Still open: a dnf adapter, apt downgrade, apt groups, apt script variants and
+apt receipt paths (see section 13 for the original milestone order).
+
 ## 0. Workflow
 
 1. Re-run the greps, compare with section 2, and note anything new since the audit.
