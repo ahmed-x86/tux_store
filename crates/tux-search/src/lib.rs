@@ -45,10 +45,11 @@ pub struct SearchModule {
 
 impl Module for SearchModule {
     fn create(bus: Bus) -> Self {
+        let backend = tux_backend::detect();
         SearchModule {
             bus,
-            backend: tux_backend::detect(),
-            catalog: Arc::new(Catalog::load(paths::data_dir())),
+            catalog: Arc::new(Catalog::load(paths::data_dir(), backend.kind)),
+            backend,
             home_cache: Arc::default(),
             details_cache: Arc::default(),
             search_gen: Arc::default(),
@@ -92,6 +93,8 @@ impl Module for SearchModule {
             Message::ExactRequested { name } => {
                 if self.supports(Feature::Details) {
                     self.exact(name);
+                } else if self.scripts_only() {
+                    self.exact_script(name);
                 }
             }
             Message::LocalPackageRequested { path } => {
@@ -149,8 +152,15 @@ impl Module for SearchModule {
 impl SearchModule {
     /// True when the active backend can answer `feature`. Otherwise publish the
     /// typed "unsupported" answer and let the caller stop.
+    ///
+    /// A recognised-but-unimplemented manager (apt, dnf…) has no package
+    /// features, but standalone scripts still work: Search and Home are
+    /// answered with the add-on packages only, never with pacman results.
     fn supports(&self, feature: Feature) -> bool {
         if self.backend.supports(feature) {
+            return true;
+        }
+        if self.scripts_only() && matches!(feature, Feature::Search | Feature::Addons) {
             return true;
         }
         self.bus.publish(&Message::Unsupported {
@@ -160,8 +170,13 @@ impl SearchModule {
         false
     }
 
+    fn scripts_only(&self) -> bool {
+        self.backend.is_addons_only()
+    }
+
     fn home(&self) {
         let (bus, catalog, cache) = (self.bus, self.catalog.clone(), self.home_cache.clone());
+        let scripts_only = self.scripts_only();
         thread::spawn(move || {
             let cached = lock(&cache).clone();
             let sections = match cached {
@@ -174,7 +189,7 @@ impl SearchModule {
                     secs
                 }
                 None => {
-                    let secs = build_home(&catalog);
+                    let secs = build_home(&catalog, scripts_only);
                     *lock(&cache) = Some(secs.clone());
                     secs
                 }
@@ -186,13 +201,17 @@ impl SearchModule {
     fn search(&self, query: String) {
         let my_gen = self.search_gen.fetch_add(1, Ordering::SeqCst) + 1;
         let (bus, latest, catalog) = (self.bus, self.search_gen.clone(), self.catalog.clone());
+        let scripts_only = self.scripts_only();
         thread::spawn(move || {
-            // Scripts that match come first, then the pacman results.
+            // Scripts that match come first, then the pacman results. With no
+            // package adapter only the scripts are answered.
             let mut packages = catalog.scripts_matching(&query);
-            packages.extend(catalog.filter_visible(tux_libalpm::search(
-                &query,
-                tux_pacman::queries::SEARCH_LIMIT,
-            )));
+            if !scripts_only {
+                packages.extend(catalog.filter_visible(tux_libalpm::search(
+                    &query,
+                    tux_pacman::queries::SEARCH_LIMIT,
+                )));
+            }
             if latest.load(Ordering::SeqCst) == my_gen {
                 bus.publish(&Message::SearchResults { query, packages });
             }
@@ -239,6 +258,19 @@ impl SearchModule {
         });
     }
 
+    /// `openpackage <script-id>` on a manager without package support.
+    fn exact_script(&self, name: String) {
+        let package = self
+            .catalog
+            .scripts
+            .iter()
+            .find(|l| l.script.id == name && !self.catalog.is_hidden(&name))
+            .map(|l| l.script.package());
+        if let Some(package) = package {
+            self.bus.publish(&Message::ExactReady { package });
+        }
+    }
+
     fn local_package(&self, path: String) {
         let bus = self.bus;
         thread::spawn(move || {
@@ -263,6 +295,15 @@ impl SearchModule {
     fn addons(&self, package: String) {
         let names = self.catalog.addon_names(&package);
         if names.is_empty() {
+            return;
+        }
+        if self.scripts_only() {
+            // These are add-ons of *pacman* packages; never ask a manager we
+            // cannot use. Scripts are standalone and have no add-on list.
+            self.bus.publish(&Message::AddonsReady {
+                package,
+                packages: Vec::new(),
+            });
             return;
         }
         let (bus, catalog) = (self.bus, self.catalog.clone());
@@ -395,25 +436,30 @@ fn taxonomy_feature(kind: TaxonomyKind) -> Feature {
 }
 
 /// One `pacman -Si` for the whole curated list, then split into sections.
-fn build_home(catalog: &Catalog) -> Vec<Section> {
-    let all = catalog.all_package_names();
-    let by_name: HashMap<String, Package> = tux_libalpm::packages_by_name(&all)
-        .into_iter()
-        .map(|p| (p.name.clone(), p))
-        .collect();
-    let mut sections: Vec<Section> = catalog
-        .sections
-        .iter()
-        .map(|def| Section {
-            id: def.id.clone(),
-            title: def.title.clone(),
-            packages: def
-                .packages
-                .iter()
-                .filter_map(|n| by_name.get(n).cloned())
-                .collect(),
-        })
-        .collect();
+/// On a manager with no package adapter only the script shelf is built.
+fn build_home(catalog: &Catalog, scripts_only: bool) -> Vec<Section> {
+    let mut sections: Vec<Section> = if scripts_only {
+        Vec::new()
+    } else {
+        let all = catalog.all_package_names();
+        let by_name: HashMap<String, Package> = tux_libalpm::packages_by_name(&all)
+            .into_iter()
+            .map(|p| (p.name.clone(), p))
+            .collect();
+        catalog
+            .sections
+            .iter()
+            .map(|def| Section {
+                id: def.id.clone(),
+                title: def.title.clone(),
+                packages: def
+                    .packages
+                    .iter()
+                    .filter_map(|n| by_name.get(n).cloned())
+                    .collect(),
+            })
+            .collect()
+    };
     let scripts = catalog.home_scripts();
     if !scripts.is_empty() {
         sections.push(Section {
