@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "nvidia-drivers-id-1",
   "title": "Install NVIDIA drivers",
   "description": "Guided, checked installation of the right NVIDIA driver for your graphics card.",
