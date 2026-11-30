@@ -5,8 +5,9 @@ use super::{answer_question, open};
 use alpm::{Alpm, Package as AlpmPackage, TransFlag};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
+use tux_pacman::info::{direct_dep_names, is_meta_from_parts};
 use tux_abi::text::is_valid_package_name;
-use tux_abi::{Dependency, DowngradeEntry, Package, PackageDetails, UpdateEntry};
+use tux_abi::{Dependency, DowngradeEntry, MetaMember, Package, PackageDetails, UpdateEntry};
 
 fn normalize(s: &str) -> String {
     tux_abi::text::normalize_arabic(s)
@@ -185,6 +186,10 @@ fn question_callback(handle: &Alpm) {
 }
 
 /// Ask libalpm's own resolver what installing `name` would do.
+///
+/// The meta-package rule is shared with `tux-pacman`: zero installed size plus
+/// a non-empty direct `Depends On`. For a meta package the plan is resolved
+/// from its members in one transaction, so both engines answer the same thing.
 pub fn details(name: &str) -> PackageDetails {
     let mut d = PackageDetails::default();
     if !is_valid_package_name(name) {
@@ -198,20 +203,37 @@ pub fn details(name: &str) -> PackageDetails {
         }
     };
 
-    let target_isize = match sync_package(&handle, name) {
-        Some(target) => target.isize().max(0) as u64,
-        None => {
-            // Foreign / AUR / unknown: show at least what is on disk.
-            if let Ok(lp) = handle.localdb().pkg(name) {
-                d.app_size = lp.isize().max(0) as u64;
-                d.total_installed = d.app_size;
-            }
-            return d;
-        }
+    // Copy everything we need out of the handle before starting a transaction
+    // (which needs a mutable borrow).
+    let (is_meta, member_names, target_isize, target_found) = if let Some(t) = sync_package(&handle, name) {
+        let deps: Vec<String> = t.depends().iter().map(|x| x.to_string()).collect();
+        let isize = t.isize().max(0) as u64;
+        (is_meta_from_parts(isize, &deps.join(" ")), direct_dep_names(&deps.join(" ")), isize, true)
+    } else if let Ok(lp) = handle.localdb().pkg(name) {
+        let deps: Vec<String> = lp.depends().iter().map(|x| x.to_string()).collect();
+        let isize = lp.isize().max(0) as u64;
+        (is_meta_from_parts(isize, &deps.join(" ")), direct_dep_names(&deps.join(" ")), isize, false)
+    } else {
+        (false, Vec::new(), 0, false)
     };
+    d.is_meta = is_meta;
+
+    if !is_meta && !target_found {
+        // Foreign / AUR / unknown: show at least what is on disk.
+        if let Ok(lp) = handle.localdb().pkg(name) {
+            d.app_size = lp.isize().max(0) as u64;
+            d.total_installed = d.app_size;
+        }
+        return d;
+    }
 
     question_callback(&handle);
-    let planned = match prepare_install(&mut handle, name) {
+    let targets: Vec<&str> = if is_meta && !member_names.is_empty() {
+        member_names.iter().map(String::as_str).collect()
+    } else {
+        vec![name]
+    };
+    let planned = match prepare_install_many(&mut handle, &targets) {
         Ok(list) => list,
         Err(e) => {
             log::warn!("libalpm: no plan for {name}: {e}");
@@ -221,6 +243,32 @@ pub fn details(name: &str) -> PackageDetails {
         }
     };
     let installed = installed_names(&handle);
+    let download_of: HashMap<String, u64> = planned.iter().map(|e| (e.name.clone(), e.download_size)).collect();
+
+    if is_meta {
+        let mut members: Vec<MetaMember> = member_names
+            .iter()
+            .filter_map(|m| {
+                let pkg = sync_package(&handle, m)?;
+                let already = installed.contains(m);
+                let download = download_of.get(m).copied().unwrap_or(0);
+                Some(MetaMember {
+                    name: m.clone(),
+                    repo: repo_of(pkg),
+                    version: pkg.version().to_string(),
+                    description: pkg.desc().unwrap_or_default().to_string(),
+                    installed: already,
+                    installed_size: pkg.isize().max(0) as u64,
+                    download_size: download,
+                    will_install: !already && download_of.contains_key(m),
+                })
+            })
+            .collect();
+        members.sort_by(|a, b| {
+            b.installed.cmp(&a.installed).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        });
+        d.members = members;
+    }
 
     let mut deps: Vec<Dependency> = Vec::new();
     for entry in planned {
@@ -263,20 +311,27 @@ struct PlanEntry {
     install_size: u64,
 }
 
-/// Run a transaction up to `trans_prepare` and return the packages it would
-/// add. The transaction is released before returning.
-fn prepare_install(handle: &mut Alpm, name: &str) -> Result<Vec<PlanEntry>, String> {
-    let target = handle
-        .syncdbs()
-        .iter()
-        .find_map(|db| db.pkg(name).ok())
-        .ok_or_else(|| format!("package not found: {name}"))?;
+/// Run one transaction up to `trans_prepare` for all targets and return the
+/// packages it would add. The transaction is released before returning.
+fn prepare_install_many(handle: &mut Alpm, names: &[&str]) -> Result<Vec<PlanEntry>, String> {
+    let mut targets = Vec::new();
+    for name in names {
+        targets.push(
+            handle
+                .syncdbs()
+                .iter()
+                .find_map(|db| db.pkg(*name).ok())
+                .ok_or_else(|| format!("package not found: {name}"))?,
+        );
+    }
     handle
         .trans_init(TransFlag::NO_LOCK)
         .map_err(|e| format!("transaction init failed: {e}"))?;
-    handle
-        .trans_add_pkg(target)
-        .map_err(|e| format!("cannot add {name} to the transaction: {e}"))?;
+    for (name, target) in names.iter().zip(targets) {
+        handle
+            .trans_add_pkg(target)
+            .map_err(|e| format!("cannot add {name} to the transaction: {e}"))?;
+    }
     let result = prepare_plan(handle);
     let _ = handle.trans_release();
     result
