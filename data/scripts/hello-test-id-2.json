@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "any",
   "id": "hello-test-id-2",
   "title": "Hello test script",
   "description": "A tiny harmless script to try the script system. It only prints a few lines.",
