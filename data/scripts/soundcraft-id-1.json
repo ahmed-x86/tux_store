@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "soundcraft-id-1",
   "title": "Install SoundCraft",
   "description": "SoundCraft is an open-source digital audio workstation for recording, editing and mixing. This downloads the latest Linux AppImage from GitHub, You choose how to install it: wrap the official AppImage into a local pacman package (icon + desktop entry + a soundcraft command), or install the official native Arch package (.pkg.tar.zst) directly. The latest version is detected automatically.",
