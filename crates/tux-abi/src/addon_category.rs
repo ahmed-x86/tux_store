@@ -113,6 +113,9 @@ pub struct AddonCategory {
     /// The category row's picture. Without one the first letter is shown.
     #[serde(default)]
     pub icon: Option<CategoryIcon>,
+    /// Which package managers this category applies to. Missing = pacman.
+    #[serde(default)]
+    pub package_manager: crate::PackageManagers,
 }
 
 fn default_schema() -> u32 {
@@ -239,7 +242,12 @@ fn load_file(path: &Path) -> Result<AddonCategory, String> {
 /// Shipped categories first, then the user's. The first category with a given
 /// id wins, so a user folder can add a category but never replace a shipped one.
 pub fn load_all() -> Vec<LoadedCategory> {
-    let mut all = load_dir(&paths::system_addon_categories_dir());
+    load_all_for(crate::backend::BackendKind::Pacman)
+}
+
+/// Like [`load_all`], filtered by backend.
+pub fn load_all_for(kind: crate::backend::BackendKind) -> Vec<LoadedCategory> {
+    let mut all = load_dir(&paths::for_backend(&paths::system_addon_categories_dir(), kind));
     all.extend(load_dir(&paths::user_addon_categories_dir()));
     let mut seen = HashSet::new();
     all.retain(|l| {
@@ -249,6 +257,7 @@ pub fn load_all() -> Vec<LoadedCategory> {
         }
         fresh
     });
+    all.retain(|l| l.category.package_manager.supports(kind));
     all
 }
 
