@@ -45,4 +45,5 @@
 | الوثيقة | ما تغطّيه |
 |---|---|
 | [CONTRIBUTING.md](CONTRIBUTING.md) | البناء، والاتفاقيات، وأين تضيف الأشياء |
-| [RELEASING.md](RELEASING.md) | سير عمل الإصدار والأدوات الناتجة |
+| [RELEASING.md](RELEASING.md) | سير عمل الإصدار: حزمة Arch، الأرشيف المحمول و `.deb` |
+| [PORTABLE_LINUX_BUILD.md](PORTABLE_LINUX_BUILD.md) ([English](../DOCS/PORTABLE_LINUX_BUILD.md)) | لماذا البناء المحمول بلا libalpm وبلا glibc حديث، وكيف يُتحقق منه |
