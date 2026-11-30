@@ -35,6 +35,15 @@ fn repo_server(repo: &str) -> Option<String> {
 
 pub fn package_url(repo: &str, name: &str) -> String {
     let n = encode(name);
+    if tux_backend::detect().kind == tux_abi::BackendKind::Apt {
+        let distro = fs::read_to_string("/etc/os-release").unwrap_or_default().to_lowercase();
+        let host = if distro.contains("debian") {
+            "https://packages.debian.org/search?keywords="
+        } else {
+            "https://packages.ubuntu.com/search?keywords="
+        };
+        return format!("{host}{n}");
+    }
     if OFFICIAL.contains(&repo) {
         return format!("https://archlinux.org/packages/{repo}/x86_64/{n}/");
     }
