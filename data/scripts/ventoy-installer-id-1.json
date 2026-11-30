@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "ventoy-installer-id-1",
   "title": "Install Ventoy",
   "description": "Guided installation of the latest Ventoy bootable USB creator tool with full uninstall support.",
