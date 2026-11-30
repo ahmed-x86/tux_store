@@ -36,8 +36,14 @@ pub struct Package {
 | `net_upgrade` | حجم ما **لم** يكن مثبّتاً بالفعل بعد التثبيت (0 عند إعادة التثبيت فقط) |
 | `dependencies` | المثبّتة أولاً، ثم الجديدة |
 | `plan_ok` | `false` عندما لا يُنتج pacman خطة (حزمة AUR / غريبة) |
+| `is_meta` | `true` للحزمة الوصفية (`base-devel`، `base`، `*-meta`): حجم تثبيت 0 و `Depends On` مباشر غير فارغ. كلا المحركين يستخدم نفس القاعدة |
+| `members` | مدخلات `Depends On` المباشرة محوّلة إلى حزم حقيقية (المستوى الأول فقط): الاسم، المستودع، الإصدار، الوصف، حالة التثبيت، الحجم بعد التثبيت/التنزيل، و `will_install`. فارغ للحزم العادية |
 
 `total_footprint()` = `app_size + installed_deps + new_deps`؛ وتشتق الواجهة منه نسب الأشرطة الثلاثة.
+
+### `MetaMember`
+
+`{ name, repo, version, description, installed, installed_size, download_size, will_install }` — عضو مباشر واحد في حزمة وصفية. `will_install` يعني أن العضو ناقص وهو جزء من الخطة المحلولة. الحقلان `PackageDetails::is_meta` و `members` يستخدمان `#[serde(default)]`، فالرسائل والكاشات القديمة تُقرأ بدون كسر.
 
 ### بُنى أخرى
 `Addon { label, package }`, `SpecialCase { kind, items, addon_for }`, `Section { id, title, packages }`, `Cover { name, images }`, `UpdateEntry { name, old_version, new_version }`.
