@@ -137,6 +137,32 @@ pub fn hidden_packages_files() -> Vec<PathBuf> {
     vec![data_dir().join("hidden_packages.json"), config_dir().join("hidden_packages.json")]
 }
 
+/// The apt data tree: a sibling of `data/` in a source checkout, installed
+/// as either `<share>/data_apt` or `<share>/tux-store/data_apt`.
+pub fn data_apt_dir() -> PathBuf {
+    let data = data_dir();
+    let sibling = data.parent().unwrap_or(Path::new(".")).join("data_apt");
+    if sibling.is_dir() {
+        sibling
+    } else {
+        data.join("data_apt")
+    }
+}
+
+/// Per-backend data root. Pacman keeps `data/` untouched; apt uses the
+/// independent `data_apt/` tree. User files stay where they are.
+pub fn for_backend(path: &Path, kind: crate::backend::BackendKind) -> PathBuf {
+    if kind != crate::backend::BackendKind::Apt {
+        return path.to_path_buf();
+    }
+    let abs = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let data = data_dir().canonicalize().unwrap_or_else(|_| data_dir().to_path_buf());
+    if let Ok(rel) = abs.strip_prefix(&data) {
+        return data_apt_dir().join(rel);
+    }
+    path.to_path_buf()
+}
+
 /// Where the log of every add-on install / uninstall is saved:
 /// `$XDG_STATE_HOME/tux-store/logs` (default `~/.local/state/tux-store/logs`).
 /// Files are named `tux-store-<HH-MM-SS>-<YYYY-MM-DD>-<add-on name>.log`.
