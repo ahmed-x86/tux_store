@@ -144,6 +144,7 @@ impl InstallModule {
             _ => Weights::new(),
         };
         let busy = self.busy.clone();
+        let apt = self.backend.kind == tux_abi::BackendKind::Apt;
         thread::spawn(move || {
             bus.publish(&Message::OperationStarted { op: op.clone() });
             let emitter = Emitter::new(move |event| match event {
@@ -152,7 +153,15 @@ impl InstallModule {
                     bus.publish(&Message::OperationProgress { fraction })
                 }
             });
-            let code = tux_libalpm::run_transaction(&op, &weights, &emitter);
+            let code = if apt {
+                let cb = std::sync::Arc::new(move |event: tux_apt::transaction::TxEvent| match event {
+                    tux_apt::transaction::TxEvent::Output(text) => bus.publish(&Message::OperationOutput { text }),
+                    tux_apt::transaction::TxEvent::Progress(fraction) => bus.publish(&Message::OperationProgress { fraction }),
+                });
+                tux_apt::transaction::run_transaction(&op, &weights, cb)
+            } else {
+                tux_libalpm::run_transaction(&op, &weights, &emitter)
+            };
             let success = code == 0;
             busy.store(false, Ordering::SeqCst); // before Finished: UI may start the next one
             if success {
@@ -171,7 +180,7 @@ fn valid_local_package_path(path: &str) -> bool {
         && p.is_file()
         && p.file_name()
             .and_then(|n| n.to_str())
-            .is_some_and(is_local_package_file_name)
+            .is_some_and(|f| is_local_package_file_name(f) || f.ends_with(".deb"))
         && !path.chars().any(|c| c.is_control())
 }
 
