@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "deckcraft-id-1",
   "title": "Install DeckCraft",
   "description": "DeckCraft is an open-source presentation app for building and delivering slide shows — a PowerPoint-style tool. This downloads the latest Linux AppImage from GitHub, You choose how to install it: wrap the official AppImage into a local pacman package (icon + desktop entry + a deckcraft command), or install the official native Arch package (.pkg.tar.zst) directly. The latest version is detected automatically.",
