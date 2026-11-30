@@ -48,6 +48,11 @@ impl Module for InstallModule {
         match msg {
             Message::EngineChanged { engine } => {
                 tux_libalpm::set_active(engine);
+                if !tux_libalpm::engine_available(engine) {
+                    self.bus.publish(&Message::Notice {
+                        text: "libalpm engine is unavailable in this build; using Direct (pacman commands).".into(),
+                    });
+                }
                 lock(&self.plans).clear();
             }
             Message::DetailsReady { name, details, .. } => {
