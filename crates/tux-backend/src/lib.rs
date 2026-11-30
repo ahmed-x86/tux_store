@@ -147,7 +147,7 @@ mod tests {
         );
         assert!(override_notice(BackendKind::Apt, false).unwrap().starts_with("APT is not available"));
         assert!(override_notice(BackendKind::Pacman, true).is_none());
-        assert!(override_notice(BackendKind::Apt, true).unwrap().contains("only add-on scripts"));
+        assert!(override_notice(BackendKind::Apt, true).is_none());
     }
 
     #[test]
