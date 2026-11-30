@@ -182,7 +182,7 @@ export global Strings {
     out property <string> settings-engine-section: "PACKAGE ENGINE";
     out property <string> settings-engine: "Engine";
     out property <string> settings-engine-desc:
-        "How Tux Store asks pacman questions and runs transactions. Direct commands start a pacman process for every operation; libalpm talks to the library directly.";
+        "How Tux Store asks the package manager questions and runs transactions. Direct commands start a process per operation; libalpm talks to the library directly; apt uses apt-cache / apt-get / dpkg.";
     out property <string> engine-direct: "Direct pacman";
     out property <string> engine-libalpm: "libalpm";
     out property <string> settings-storage: "STORAGE";
@@ -192,7 +192,7 @@ export global Strings {
     out property <string> clear-cache: "Clear cache";
     out property <string> settings-about: "ABOUT";
     out property <string> settings-version-prefix: "Version ";
-    out property <string> settings-about-desc: " — a native package store for Arch Linux";
+    out property <string> settings-about-desc: " — a native Linux package store (Arch, Debian, Ubuntu…)";
 
     // ── Add-ons store ──────────────────────────────────────────────────────
     out property <string> addons-title: "Addons Store";
