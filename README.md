@@ -20,9 +20,14 @@ scripts. Almost everything you see is driven by files in `data/`:
 - `data/images/` — bundled icons, per-package icon aliases, remote icon links and the Home cover carousel.
 - `data/screenshots/` — screenshots per package or add-on, from local files, trusted links or Flathub.
 
-Arch (`pacman` / `libalpm`) is fully supported today, and **support for `apt`
-and `dnf` is coming soon** — until then, matching add-on scripts still work on
-those backends.
+Every data JSON declares where it applies with `package_manager` (`pacman` /
+`apt` / `dnf` / `any`) or lives in the separate apt tree `data_apt/`
+(`data_apt/categories.json`, `data_apt/hidden_packages.json`, …); screenshot
+manifests map one name per backend in `"packages": {"pacman": …, "apt": …}`.
+
+Arch (`pacman` / `libalpm`) and Debian-family (`apt` / `dpkg`) are supported
+today; **`dnf` support is coming soon**. Add-on scripts still filter by
+`package_manager`.
 
 ![platform](https://img.shields.io/badge/platform-Arch%20Linux-1793d1)
 ![language](https://img.shields.io/badge/language-Rust-dea584)
@@ -88,7 +93,8 @@ target/release/
 ├── libtux_ui.so           the Slint interface
 ├── libtux_search.so       catalog, search, details, installed and update lists
 ├── libtux_thumbnail.so    icons and cover images
-└── libtux_install.so      privileged pacman transactions
+├── libtux_apt.so          optional apt module (apt queries run in libtux_search.so via tux-apt)
+└── libtux_install.so      privileged pacman / apt transactions
 ```
 
 Start at the [main documentation page](DOCS/README.md)
@@ -105,7 +111,7 @@ Start at the [main documentation page](DOCS/README.md)
 - **Installed tab** — the packages you installed explicitly, with a filter.
 - **Updates tab** — pending upgrades (via `checkupdates` when available) and an **Update all** button.
 - **Five removal modes** — from a basic removal to a full clean-up.
-- **Add-ons and language packs** from `data/special_case_packages/*.json`, plus guided add-on packages that can appear in Categories through `"category"` and declare their package manager with `"package_manager"` (`pacman` / `apt` / `dnf` / `any`); with `TUX_BACKEND=apt` or `dnf` only add-on scripts are shown until those managers are supported.
+- **Add-ons and language packs** from `data/special_case_packages/*.json`, plus guided add-on packages that can appear in Categories through `"category"` and declare their package manager with `"package_manager"` (`pacman` / `apt` / `dnf` / `any`); with `TUX_BACKEND=apt` package views are served by the apt adapter, while `dnf` still shows add-ons only.
 - **Smart icons** — cache first, then bundled icons, then your icon theme, then a single Papirus request, with a failure cache.
 - **A Back button** that walks through the packages you opened from suggestions and add-ons.
 - **Dark/light theme** saved between runs.
