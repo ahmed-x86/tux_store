@@ -164,6 +164,23 @@ impl Capabilities {
         installed_list: false,
         addons: false,
     };
+
+    /// Recognised managers with no package adapter: package views stay empty,
+    /// but standalone script add-ons can still be listed and run.
+    pub const ADDONS_ONLY: Capabilities = Capabilities {
+        search: false,
+        details: false,
+        install: false,
+        remove: false,
+        updates: false,
+        system_upgrade: false,
+        downgrade: false,
+        taxonomy_groups: false,
+        taxonomy_repositories: false,
+        categories: false,
+        installed_list: false,
+        addons: true,
+    };
 }
 
 /// The active backend and its capabilities.
@@ -178,7 +195,10 @@ impl Backend {
     pub fn new(kind: BackendKind) -> Self {
         let capabilities = match kind {
             BackendKind::Pacman | BackendKind::Libalpm => Capabilities::PACMAN,
-            _ => Capabilities::NONE,
+            BackendKind::Apt | BackendKind::Dnf | BackendKind::Zypper | BackendKind::Nix => {
+                Capabilities::ADDONS_ONLY
+            }
+            BackendKind::None => Capabilities::NONE,
         };
         Backend {
             kind,
@@ -201,15 +221,25 @@ impl Backend {
         self.capabilities.supports(feature)
     }
 
-    /// Does this backend have any usable feature?
+    /// Does this backend have any usable feature? Add-on scripts count: on a
+    /// recognised but unimplemented manager they are the only usable feature.
     pub fn is_supported(&self) -> bool {
         self.capabilities.any()
+    }
+
+    /// Package data is unavailable, but standalone scripts still work.
+    pub fn is_addons_only(&self) -> bool {
+        self.capabilities.addons && !self.capabilities.search && !self.capabilities.install
     }
 
     /// The single message the UI shows when the backend cannot be used.
     pub fn unsupported_message(&self) -> String {
         match self.kind {
             BackendKind::None => "No supported package manager was found".to_string(),
+            _ if self.is_addons_only() => format!(
+                "{} is not supported yet — only add-on scripts are available.",
+                self.display_name
+            ),
             _ if !self.is_supported() => {
                 format!("{} is not supported yet.", self.display_name)
             }
@@ -273,7 +303,7 @@ mod tests {
     }
 
     #[test]
-    fn unknown_managers_are_unsupported() {
+    fn recognised_managers_only_show_addons() {
         for kind in [
             BackendKind::Apt,
             BackendKind::Dnf,
@@ -281,12 +311,17 @@ mod tests {
             BackendKind::Nix,
         ] {
             let b = Backend::new(kind);
-            assert!(!b.is_supported());
+            assert!(b.is_addons_only());
+            assert!(b.supports(Feature::Addons));
+            assert!(!b.supports(Feature::Search));
+            assert!(!b.supports(Feature::Install));
             assert_eq!(
                 b.unsupported_message(),
-                format!("{} is not supported yet.", kind.display_name())
+                format!("{} is not supported yet — only add-on scripts are available.", kind.display_name())
             );
         }
+        assert!(!Backend::none().is_supported());
+        assert!(!Backend::none().supports(Feature::Addons));
         assert_eq!(
             Backend::none().unsupported_message(),
             "No supported package manager was found"
