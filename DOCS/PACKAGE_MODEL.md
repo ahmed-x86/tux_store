@@ -53,7 +53,7 @@ enum Operation {
     Downgrade { packages },        // -S <selected packages> only
 }
 ```
-A typed `RemoveMode` replaces the raw flag string the C++ version passed around, so the backend never forwards arbitrary arguments to a privileged command.
+A typed `RemoveMode` replaces a raw flag string, so the backend never forwards arbitrary arguments to a privileged command.
 
 `Operation::is_system_change()` is `true` for `SystemUpgrade`, `SystemDowngrade` and `Downgrade { .. }`; it is the shared "this came from the Updates flow" test.
 
