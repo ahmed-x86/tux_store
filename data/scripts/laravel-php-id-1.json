@@ -1,5 +1,6 @@
 {
   "schema": 2,
+  "package_manager": "pacman",
   "id": "laravel-php-id-1",
   "title": "Laravel (PHP + Composer)",
   "description": "Backend starter: PHP, Composer and the Laravel installer, installed in your home folder with the official php.new script. No administrator password needed.",
