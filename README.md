@@ -1,47 +1,173 @@
-# Tux Store — Developer Documentation
+[🇸🇦 العربية](README_AR.md)
 
-In-depth documentation for contributors. If you are new to the codebase, read in this order:
+# Tux Store
 
-1. **[ARCHITECTURE.md](ARCHITECTURE.md)** — the big picture: host executable + `.so` modules, threading model, the Rust↔Slint boundary.
-2. **[MESSAGE_BUS.md](MESSAGE_BUS.md)** — every message modules can send, who sends it, who reacts.
-3. **[PACKAGE_MODEL.md](PACKAGE_MODEL.md)** — the shared data types in `tux-abi` and its text helpers.
-4. **[PACMAN_MANAGER.md](PACMAN_MANAGER.md)** — `tux-pacman` + `tux-search`: browsing, searching, details, installed and update lists.
-5. **[TAXONOMY.md](TAXONOMY.md)** — the side menu: repositories, groups and group families, AppStream categories, custom add-on categories (data/addon_categories/), and how add-on packages join them.
-6. **[HIDDEN_PACKAGES.md](HIDDEN_PACKAGES.md)** — `hidden_packages.json`: hiding a package from Home, search, categories, groups, repositories and the Installed tab.
-7. **[INSTALL_MANAGER.md](INSTALL_MANAGER.md)** — `tux-install`: elevation, streaming, and the weighted progress model.
-8. **[ICON_FETCHER.md](ICON_FETCHER.md)** — `tux-thumbnail`: the two-stage icon pipeline and covers.
-9. **[UI_LAYER.md](UI_LAYER.md)** — `tux-ui`: Slint components, shared structs, state handling.
-10. **[ADDONS_SYSTEM.md](ADDONS_SYSTEM.md)** — JSON-driven add-ons and language packs attached to a parent package.
-11. **[SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md)** ([عربي](SCRIPTS_SYSTEM_AR.md)) — interactive add-on packages: the JSON format, `category` / `categories`, how to add one in `data/scripts`, install, uninstall and install records (receipts).
-12. **[SCREENSHOTS.md](SCREENSHOTS.md)** — the Screenshots slider on package pages and the `data/screenshots/` folder (new in 0.9.0).
-13. **[Home_Page_Categorization.md](Home_Page_Categorization.md)** — data-driven Home sections.
-14. **[Tab_Navigation.md](Tab_Navigation.md)** — Home / Updates / Installed tabs.
-15. **[Uninstall_Engine.md](Uninstall_Engine.md)** — the five removal modes.
-16. **[LOGGING.md](LOGGING.md)** — one log sink for every module.
-17. **[CONTRIBUTING.md](CONTRIBUTING.md)** — conventions and good first tasks.
-18. **[RELEASING.md](RELEASING.md)** — how the GitHub release workflow builds the tarball and Arch package.
+A lightweight, native **software store for Linux**, built specifically for
+**Arch Linux**. It is written in **Rust** with a **Slint** interface and wraps
+`pacman` in an app-store experience: curated applications, instant search, real
+dependency and size details before installing, and a live progress bar that
+follows pacman's actual phases.
 
-## Module Map
+This is **not just a pacman GUI** — and not only a collection of add-on
+scripts. Almost everything you see is driven by files in `data/`:
 
-| Crate | Output | Responsibility |
-|---|---|---|
-| `tux-abi` | rlib | `Message` enum, data types, `Module` trait, C ABI, `export_module!`, paths, text helpers |
-| `tux-appstream` | rlib | AppStream catalogs and the system category tree used by the Categories page |
-| `tux-taxonomy` | rlib | side-menu discovery: repositories, groups/families and categories |
-| `tux-pacman` | rlib | pacman runner with timeouts, output parsers, local-db reader, queries, progress model |
-| `tux-search` | `libtux_search.so` | curated catalog, search, details, exact lookup, add-ons, installed and update lists |
-| `tux-thumbnail` | `libtux_thumbnail.so` | icon resolution (cache → bundled → theme → network) and cover images |
-| `tux-install` | `libtux_install.so` | privileged `pacman` transactions, output streaming, progress |
-| `tux-ui` | `libtux_ui.so` | Slint window, UI state, owns the main loop |
-| `tux-store` | `tux-store` | host: finds and loads modules, routes messages |
+- `data/categories.json` — curated Home shelves, in the order you choose.
+- `data/group-families.json` — merges related pacman groups (GNOME, KDE, Xorg…) into one family instead of many rows.
+- `data/hidden_packages.json` — hides packages across Home, search, categories, groups, repositories and (optionally) Installed.
+- `data/special_case_packages/` — add-ons and language packs attached to a parent package (LibreOffice, VLC, Wine, Vim…).
+- `data/addon_categories/` — custom add-on categories with their own titles, icons and keywords, alongside AppStream categories.
+- `data/scripts/` — interactive add-on packages: one JSON file describes a guided install / uninstall flow, with variables, checks, choices, progress, screenshots and install records. Every script declares its package manager through `"package_manager"`, and official scripts ship their own helper files and icons here.
+- `data/images/` — bundled icons, per-package icon aliases, remote icon links and the Home cover carousel.
+- `data/screenshots/` — screenshots per package or add-on, from local files, trusted links or Flathub.
 
-## Design Principles Used Throughout
+Arch (`pacman` / `libalpm`) is fully supported today, and **support for `apt`
+and `dnf` is coming soon** — until then, matching add-on scripts still work on
+those backends.
 
-- **No direct calls between modules.** Everything is a `Message` on the bus; modules ignore what they do not understand.
-- **Handlers never block.** `on_message` runs on the publisher's thread, so slow work goes to a thread of the module's own.
-- **Trust pacman's own resolver.** Sizes and dependency lists come from `pacman -Sp` / `-Si`, never from a hand-written dependency walk.
-- **Never report 100 % early.** The progress model is capped at 98 %; only the real process exit produces 1.0.
-- **Read the local database directly.** The installed set comes from `/var/lib/pacman/local`, not from spawning `pacman -Q`.
-- **Defensive by default.** Package names are allow-listed and passed after `--`; every external process has a timeout; every module entry point is wrapped in `catch_unwind`.
-- **Plain data across the Rust/Slint boundary.** The UI works with Slint-generated `Ui*` structs; strings are pre-formatted and ratios pre-computed in Rust.
- 
+![platform](https://img.shields.io/badge/platform-Arch%20Linux-1793d1)
+![language](https://img.shields.io/badge/language-Rust-dea584)
+![ui](https://img.shields.io/badge/UI-Slint-orange)
+![release](https://img.shields.io/badge/package-pkg.tar.zst-1793d1)
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <div>
+        <img src="image1.png" alt="Home page" width="100%">
+        <div><strong>Home page</strong></div>
+      </div>
+    </td>
+    <td align="center">
+      <div>
+        <img src="image2.png" alt="Package details" width="100%">
+        <div><strong>Package details</strong></div>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <div>
+        <img src="image3.png" alt="A package with language packs" width="100%">
+        <div><strong>A package with language packs</strong></div>
+      </div>
+    </td>
+    <td align="center">
+      <div>
+        <img src="image4.png" alt="Searching for a package" width="100%">
+        <div><strong>Searching for a package</strong></div>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <div>
+        <img src="image5.png" alt="Settings" width="100%">
+        <div><strong>Settings</strong></div>
+      </div>
+    </td>
+    <td align="center">
+      <div>
+        <img src="image6.png" alt="Categories" width="100%">
+        <div><strong>Categories</strong></div>
+      </div>
+    </td>
+  </tr>
+</table>
+
+## How it is built
+
+The build produces a small executable surrounded by shared libraries (`.so`).
+The libraries never call one another directly: they talk over a single message
+bus.
+
+```
+target/release/
+├── tux-store              the host executable (no application logic)
+├── libtux_ui.so           the Slint interface
+├── libtux_search.so       catalog, search, details, installed and update lists
+├── libtux_thumbnail.so    icons and cover images
+└── libtux_install.so      privileged pacman transactions
+```
+
+Start at the [main documentation page](DOCS/README.md)
+(fully translated into Arabic at [DOCS_AR/README.md](DOCS_AR/README.md)).
+
+## Features
+
+- **An organised Home page** — shelves read from `data/categories.json`, with a cover carousel at the top.
+- **Categories, groups and repositories** — discovered from AppStream and your own `pacman`, with related groups merged into families.
+- **Hiding packages** — put names in `hidden_packages.json` to remove them from search, Home, categories, groups, repositories and the Installed tab.
+- **Instant search** as you type, with ranked and paginated results.
+- **Real size details** — dependencies and sizes come from pacman's own resolver (`pacman -Sp`).
+- **A weighted progress bar** that follows download, verification and installation, and never shows 100 % before pacman actually finishes.
+- **Installed tab** — the packages you installed explicitly, with a filter.
+- **Updates tab** — pending upgrades (via `checkupdates` when available) and an **Update all** button.
+- **Five removal modes** — from a basic removal to a full clean-up.
+- **Add-ons and language packs** from `data/special_case_packages/*.json`, plus guided add-on packages that can appear in Categories through `"category"` and declare their package manager with `"package_manager"` (`pacman` / `apt` / `dnf` / `any`); with `TUX_BACKEND=apt` or `dnf` only add-on scripts are shown until those managers are supported.
+- **Smart icons** — cache first, then bundled icons, then your icon theme, then a single Papirus request, with a failure cache.
+- **A Back button** that walks through the packages you opened from suggestions and add-ons.
+- **Dark/light theme** saved between runs.
+
+## Requirements
+
+- Linux with `pacman` and `polkit` (for `pkexec`) and `util-linux` (for `script`). The store is aimed at Arch Linux and Arch-based distributions.
+- Optional: `pacman-contrib` for safe update checks.
+- To build: `rust` and `base-devel`, plus `fontconfig`, `libxkbcommon` and `libglvnd`.
+
+## Installation
+
+**From a release** (Releases page):
+
+```bash
+sudo pacman -U tux-store-<version>-1-x86_64.pkg.tar.zst
+# or the portable tarball, which runs in place:
+tar xzf tux-store-<version>-x86_64-linux.tar.gz
+./tux-store-<version>/tux-store
+```
+
+**From source:**
+
+```bash
+cargo build --release          # builds the executable and all libtux_*.so modules
+./target/release/tux-store
+```
+
+To install into the system: `sudo make install`, or `cd packaging && makepkg -si`.
+
+> Note: `cargo run` alone is not enough — it builds only the executable, not the modules. Run `cargo build --release` first.
+
+## Usage
+
+```bash
+tux-store                          # start the store
+tux-store openpackage firefox      # open a package page directly
+TUX_LOG=debug tux-store            # detailed log (error|warn|info|debug|trace)
+```
+
+| Variable | Purpose |
+|---|---|
+| `TUX_LOG` | log level |
+| `TUX_MODULE_DIR` | where to look for `libtux_*.so` |
+| `TUX_DATA_DIR` | location of `categories.json`, icons and covers |
+| `TUX_LAZY_STATS` | set to `1` to print lazy-loading counters on exit (optional) |
+| `TUX_BACKEND` | force a package-manager backend (`pacman`, `apt`, `dnf`, …) |
+
+Settings and cache: `~/.config/tux-store/` and `~/.cache/tux-store/`.
+
+## Lazy loading
+
+The store only loads what is actually on screen: icons of visible cards, one side-menu section when opened, screenshots of the page you open, and pictures of the cover currently shown. Large lists stay paginated. See the main documentation page for the full details.
+
+## Documentation
+
+Everything starts at the [main documentation page](DOCS/README.md): architecture, message bus, the pacman layer, installer, icons, UI, lazy loading, add-ons, releases and contributing — every page is linked from there. The complete Arabic translation starts at the [Arabic main page](DOCS_AR/README.md).
+
+## Contributing
+
+Read the contributing and release sections from the [main documentation page](DOCS/README.md) (in Arabic: [DOCS_AR/README.md](DOCS_AR/README.md)). Releases are built by `.github/workflows/release.yml`.
+
+## License
+
+GPL-3.0-or-later — see [LICENSE](LICENSE).
