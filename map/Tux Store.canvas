@@ -1,0 +1,710 @@
+{
+  "nodes": [
+    {
+      "type": "group",
+      "id": "grp_modules",
+      "x": -100,
+      "y": 910,
+      "width": 4260,
+      "height": 650,
+      "color": "4",
+      "label": "الوحدات الديناميكية \"libtux_*.so\" — يحمّلها الهوست عبر dlopen عند الإقلاع"
+    },
+    {
+      "type": "group",
+      "id": "grp_libs",
+      "x": -100,
+      "y": 1690,
+      "width": 4140,
+      "height": 510,
+      "color": "5",
+      "label": "مكتبات Rust مشتركة \"rlib\" — منطق داخلي يُستخدم من الوحدات \"لا تُحمَّل كـ .so مستقلة\""
+    },
+    {
+      "type": "group",
+      "id": "grp_side",
+      "x": 4500,
+      "y": -60,
+      "width": 1940,
+      "height": 2910,
+      "color": "2",
+      "label": "أجزاء أخرى من المشروع"
+    },
+    {
+      "type": "text",
+      "id": "host",
+      "x": 1750,
+      "y": 0,
+      "width": 560,
+      "height": 280,
+      "color": "1",
+      "text": "# 🏠 tux-store \"Host\"\nملف تنفيذي صغير بلا منطق تطبيق.\n\n1. يحدد مجلد الوحدات \"`$TUX_MODULE_DIR` ثم مجلد الملف التنفيذي\"\n2. `dlopen` لكل `libtux_*.so` بترتيب الاسم\n3. يتحقق من `tux_module_abi_version()` وينادي `tux_module_create(&HostApi)`\n4. يشغّل `tux_module_run()` للوحدة الوحيدة التي `main_loop = 1` \"الواجهة\" على الـ main thread — يحظر حتى تُغلق النافذة\n5. عند الإغلاق: يعلّم كل وحدة بأنها غير حيّة، ثم يدمّرها بترتيب عكسي\n\n⚠️ المكتبات لا تُفرَّغ أبدًا \"`dlclose`\" لأن Slint/winit تترك حالة عامة يجب أن تبقى حية."
+    },
+    {
+      "type": "text",
+      "id": "bus",
+      "x": 1720,
+      "y": 500,
+      "width": 620,
+      "height": 260,
+      "color": "6",
+      "text": "# 📨 Message Bus\nJSON فوق C ABI — `publish(ctx, bytes, len)` من الهوست، و `tux_module_message` داخل كل وحدة.\n\nكل الوحدات تتواصل **عبره فقط** ولا تستدعي بعضها مباشرة. كل نقطة دخول مُغلَّفة بـ `catch_unwind` فلا يستطيع خلل في وحدة واحدة إسقاط العملية كاملة.\n\nأمثلة تدفقات فعلية:\n- فتح حزمة: `DetailsRequested` → بحث يشغّل `pacman -Sp/-Si` → `DetailsReady`\n- تثبيت: `InstallRequested` → `OperationStarted/Output/Progress/Finished`\n- أيقونة: `IconRequested` → `IconReady{path}`"
+    },
+    {
+      "type": "text",
+      "id": "mod_ui",
+      "x": 0,
+      "y": 1020,
+      "width": 560,
+      "height": 480,
+      "color": "4",
+      "text": "## 🧩 tux-ui\n`libtux_ui.so`\n\nنافذة Slint كاملة + حالة الواجهة.\n**main_loop = 1** → هذه الوحدة الوحيدة التي يسلّمها الهوست الـ main thread.\n\nحدود Rust↔Slint:\n- Slint → Rust: callbacks تنادي `with_state(|st| …)`\n- Bus → Rust: `on_message` → `slint::invoke_from_event_loop` → `State::handle(msg)`\n- Rust → Slint: قوائم في `Rc<VecModel<_>>`، قيم عادية عبر `ui.set_*`"
+    },
+    {
+      "type": "text",
+      "id": "mod_search",
+      "x": 700,
+      "y": 1020,
+      "width": 560,
+      "height": 480,
+      "color": "4",
+      "text": "## 🧩 tux-search\n`libtux_search.so`\n\nالكتالوج والبحث والتفاصيل وقوائم Installed/Updates.\n\n- thread قصير لكل طلب بحث جديد؛ عدّاد أجيال \"generation\" يضمن فوز آخر بحث فقط\n- تُخلي الكاش عند اكتمال أي تثبيت/إزالة\n- تقرأ apt عبر `tux-apt` حتى بدون تحميل وحدة apt منفصلة"
+    },
+    {
+      "type": "text",
+      "id": "mod_thumbnail",
+      "x": 1400,
+      "y": 1020,
+      "width": 560,
+      "height": 480,
+      "color": "4",
+      "text": "## 🧩 tux-thumbnail\n`libtux_thumbnail.so`\n\nالأيقونات وصور الغلاف والسكرينشوتس.\n\nترتيب الحل: كاش → أيقونة مرفقة → ثيم الأيقونات الحالي → طلب شبكة واحد \"Papirus/Flathub\" مع كاش فشل.\nالخيوط: `thumb-local` + 8 نسخ من `thumb-net-*` للتنزيل المتوازي."
+    },
+    {
+      "type": "text",
+      "id": "mod_install",
+      "x": 2100,
+      "y": 1020,
+      "width": 560,
+      "height": 480,
+      "color": "4",
+      "text": "## 🧩 tux-install\n`libtux_install.so`\n\nمعاملات pacman/apt المحميّة عبر `pkexec`.\n\n- thread تثبيت واحد فقط + 2 pumps لقراءة stdout/stderr\n- شريط تقدّم **مرجّح** يتبع مراحل pacman الفعلية ولا يصل 100% قبل الانتهاء الحقيقي\n- تحدّث حالة *مثبّتة* في كل القوائم عند الانتهاء"
+    },
+    {
+      "type": "text",
+      "id": "mod_apt",
+      "x": 2800,
+      "y": 1020,
+      "width": 560,
+      "height": 480,
+      "color": "4",
+      "text": "## 🧩 tux-apt-module\n`libtux_apt.so`\n\nوحدة apt اختيارية لأنظمة Debian.\nاستعلامات apt الفعلية تمر عبر `tux-apt` من داخل `tux-search`؛ هذه الوحدة تتعامل مع ما تبقى من تكامل apt الخاص \"`TUX_BACKEND=apt`\"."
+    },
+    {
+      "type": "text",
+      "id": "mod_script",
+      "x": 3500,
+      "y": 1020,
+      "width": 560,
+      "height": 480,
+      "color": "4",
+      "text": "## 🧩 tux-script\n`(محرك الإضافات)`\n\nمحرك تنفيذ سكربتات `data/scripts/*.json` \"الإضافات التفاعلية\".\nآلة حالة: `dialog / choice / check / run / branch / set / print / record / finish`.\n\n⬇️ التفاصيل والتدفقات الفعلية لكل سكربت: افتح **Script System.canvas** المرفق."
+    },
+    {
+      "type": "text",
+      "id": "lib_abi",
+      "x": 0,
+      "y": 1800,
+      "width": 460,
+      "height": 340,
+      "color": "5",
+      "text": "### 📦 tux-abi\nالأنواع المشتركة + تعريف الـ ABI + ماكرو `export_module!`.\nيحوي تعريف رسائل الـ Message bus \"`tux_abi::message::Message`\" وتعريف السجلّات \"`receipt.rs`\" وتنسيق سكربتات الإضافات \"`script.rs`\".\nلا يعتمد على أي كريت آخر في المشروع — أساس الكل."
+    },
+    {
+      "type": "text",
+      "id": "lib_backend",
+      "x": 580,
+      "y": 1800,
+      "width": 460,
+      "height": 340,
+      "color": "5",
+      "text": "### 📦 tux-backend\nتجريد عام لمنطق الـ backend \"pacman/apt/dnf…\" تستخدمه كل الوحدات تقريبًا بدل التعامل المباشر مع كل مدير حزم."
+    },
+    {
+      "type": "text",
+      "id": "lib_pacman",
+      "x": 1160,
+      "y": 1800,
+      "width": 460,
+      "height": 340,
+      "color": "5",
+      "text": "### 📦 tux-pacman\nمنطق pacman: استعلامات `-Sp/-Si`، تحليل المخرجات، الأحجام والاعتماديات."
+    },
+    {
+      "type": "text",
+      "id": "lib_apt",
+      "x": 1740,
+      "y": 1800,
+      "width": 460,
+      "height": 340,
+      "color": "5",
+      "text": "### 📦 tux-apt\nمنطق apt/dpkg لأنظمة Debian — يُستدعى من `tux-search` حتى بدون تحميل `libtux_apt.so`."
+    },
+    {
+      "type": "text",
+      "id": "lib_libalpm",
+      "x": 2320,
+      "y": 1800,
+      "width": 460,
+      "height": 340,
+      "color": "5",
+      "text": "### 📦 tux-libalpm\nربط مباشر بمكتبة libalpm.\n`rlib` أو `cdylib` حسب feature: بناء Arch الرسمي يفعّلها، والبناء المحمول \"portable\" يبنيها بدونها."
+    },
+    {
+      "type": "text",
+      "id": "lib_appstream",
+      "x": 2900,
+      "y": 1800,
+      "width": 460,
+      "height": 340,
+      "color": "5",
+      "text": "### 📦 tux-appstream\nقراءة بيانات AppStream: فئات وأوصاف التطبيقات القياسية على النظام."
+    },
+    {
+      "type": "text",
+      "id": "lib_taxonomy",
+      "x": 3480,
+      "y": 1800,
+      "width": 460,
+      "height": 340,
+      "color": "5",
+      "text": "### 📦 tux-taxonomy\nتصنيف الفئات والمجموعات: يدمج `group-families.json` و`categories.json` مع AppStream."
+    },
+    {
+      "type": "text",
+      "id": "data",
+      "x": 4560,
+      "y": 745,
+      "width": 380,
+      "height": 260,
+      "color": "2",
+      "text": "# 📦 data/\nكل شيء شبه ثابت يتحكم بسلوك المتجر **دون أي إعادة بناء** — مجرد تعديل JSON.\n\n7 أنظمة فرعية، كل واحد عقدة مستقلة →"
+    },
+    {
+      "type": "text",
+      "id": "data_categories",
+      "x": 5140,
+      "y": 0,
+      "width": 520,
+      "height": 190,
+      "color": "2",
+      "text": "### 🗂️ `categories.json`\nرفوف الصفحة الرئيسية، بالترتيب الذي تختاره."
+    },
+    {
+      "type": "text",
+      "id": "data_groupfamilies",
+      "x": 5140,
+      "y": 260,
+      "width": 520,
+      "height": 190,
+      "color": "2",
+      "text": "### 🗂️ `group-families.json`\nيدمج مجموعات pacman المرتبطة \"GNOME, KDE, Xorg…\" في عائلة واحدة بدل عدة صفوف."
+    },
+    {
+      "type": "text",
+      "id": "data_hidden",
+      "x": 5140,
+      "y": 520,
+      "width": 520,
+      "height": 190,
+      "color": "2",
+      "text": "### 🗂️ `hidden_packages.json`\nيخفي حزمًا من الرئيسية والبحث والتصنيفات والمجموعات والمستودعات، واختياريًا من Installed."
+    },
+    {
+      "type": "text",
+      "id": "data_specialcase",
+      "x": 5140,
+      "y": 780,
+      "width": 520,
+      "height": 190,
+      "color": "2",
+      "text": "### 🗂️ `special_case_packages/`\nإضافات وحزم لغات مرتبطة بحزمة أم \"LibreOffice, VLC, Wine, Vim…\"."
+    },
+    {
+      "type": "text",
+      "id": "data_addoncat",
+      "x": 5140,
+      "y": 1040,
+      "width": 520,
+      "height": 190,
+      "color": "2",
+      "text": "### 🗂️ `addon_categories/`\nفئات إضافات مخصّصة بعناوينها وأيقوناتها وكلماتها المفتاحية، إلى جانب فئات AppStream."
+    },
+    {
+      "type": "text",
+      "id": "data_images",
+      "x": 5140,
+      "y": 1300,
+      "width": 520,
+      "height": 190,
+      "color": "2",
+      "text": "### 🗂️ `images/` + `screenshots/`\nأيقونات مرفقة، أسماء أيقونات بديلة لكل حزمة، روابط أيقونات بعيدة، وكاروسيل الغلاف بالرئيسية."
+    },
+    {
+      "type": "text",
+      "id": "data_scripts",
+      "x": 5140,
+      "y": 1559.401289686155,
+      "width": 520,
+      "height": 190,
+      "color": "2",
+      "text": "### 🗂️ `scripts/` — 38 سكربت\nكل سكربت ملف JSON واحد يصف آلة حالة كاملة للتثبيت والإزالة. ⬇️ خريطة مستقلة لكل سكربت."
+    },
+    {
+      "type": "file",
+      "id": "link_scripts",
+      "x": 5860,
+      "y": 1560,
+      "width": 520,
+      "height": 190,
+      "color": "2",
+      "file": "Script System.canvas"
+    },
+    {
+      "type": "text",
+      "id": "docs",
+      "x": 4560,
+      "y": 1970,
+      "width": 760,
+      "height": 340,
+      "color": "2",
+      "text": "# 📚 DOCS/ و DOCS_AR/\nتوثيق تفصيلي لكل نظام فرعي \"نسخة عربية كاملة موازية\":\n\nADDONS_SYSTEM · APT_SYSTEM · ARCHITECTURE · MESSAGE_BUS\nINSTALL_MANAGER · LAZY_LOADING · ICON_FETCHER · TAXONOMY\nUI_LAYER · SCREENSHOTS · SMART_DOWNGRADES · SCRIPTS_SYSTEM …"
+    },
+    {
+      "type": "text",
+      "id": "build",
+      "x": 4560,
+      "y": 2430,
+      "width": 760,
+      "height": 360,
+      "color": "2",
+      "text": "# ⚙️ البناء والتعبئة\n`Cargo.toml` — workspace، بروفايلات: `release` / `dist` أقصى ضغط لـ GitHub Actions / `dev` أسرع تجميع محليًا\n\n`Makefile`, `packaging/` — `makepkg`\n`.github/workflows/release.yml`\n`.claude/skills/` و`.agent/` — مهارات مساعدة لأدوات الذكاء الاصطناعي العاملة على الكود"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_host_bus",
+      "fromNode": "host",
+      "fromSide": "bottom",
+      "toNode": "bus",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "1"
+    },
+    {
+      "id": "e_bus_mod_ui",
+      "fromNode": "bus",
+      "fromSide": "bottom",
+      "toNode": "mod_ui",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "e_bus_mod_search",
+      "fromNode": "bus",
+      "fromSide": "bottom",
+      "toNode": "mod_search",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "e_bus_mod_thumbnail",
+      "fromNode": "bus",
+      "fromSide": "bottom",
+      "toNode": "mod_thumbnail",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "e_bus_mod_install",
+      "fromNode": "bus",
+      "fromSide": "bottom",
+      "toNode": "mod_install",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "e_bus_mod_apt",
+      "fromNode": "bus",
+      "fromSide": "bottom",
+      "toNode": "mod_apt",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "e_bus_mod_script",
+      "fromNode": "bus",
+      "fromSide": "bottom",
+      "toNode": "mod_script",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "e_mod_ui_lib_abi",
+      "fromNode": "mod_ui",
+      "fromSide": "bottom",
+      "toNode": "lib_abi",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_ui_lib_backend",
+      "fromNode": "mod_ui",
+      "fromSide": "bottom",
+      "toNode": "lib_backend",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_search_lib_abi",
+      "fromNode": "mod_search",
+      "fromSide": "bottom",
+      "toNode": "lib_abi",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_search_lib_backend",
+      "fromNode": "mod_search",
+      "fromSide": "bottom",
+      "toNode": "lib_backend",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_search_lib_appstream",
+      "fromNode": "mod_search",
+      "fromSide": "bottom",
+      "toNode": "lib_appstream",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_search_lib_pacman",
+      "fromNode": "mod_search",
+      "fromSide": "bottom",
+      "toNode": "lib_pacman",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_search_lib_apt",
+      "fromNode": "mod_search",
+      "fromSide": "bottom",
+      "toNode": "lib_apt",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_search_lib_taxonomy",
+      "fromNode": "mod_search",
+      "fromSide": "bottom",
+      "toNode": "lib_taxonomy",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_search_lib_libalpm",
+      "fromNode": "mod_search",
+      "fromSide": "bottom",
+      "toNode": "lib_libalpm",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_thumbnail_lib_abi",
+      "fromNode": "mod_thumbnail",
+      "fromSide": "bottom",
+      "toNode": "lib_abi",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_thumbnail_lib_backend",
+      "fromNode": "mod_thumbnail",
+      "fromSide": "bottom",
+      "toNode": "lib_backend",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_install_lib_abi",
+      "fromNode": "mod_install",
+      "fromSide": "bottom",
+      "toNode": "lib_abi",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_install_lib_backend",
+      "fromNode": "mod_install",
+      "fromSide": "bottom",
+      "toNode": "lib_backend",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_install_lib_apt",
+      "fromNode": "mod_install",
+      "fromSide": "bottom",
+      "toNode": "lib_apt",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_install_lib_libalpm",
+      "fromNode": "mod_install",
+      "fromSide": "bottom",
+      "toNode": "lib_libalpm",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_apt_lib_abi",
+      "fromNode": "mod_apt",
+      "fromSide": "bottom",
+      "toNode": "lib_abi",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_script_lib_abi",
+      "fromNode": "mod_script",
+      "fromSide": "bottom",
+      "toNode": "lib_abi",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_mod_script_lib_backend",
+      "fromNode": "mod_script",
+      "fromSide": "bottom",
+      "toNode": "lib_backend",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "e_lib_appstream_lib_abi",
+      "fromNode": "lib_appstream",
+      "fromSide": "right",
+      "toNode": "lib_abi",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "e_lib_apt_lib_abi",
+      "fromNode": "lib_apt",
+      "fromSide": "right",
+      "toNode": "lib_abi",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "e_lib_pacman_lib_abi",
+      "fromNode": "lib_pacman",
+      "fromSide": "right",
+      "toNode": "lib_abi",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "e_lib_pacman_lib_backend",
+      "fromNode": "lib_pacman",
+      "fromSide": "right",
+      "toNode": "lib_backend",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "e_lib_libalpm_lib_abi",
+      "fromNode": "lib_libalpm",
+      "fromSide": "right",
+      "toNode": "lib_abi",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "e_lib_libalpm_lib_pacman",
+      "fromNode": "lib_libalpm",
+      "fromSide": "right",
+      "toNode": "lib_pacman",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "e_lib_taxonomy_lib_abi",
+      "fromNode": "lib_taxonomy",
+      "fromSide": "right",
+      "toNode": "lib_abi",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "e_lib_taxonomy_lib_backend",
+      "fromNode": "lib_taxonomy",
+      "fromSide": "right",
+      "toNode": "lib_backend",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "e_lib_taxonomy_lib_appstream",
+      "fromNode": "lib_taxonomy",
+      "fromSide": "right",
+      "toNode": "lib_appstream",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "e_lib_taxonomy_lib_pacman",
+      "fromNode": "lib_taxonomy",
+      "fromSide": "right",
+      "toNode": "lib_pacman",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "e_host_data",
+      "fromNode": "host",
+      "fromSide": "right",
+      "toNode": "data",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "e_data_data_categories",
+      "fromNode": "data",
+      "fromSide": "right",
+      "toNode": "data_categories",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "e_data_data_groupfamilies",
+      "fromNode": "data",
+      "fromSide": "right",
+      "toNode": "data_groupfamilies",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "e_data_data_hidden",
+      "fromNode": "data",
+      "fromSide": "right",
+      "toNode": "data_hidden",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "e_data_data_specialcase",
+      "fromNode": "data",
+      "fromSide": "right",
+      "toNode": "data_specialcase",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "e_data_data_addoncat",
+      "fromNode": "data",
+      "fromSide": "right",
+      "toNode": "data_addoncat",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "e_data_data_images",
+      "fromNode": "data",
+      "fromSide": "right",
+      "toNode": "data_images",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "e_data_data_scripts",
+      "fromNode": "data",
+      "fromSide": "right",
+      "toNode": "data_scripts",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "e_scripts_link",
+      "fromNode": "data_scripts",
+      "fromSide": "right",
+      "toNode": "link_scripts",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "e_data_docs",
+      "fromNode": "data",
+      "fromSide": "bottom",
+      "toNode": "docs",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "e_docs_build",
+      "fromNode": "docs",
+      "fromSide": "bottom",
+      "toNode": "build",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "2"
+    }
+  ]
+}

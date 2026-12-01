@@ -1,0 +1,514 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Gaming setup\n`gaming-setup-id-1` — pacman\nSteam plus optional performance tools \"GameMode and MangoHud\". Needs the [multilib] repository enabled in /etc/pacman.conf.\n\nابدأ: `welcome` · إزالة: `un_start`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Gaming setup**\nPlay games on Linux. ⏎  ⏎ Steam comes from the [multilib] repository, so it must be enabled in /etc/pacman.conf. If it is not, this add-on …\n- [Continue] → choose\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "choose",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose\n`choice`\n**What do you want to install?**\nيُخزَّن في: `profile`\n- Steam only\n- Steam + GameMode + MangoHud"
+    },
+    {
+      "id": "preflight",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "preflight_gate",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_gate\n`branch`\n- إذا preflight ≠  → problem\n- غير ذلك → find_missing"
+    },
+    {
+      "id": "problem",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 problem\n`dialog`\n**Cannot continue**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "find_missing",
+      "type": "text",
+      "x": 2720,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 find_missing\n`check`\nLooking at what is already installed…\ncapture → `new_pkgs`"
+    },
+    {
+      "id": "find_skipped",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 find_skipped\n`check`\nChecking the repositories…\ncapture → `skipped_pkgs`"
+    },
+    {
+      "id": "missing_gate",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 missing_gate\n`branch`\n- إذا new_pkgs =  → already_done\n- إذا skipped_pkgs ≠  → skipped_line\n- غير ذلك → confirm"
+    },
+    {
+      "id": "skipped_line",
+      "type": "text",
+      "x": 4760,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 skipped_line\n`set`\n- skipped_text = Not in your repositories \"skipped\": ${s…"
+    },
+    {
+      "id": "already_done",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 already_done\n`finish`\n**Already installed**\nmark → `installed`\nEverything in this set is already on your system, so nothing was changed."
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 4760,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Ready to install**\nThis will be installed: ⏎ ${new_pkgs} ⏎  ⏎ ${skipped_text} ⏎  ⏎ You will be asked for your password.\n- [Install] → install\n- [Back] → choose\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "install",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install\n`run`\n**Setting up: Gaming setup**\n- Installing packages \"root\""
+    },
+    {
+      "id": "verify",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nChecking the result…\ncapture → `verify_msg`"
+    },
+    {
+      "id": "record_install",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['${new_pkgs}']\nset: {'installed_profile': '${profile}'}"
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**Gaming tools installed**\nmark → `installed`\nSteam is installed. ⏎ Start it once so it can update itself. For GameMode, set a game’s launch opti…"
+    },
+    {
+      "id": "install_failed",
+      "type": "text",
+      "x": 6120,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**Installation failed**\n${last_failed} ⏎ ${verify_msg} ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "error_generic",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**Something went wrong**\nThe system check could not run. Please try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_start",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_start\n`branch`\n- إذا recorded_packages =  → un_nothing\n- غير ذلك → un_confirm"
+    },
+    {
+      "id": "un_nothing",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_nothing\n`finish`\n**Nothing to remove**\nmark → `uninstalled`\nThese packages were already on your system before this add-on, so Tux Store keeps them. ⏎ This add-…"
+    },
+    {
+      "id": "un_confirm",
+      "type": "text",
+      "x": 10200,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove Gaming setup?**\nThese packages were installed by this add-on and will be removed: ⏎ ${recorded_packages} ⏎  ⏎ A package that other software still needs is …\n- [Remove] → un_preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_preflight",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 un_preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "un_gate",
+      "type": "text",
+      "x": 11560,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_gate\n`branch`\n- إذا preflight ≠  → problem\n- غير ذلك → un_run"
+    },
+    {
+      "id": "un_run",
+      "type": "text",
+      "x": 12240,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing Gaming setup…**\n- Removing packages \"root\""
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 12920,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Gaming tools removed**\nmark → `uninstalled`\nThe packages this add-on installed were removed. Packages that other software needs were kept. Your…"
+    },
+    {
+      "id": "un_failed",
+      "type": "text",
+      "x": 12920,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**Removal failed**\n${last_failed} ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "choose",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "choose",
+      "toNode": "preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "toNode": "preflight_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_gate",
+      "toNode": "problem",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e6",
+      "fromNode": "preflight_gate",
+      "toNode": "find_missing",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e7",
+      "fromNode": "find_missing",
+      "toNode": "find_skipped",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e8",
+      "fromNode": "find_missing",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e9",
+      "fromNode": "find_skipped",
+      "toNode": "missing_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e10",
+      "fromNode": "find_skipped",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e11",
+      "fromNode": "missing_gate",
+      "toNode": "already_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "new_pkgs = "
+    },
+    {
+      "id": "e12",
+      "fromNode": "missing_gate",
+      "toNode": "skipped_line",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "skipped_pkgs ≠ "
+    },
+    {
+      "id": "e13",
+      "fromNode": "missing_gate",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e14",
+      "fromNode": "skipped_line",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e15",
+      "fromNode": "confirm",
+      "toNode": "install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Install"
+    },
+    {
+      "id": "e16",
+      "fromNode": "confirm",
+      "toNode": "choose",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "Back"
+    },
+    {
+      "id": "e17",
+      "fromNode": "install",
+      "toNode": "verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e18",
+      "fromNode": "install",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e19",
+      "fromNode": "verify",
+      "toNode": "record_install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e20",
+      "fromNode": "verify",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e21",
+      "fromNode": "record_install",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e22",
+      "fromNode": "un_start",
+      "toNode": "un_nothing",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "recorded_packages = "
+    },
+    {
+      "id": "e23",
+      "fromNode": "un_start",
+      "toNode": "un_confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e24",
+      "fromNode": "un_confirm",
+      "toNode": "un_preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove"
+    },
+    {
+      "id": "e25",
+      "fromNode": "un_preflight",
+      "toNode": "un_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e26",
+      "fromNode": "un_preflight",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e27",
+      "fromNode": "un_gate",
+      "toNode": "problem",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e28",
+      "fromNode": "un_gate",
+      "toNode": "un_run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e29",
+      "fromNode": "un_run",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e30",
+      "fromNode": "un_run",
+      "toNode": "un_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    }
+  ]
+}

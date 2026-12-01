@@ -1,0 +1,313 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install PeaZip\n`peazip-id-1` — pacman\nInstalls PeaZip from pacman, then adds PeaZip to the right-click menu of the file managers you choose.\n\nابدأ: `welcome` · إزالة: `un_start`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Install PeaZip**\nThis guide installs PeaZip from pacman and adds it to the right-click menu of your file manager. ⏎  ⏎ PeaZip supports ZIP, RAR, 7Z, TAR, GZ…\n- [Continue] → preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "preflight",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight_err`"
+    },
+    {
+      "id": "preflight_gate",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_gate\n`branch`\n- إذا preflight_err ≠  → preflight_failed\n- غير ذلك → detect_fm"
+    },
+    {
+      "id": "preflight_failed",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight_err}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "detect_fm",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_fm\n`check`\nDetecting your file manager…\ncapture → `default_fm`"
+    },
+    {
+      "id": "choose_fm",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_fm\n`choice`\n**Add PeaZip to the right-click menu**\nيُخزَّن في: `menu_fms` \"اختيار متعدد\"\n- Nautilus \"GNOME\"\n- Nemo \"Cinnamon\"\n- Caja \"MATE\"\n- Thunar \"XFCE\"\n- Dolphin \"KDE Plasma\"\n- PCManFM / PCManFM-Qt \"LXDE, LXQt\""
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Ready to install**\nPeaZip will be installed from pacman. ⏎ Right-click menu for: ${menu_fms} ⏎  ⏎ An administrator password is required to run pacman. ⏎  ⏎ Do…\n- [Install] → install\n- [Back] → choose_fm\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "install",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install\n`run`\n**Installing PeaZip…**\n- Installing PeaZip \"root\"\n- Adding PeaZip to the right-click menu"
+    },
+    {
+      "id": "record_install",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['peazip']\nset: {'menu_fms': '${menu_fms}'}"
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**PeaZip installed**\nmark → `installed`\nPeaZip was installed successfully. ⏎  ⏎ Right-click menu added for: ${menu_fms} ⏎ Restart your file…"
+    },
+    {
+      "id": "install_failed",
+      "type": "text",
+      "x": 4760,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong \"step: ${last_failed}\". Use \"Show details\" to read the output. ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "error_generic",
+      "type": "text",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n\"${last_failed}\" did not work \"exit code ${last_exit_code}\". ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_start",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_start\n`dialog`\n**Remove PeaZip?**\nPeaZip will be removed via pacman. ⏎ Its right-click menu entries will also be removed. ⏎  ⏎ An administrator password is required.\n- [Remove] → un_run\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_run",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing PeaZip…**\n- Removing the right-click menu\n- Removing PeaZip \"root\""
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**PeaZip removed**\nmark → `uninstalled`\nPeaZip and its right-click menu entries were removed."
+    },
+    {
+      "id": "un_failed",
+      "type": "text",
+      "x": 10880,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**PeaZip could not be removed**\nStep: ${last_failed}. Use \"Show details\" to read the output. ⏎  ⏎ ${last_output} ⏎  ⏎ The install record is kept, so you can try again.\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "preflight",
+      "toNode": "preflight_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight_gate",
+      "toNode": "preflight_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "preflight_err ≠ "
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_gate",
+      "toNode": "detect_fm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e6",
+      "fromNode": "detect_fm",
+      "toNode": "choose_fm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e7",
+      "fromNode": "detect_fm",
+      "toNode": "choose_fm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e8",
+      "fromNode": "choose_fm",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e9",
+      "fromNode": "confirm",
+      "toNode": "install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Install"
+    },
+    {
+      "id": "e10",
+      "fromNode": "confirm",
+      "toNode": "choose_fm",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "Back"
+    },
+    {
+      "id": "e11",
+      "fromNode": "install",
+      "toNode": "record_install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e12",
+      "fromNode": "install",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e13",
+      "fromNode": "record_install",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e14",
+      "fromNode": "un_start",
+      "toNode": "un_run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove"
+    },
+    {
+      "id": "e15",
+      "fromNode": "un_run",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e16",
+      "fromNode": "un_run",
+      "toNode": "un_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    }
+  ]
+}

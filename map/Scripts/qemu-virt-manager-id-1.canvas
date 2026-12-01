@@ -1,0 +1,1227 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install QEMU/KVM and virt-manager\n`qemu-virt-manager-id-1` — pacman\nGuided installation of QEMU/KVM, libvirt and a virtual machine manager \"virt-manager, Cockpit or GNOME Boxes\" for virtual machines on Arch Linux.\n\nابدأ: `welcome` · إزالة: `un_confirm`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Before you install**\nThis guide installs QEMU/KVM with libvirt, so you can run virtual machines on this computer. ⏎  ⏎ It will check your system, let you pick t…\n- [Continue] → preflight\n- [I'll come back later] ⏹ خروج"
+    },
+    {
+      "id": "preflight",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "preflight_result",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → detect_user"
+    },
+    {
+      "id": "preflight_failed",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "detect_user",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_user\n`check`\nLooking for your user name…\ncapture → `login_user`"
+    },
+    {
+      "id": "detect_qemu",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_qemu\n`check`\nLooking for an installed QEMU…\ncapture → `current_qemu`"
+    },
+    {
+      "id": "detect_group",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_group\n`check`\nChecking the libvirt group…\ncapture → `was_in_group`"
+    },
+    {
+      "id": "detect_service",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_service\n`check`\nChecking the libvirt service…\ncapture → `was_enabled`"
+    },
+    {
+      "id": "choose_frontend",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_frontend\n`choice`\n**Choose the virtual machine manager**\nيُخزَّن في: `frontend`\n- virt-manager \"graphical, recommended\"\n- Cockpit \"web interface\"\n- GNOME Boxes \"simple\"\n- No graphical tool \"command line only\""
+    },
+    {
+      "id": "qemu_gate",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 qemu_gate\n`branch`\n- إذا current_qemu ≠  → keep_qemu\n- غير ذلك → choose_qemu"
+    },
+    {
+      "id": "keep_qemu",
+      "type": "text",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 keep_qemu\n`set`\n- qemu_pkgs = \n- qemu_line = QEMU: ${current_qemu} already installe…"
+    },
+    {
+      "id": "choose_qemu",
+      "type": "text",
+      "x": 7480,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_qemu\n`choice`\n**Choose the QEMU package**\nيُخزَّن في: `qemu`\n- qemu-desktop\n- qemu-full\n- qemu-base"
+    },
+    {
+      "id": "choose_extras",
+      "type": "text",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_extras\n`choice`\n**Optional extras**\nيُخزَّن في: `extras` \"اختيار متعدد\"\n- UEFI firmware \"edk2-ovmf\"\n- Software TPM 2.0 \"swtpm\"\n- virt-install\n- virt-viewer\n- libosinfo\n- dmidecode\n- guestfs-tools\n- iptables-nft"
+    },
+    {
+      "id": "plan",
+      "type": "text",
+      "x": 12240,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 plan\n`check`\nWorking out what is missing…\ncapture → `new_pkgs`"
+    },
+    {
+      "id": "plan_failed",
+      "type": "text",
+      "x": 12920,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 plan_failed\n`dialog`\n**Cannot prepare the installation**\n${new_pkgs}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "plan_gate",
+      "type": "text",
+      "x": 12920,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 plan_gate\n`branch`\n- إذا new_pkgs =  → plan_none\n- غير ذلك → plan_some"
+    },
+    {
+      "id": "plan_none",
+      "type": "text",
+      "x": 13600,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 plan_none\n`set`\n- pkg_line = Everything you chose is already install…"
+    },
+    {
+      "id": "plan_some",
+      "type": "text",
+      "x": 13600,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 plan_some\n`set`\n- pkg_line = Packages to install: ${new_pkgs}"
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 14280,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Are you sure?**\nYou are about to set up virtual machines: ⏎ ${qemu_line} ⏎ ${frontend_line} ⏎ libvirt and dnsmasq \"default NAT network\" ⏎ ${nested_line} ⏎ …\n- [Yes] → gate_install\n- [I'll come back later] ⏹ خروج"
+    },
+    {
+      "id": "gate_install",
+      "type": "text",
+      "x": 14960,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 gate_install\n`branch`\n- إذا new_pkgs ≠  → install_packages\n- غير ذلك → record_state"
+    },
+    {
+      "id": "install_packages",
+      "type": "text",
+      "x": 15640,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install_packages\n`run`\n**Installing packages…**\n- Installing ${new_pkgs} \"root\""
+    },
+    {
+      "id": "record_packages",
+      "type": "text",
+      "x": 16320,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_packages\n`record`\npackages: ['${new_pkgs}']"
+    },
+    {
+      "id": "record_state",
+      "type": "text",
+      "x": 15640,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_state\n`record`\nset: {'was_in_group': '${was_in_group}', 'was_enabled': '${was_e…"
+    },
+    {
+      "id": "configure",
+      "type": "text",
+      "x": 16320,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ configure\n`run`\n**Setting up virtualization…**\n- Configuring libvirt, the default network and your user \"root\""
+    },
+    {
+      "id": "install_failed",
+      "type": "text",
+      "x": 16320,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong while installing \"step: ${last_failed}\". Use “Show details” to read the output. ⏎  ⏎ pacman works in all-or-nothing tr…\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "config_failed",
+      "type": "text",
+      "x": 17000,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 config_failed\n`dialog`\n**The setup did not finish**\nThe packages are installed, but the setup step failed \"step: ${last_failed}\". Use “Show details” to read the output. ⏎  ⏎ You can open this…\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "verify",
+      "type": "text",
+      "x": 17680,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nVerifying the setup…\ncapture → `verify_msg`"
+    },
+    {
+      "id": "verify_failed",
+      "type": "text",
+      "x": 18360,
+      "y": 1140,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 verify_failed\n`dialog`\n**The setup could not be verified**\n${verify_msg}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "kvm_status",
+      "type": "text",
+      "x": 18360,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 kvm_status\n`check`\nkvm-status.sh\ncapture → `kvm_warning`"
+    },
+    {
+      "id": "detect_kvm_conf",
+      "type": "text",
+      "x": 19040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_kvm_conf\n`check`\ndetecting-the-kvm-autoload-file.sh\ncapture → `kvm_conf`"
+    },
+    {
+      "id": "read_version",
+      "type": "text",
+      "x": 20400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 read_version\n`check`\nReading the installed version…\ncapture → `installed_version`"
+    },
+    {
+      "id": "record_final",
+      "type": "text",
+      "x": 21080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_final\n`record`\nset: {'kvm_conf': '${kvm_conf}', 'nested_conf': '${nested_conf}'…"
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 21760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**QEMU/KVM is ready**\nmark → `installed`\nQEMU/KVM and libvirt are installed and running. ⏎  ⏎ ${relogin_note} ⏎  ⏎ ${frontend_hint} ⏎  ⏎ Wan…"
+    },
+    {
+      "id": "error_generic",
+      "type": "text",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n“${last_failed}” did not work \"exit code ${last_exit_code}\". ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_confirm",
+      "type": "text",
+      "x": 9520,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove QEMU/KVM?**\nThis removes the packages this guide installed: ${recorded_packages} ⏎  ⏎ It also stops the libvirt services it turned on and removes your …\n- [Remove] → un_preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_preflight",
+      "type": "text",
+      "x": 10200,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 un_preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "un_preflight_result",
+      "type": "text",
+      "x": 10880,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → un_run"
+    },
+    {
+      "id": "un_run",
+      "type": "text",
+      "x": 11560,
+      "y": 1520,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing QEMU/KVM…**\n- Stopping the virtualization services \"root\"\n- Removing your user from the libvirt group \"root\"\n- Removing the packages \"root\"\n- Removing the KVM configuration files \"root\""
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 12240,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**QEMU/KVM removed**\nmark → `uninstalled`\nThe packages were removed. ⏎  ⏎ Your virtual machine disks in /var/lib/libvirt/images were left unt…"
+    },
+    {
+      "id": "un_failed",
+      "type": "text",
+      "x": 12240,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**QEMU/KVM could not be removed**\nStep: ${last_failed}. Use “Show details” to read the output. ⏎  ⏎ Another program may depend on one of these packages. Nothing is marked as…\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "relogin_gate",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 relogin_gate\n`branch`\n- إذا was_in_group = yes → relogin_no\n- غير ذلك → relogin_yes"
+    },
+    {
+      "id": "relogin_yes",
+      "type": "text",
+      "x": 5440,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 relogin_yes\n`set`\n- relogin_note = IMPORTANT: log out and log back in or …"
+    },
+    {
+      "id": "relogin_no",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 relogin_no\n`set`\n- relogin_note = You were already in the libvirt group, …"
+    },
+    {
+      "id": "detect_yay",
+      "type": "text",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_yay\n`check`\nLooking for yay…"
+    },
+    {
+      "id": "no_aur",
+      "type": "text",
+      "x": 9520,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 no_aur\n`set`\n- aur_pkgs = \n- new_aur = \n- aur_line = AUR packages: none yay is not installe…"
+    },
+    {
+      "id": "choose_aur",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_aur\n`choice`\n**Extras from the AUR**\nيُخزَّن في: `aur_pkgs` \"اختيار متعدد\"\n- virtio-win \"Windows drivers\"\n- Quickgui \"QEMU app with automatic ISO download\""
+    },
+    {
+      "id": "aur_list",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 aur_list\n`check`\nChecking the AUR packages…\ncapture → `new_aur`"
+    },
+    {
+      "id": "aur_gate",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 aur_gate\n`branch`\n- إذا new_aur =  → aur_none\n- غير ذلك → aur_some"
+    },
+    {
+      "id": "aur_none",
+      "type": "text",
+      "x": 11560,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 aur_none\n`set`\n- aur_line = AUR packages: none"
+    },
+    {
+      "id": "aur_some",
+      "type": "text",
+      "x": 11560,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 aur_some\n`set`\n- aur_line = AUR packages \"built with yay\": ${new_au…"
+    },
+    {
+      "id": "detect_nested",
+      "type": "text",
+      "x": 10200,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_nested\n`check`\nChecking nested virtualization…\ncapture → `nested_now`"
+    },
+    {
+      "id": "nested_gate",
+      "type": "text",
+      "x": 10880,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 nested_gate\n`branch`\n- إذا nested_now = yes → nested_already\n- غير ذلك → choose_nested"
+    },
+    {
+      "id": "nested_already",
+      "type": "text",
+      "x": 11560,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 nested_already\n`set`\n- nested = no\n- nested_line = Nested virtualization: already enabled"
+    },
+    {
+      "id": "choose_nested",
+      "type": "text",
+      "x": 11560,
+      "y": 1140,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_nested\n`choice`\n**Nested virtualization**\nيُخزَّن في: `nested`\n- Leave it as it is\n- Enable nested virtualization"
+    },
+    {
+      "id": "aur_run_gate",
+      "type": "text",
+      "x": 17000,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 aur_run_gate\n`branch`\n- إذا new_aur ≠  → aur_install\n- غير ذلك → verify"
+    },
+    {
+      "id": "aur_install",
+      "type": "text",
+      "x": 17680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ aur_install\n`run`\n**Installing the AUR packages…**\n- Installing build tools \"root\"\n- Building ${new_aur}"
+    },
+    {
+      "id": "record_aur",
+      "type": "text",
+      "x": 18360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_aur\n`record`\npackages: ['${new_aur}']"
+    },
+    {
+      "id": "aur_failed",
+      "type": "text",
+      "x": 18360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 aur_failed\n`dialog`\n**The AUR packages were not installed**\nQEMU, libvirt and your tools are installed, but building the AUR packages failed \"step: ${last_failed}\". Use “Show details” to read the out…\n- [Continue] → verify\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "detect_nested_conf",
+      "type": "text",
+      "x": 19720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_nested_conf\n`check`\ndetecting-the-nested-file.sh\ncapture → `nested_conf`"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "preflight",
+      "toNode": "preflight_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight_result",
+      "toNode": "preflight_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_result",
+      "toNode": "detect_user",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e6",
+      "fromNode": "detect_user",
+      "toNode": "detect_qemu",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e7",
+      "fromNode": "detect_user",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e8",
+      "fromNode": "detect_qemu",
+      "toNode": "detect_group",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e9",
+      "fromNode": "detect_qemu",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e10",
+      "fromNode": "detect_group",
+      "toNode": "detect_service",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e11",
+      "fromNode": "detect_group",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e12",
+      "fromNode": "detect_service",
+      "toNode": "relogin_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e13",
+      "fromNode": "detect_service",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e14",
+      "fromNode": "choose_frontend",
+      "toNode": "qemu_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e15",
+      "fromNode": "qemu_gate",
+      "toNode": "keep_qemu",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "current_qemu ≠ "
+    },
+    {
+      "id": "e16",
+      "fromNode": "qemu_gate",
+      "toNode": "choose_qemu",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e17",
+      "fromNode": "keep_qemu",
+      "toNode": "choose_extras",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e18",
+      "fromNode": "choose_qemu",
+      "toNode": "choose_extras",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e19",
+      "fromNode": "choose_extras",
+      "toNode": "detect_yay",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e20",
+      "fromNode": "plan",
+      "toNode": "plan_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e21",
+      "fromNode": "plan",
+      "toNode": "plan_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e22",
+      "fromNode": "plan_gate",
+      "toNode": "plan_none",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "new_pkgs = "
+    },
+    {
+      "id": "e23",
+      "fromNode": "plan_gate",
+      "toNode": "plan_some",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e24",
+      "fromNode": "plan_none",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e25",
+      "fromNode": "plan_some",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e26",
+      "fromNode": "confirm",
+      "toNode": "gate_install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Yes"
+    },
+    {
+      "id": "e27",
+      "fromNode": "gate_install",
+      "toNode": "install_packages",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "new_pkgs ≠ "
+    },
+    {
+      "id": "e28",
+      "fromNode": "gate_install",
+      "toNode": "record_state",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e29",
+      "fromNode": "install_packages",
+      "toNode": "record_packages",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e30",
+      "fromNode": "install_packages",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e31",
+      "fromNode": "record_packages",
+      "toNode": "record_state",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "e32",
+      "fromNode": "record_state",
+      "toNode": "configure",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e33",
+      "fromNode": "configure",
+      "toNode": "aur_run_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e34",
+      "fromNode": "configure",
+      "toNode": "config_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e35",
+      "fromNode": "verify",
+      "toNode": "kvm_status",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e36",
+      "fromNode": "verify",
+      "toNode": "verify_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e37",
+      "fromNode": "kvm_status",
+      "toNode": "detect_kvm_conf",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e38",
+      "fromNode": "kvm_status",
+      "toNode": "detect_kvm_conf",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e39",
+      "fromNode": "detect_kvm_conf",
+      "toNode": "detect_nested_conf",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e40",
+      "fromNode": "detect_kvm_conf",
+      "toNode": "detect_nested_conf",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e41",
+      "fromNode": "read_version",
+      "toNode": "record_final",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e42",
+      "fromNode": "read_version",
+      "toNode": "record_final",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e43",
+      "fromNode": "record_final",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e44",
+      "fromNode": "un_confirm",
+      "toNode": "un_preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove"
+    },
+    {
+      "id": "e45",
+      "fromNode": "un_preflight",
+      "toNode": "un_preflight_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e46",
+      "fromNode": "un_preflight",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e47",
+      "fromNode": "un_preflight_result",
+      "toNode": "preflight_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e48",
+      "fromNode": "un_preflight_result",
+      "toNode": "un_run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e49",
+      "fromNode": "un_run",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e50",
+      "fromNode": "un_run",
+      "toNode": "un_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e51",
+      "fromNode": "relogin_gate",
+      "toNode": "relogin_no",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "was_in_group = yes"
+    },
+    {
+      "id": "e52",
+      "fromNode": "relogin_gate",
+      "toNode": "relogin_yes",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e53",
+      "fromNode": "relogin_yes",
+      "toNode": "choose_frontend",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e54",
+      "fromNode": "relogin_no",
+      "toNode": "choose_frontend",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e55",
+      "fromNode": "detect_yay",
+      "toNode": "choose_aur",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e56",
+      "fromNode": "detect_yay",
+      "toNode": "no_aur",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e57",
+      "fromNode": "no_aur",
+      "toNode": "detect_nested",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e58",
+      "fromNode": "choose_aur",
+      "toNode": "aur_list",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e59",
+      "fromNode": "aur_list",
+      "toNode": "aur_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e60",
+      "fromNode": "aur_list",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e61",
+      "fromNode": "aur_gate",
+      "toNode": "aur_none",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "new_aur = "
+    },
+    {
+      "id": "e62",
+      "fromNode": "aur_gate",
+      "toNode": "aur_some",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e63",
+      "fromNode": "aur_none",
+      "toNode": "detect_nested",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "e64",
+      "fromNode": "aur_some",
+      "toNode": "detect_nested",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "e65",
+      "fromNode": "detect_nested",
+      "toNode": "nested_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e66",
+      "fromNode": "detect_nested",
+      "toNode": "nested_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e67",
+      "fromNode": "nested_gate",
+      "toNode": "nested_already",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "nested_now = yes"
+    },
+    {
+      "id": "e68",
+      "fromNode": "nested_gate",
+      "toNode": "choose_nested",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e69",
+      "fromNode": "nested_already",
+      "toNode": "plan",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e70",
+      "fromNode": "choose_nested",
+      "toNode": "plan",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e71",
+      "fromNode": "aur_run_gate",
+      "toNode": "aur_install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "new_aur ≠ "
+    },
+    {
+      "id": "e72",
+      "fromNode": "aur_run_gate",
+      "toNode": "verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e73",
+      "fromNode": "aur_install",
+      "toNode": "record_aur",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e74",
+      "fromNode": "aur_install",
+      "toNode": "aur_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e75",
+      "fromNode": "record_aur",
+      "toNode": "verify",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "e76",
+      "fromNode": "aur_failed",
+      "toNode": "verify",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "Continue"
+    },
+    {
+      "id": "e77",
+      "fromNode": "detect_nested_conf",
+      "toNode": "read_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e78",
+      "fromNode": "detect_nested_conf",
+      "toNode": "read_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    }
+  ]
+}

@@ -1,0 +1,342 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Hello test script\n`hello-test-id-2` — any\nA tiny harmless script to try the script system. It only prints a few lines.\n\nابدأ: `welcome` · إزالة: `un_confirm`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Hello!**\nThis is a test script. It does not change anything on your system.\n- [Continue] → detect_helpers\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "pick",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 pick\n`choice`\n**Pick a greeting**\nيُخزَّن في: `greeting`\n- Hello\n- Marhaba"
+    },
+    {
+      "id": "run",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ run\n`run`\n**Working…**\n- Saying hello\n- Running greet.sh from the add-on's folder\n- Creating a small file\n- Waiting a moment"
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**All done**\nmark → `installed`\n${helper_msg} ⏎  ⏎ You picked “${greeting}”. A small file was created in ~/.local/share/tux-hello …"
+    },
+    {
+      "id": "detect_helpers",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_helpers\n`check`\nLooking for yay and paru…\ncapture → `helpers`"
+    },
+    {
+      "id": "helper_branch",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 helper_branch\n`branch`\n- إذا helpers = both → set_both\n- إذا helpers = yay → set_yay\n- إذا helpers = paru → set_paru\n- غير ذلك → set_none"
+    },
+    {
+      "id": "set_both",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 set_both\n`set`\n- helper_msg = Both yay and paru are installed."
+    },
+    {
+      "id": "set_yay",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 set_yay\n`set`\n- helper_msg = yay is installed \"paru is not\"."
+    },
+    {
+      "id": "set_paru",
+      "type": "text",
+      "x": 2040,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 set_paru\n`set`\n- helper_msg = paru is installed \"yay is not\"."
+    },
+    {
+      "id": "set_none",
+      "type": "text",
+      "x": 2040,
+      "y": 1140,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 set_none\n`set`\n- helper_msg = Neither yay nor paru is installed."
+    },
+    {
+      "id": "helper_result",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 helper_result\n`dialog`\n**AUR helpers**\n${helper_msg}\n- [Continue] → pick\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "say_in_terminal",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 🖨️ say_in_terminal\n`print`\nhello add-on: the user picked ${greeting}"
+    },
+    {
+      "id": "remember",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 remember\n`record`\nfiles: ['~/.local/share/tux-hello']"
+    },
+    {
+      "id": "un_confirm",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove the hello files?**\nThis deletes: ${recorded_files}\n- [Remove] → un_run\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_run",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing…**\n- Deleting the recorded files"
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Removed**\nmark → `uninstalled`\nThe hello files were deleted."
+    },
+    {
+      "id": "pick_extras",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 pick_extras\n`choice`\n**Pick some extras**\nيُخزَّن في: `extras` \"اختيار متعدد\"\n- Wave\n- Cheers\n- Goodbye"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "detect_helpers",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "pick",
+      "toNode": "pick_extras",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e3",
+      "fromNode": "run",
+      "toNode": "remember",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e4",
+      "fromNode": "detect_helpers",
+      "toNode": "helper_branch",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e5",
+      "fromNode": "detect_helpers",
+      "toNode": "helper_branch",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e6",
+      "fromNode": "helper_branch",
+      "toNode": "set_both",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "helpers = both"
+    },
+    {
+      "id": "e7",
+      "fromNode": "helper_branch",
+      "toNode": "set_yay",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "helpers = yay"
+    },
+    {
+      "id": "e8",
+      "fromNode": "helper_branch",
+      "toNode": "set_paru",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "helpers = paru"
+    },
+    {
+      "id": "e9",
+      "fromNode": "helper_branch",
+      "toNode": "set_none",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e10",
+      "fromNode": "set_both",
+      "toNode": "helper_result",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e11",
+      "fromNode": "set_yay",
+      "toNode": "helper_result",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e12",
+      "fromNode": "set_paru",
+      "toNode": "helper_result",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e13",
+      "fromNode": "set_none",
+      "toNode": "helper_result",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e14",
+      "fromNode": "helper_result",
+      "toNode": "pick",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e15",
+      "fromNode": "say_in_terminal",
+      "toNode": "run",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e16",
+      "fromNode": "remember",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e17",
+      "fromNode": "un_confirm",
+      "toNode": "un_run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove"
+    },
+    {
+      "id": "e18",
+      "fromNode": "un_run",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e19",
+      "fromNode": "pick_extras",
+      "toNode": "say_in_terminal",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    }
+  ]
+}

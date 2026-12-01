@@ -1,0 +1,460 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Faster mirrors\n`fast-mirrors-id-1` — pacman\nRank the 20 most recently updated HTTPS mirrors by speed with reflector and save them as your pacman mirrorlist. Your old list is backed up and can be restored.\n\nابدأ: `welcome` · إزالة: `un_start`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Faster mirrors**\nSlow downloads or failed updates are often a mirror problem. ⏎  ⏎ This installs reflector, backs up /etc/pacman.d/mirrorlist and replaces i…\n- [Continue] → preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "preflight",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "preflight_gate",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_gate\n`branch`\n- إذا preflight ≠  → problem\n- غير ذلك → find_missing"
+    },
+    {
+      "id": "problem",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 problem\n`dialog`\n**Cannot continue**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "find_missing",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 find_missing\n`check`\nLooking at what is already installed…\ncapture → `new_pkgs`"
+    },
+    {
+      "id": "find_skipped",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 find_skipped\n`check`\nChecking the repositories…\ncapture → `skipped_pkgs`"
+    },
+    {
+      "id": "missing_gate",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 missing_gate\n`branch`\n- إذا skipped_pkgs ≠  → skipped_line\n- غير ذلك → confirm"
+    },
+    {
+      "id": "skipped_line",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 skipped_line\n`set`\n- skipped_text = Not in your repositories \"skipped\": ${s…"
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 4080,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Ready to install**\nThis will be installed: ⏎ ${new_pkgs} ⏎  ⏎ ${skipped_text} ⏎  ⏎ You will be asked for your password.\n- [Install] → install\n- [Back] → welcome\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "install",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install\n`run`\n**Setting up: Faster mirrors**\n- Installing packages \"root\"\n- Ranking mirrors \"this takes a while\" \"root\""
+    },
+    {
+      "id": "verify",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nChecking the result…\ncapture → `verify_msg`"
+    },
+    {
+      "id": "record_install",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['${new_pkgs}']\nset: {'installed_profile': '${profile}'}"
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**Mirrors updated**\nmark → `installed`\nYour mirrorlist now holds the fastest recent mirrors. ⏎ The previous list is saved as /etc/pacman.d…"
+    },
+    {
+      "id": "install_failed",
+      "type": "text",
+      "x": 5440,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**Installation failed**\n${last_failed} ⏎ ${verify_msg} ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "error_generic",
+      "type": "text",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**Something went wrong**\nThe system check could not run. Please try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_start",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_start\n`branch`\n- غير ذلك → un_confirm"
+    },
+    {
+      "id": "un_confirm",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove Faster mirrors?**\nYour original mirror list will be restored \"if this add-on saved one\", and reflector will be removed if this add-on installed it. ⏎  ⏎ You …\n- [Remove] → un_preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_preflight",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 un_preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "un_gate",
+      "type": "text",
+      "x": 11560,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_gate\n`branch`\n- إذا preflight ≠  → problem\n- غير ذلك → un_run"
+    },
+    {
+      "id": "un_run",
+      "type": "text",
+      "x": 12240,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing Faster mirrors…**\n- Restoring your old mirror list \"root\"\n- Removing the codec packages \"root\""
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 12920,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Codecs removed**\nmark → `uninstalled`\nThe packages this add-on installed were removed. Packages that other software needs were kept."
+    },
+    {
+      "id": "un_failed",
+      "type": "text",
+      "x": 12920,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**Removal failed**\n${last_failed} ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "preflight",
+      "toNode": "preflight_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight_gate",
+      "toNode": "problem",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_gate",
+      "toNode": "find_missing",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e6",
+      "fromNode": "find_missing",
+      "toNode": "find_skipped",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e7",
+      "fromNode": "find_missing",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e8",
+      "fromNode": "find_skipped",
+      "toNode": "missing_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e9",
+      "fromNode": "find_skipped",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e10",
+      "fromNode": "missing_gate",
+      "toNode": "skipped_line",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "skipped_pkgs ≠ "
+    },
+    {
+      "id": "e11",
+      "fromNode": "missing_gate",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e12",
+      "fromNode": "skipped_line",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e13",
+      "fromNode": "confirm",
+      "toNode": "install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Install"
+    },
+    {
+      "id": "e14",
+      "fromNode": "confirm",
+      "toNode": "welcome",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "Back"
+    },
+    {
+      "id": "e15",
+      "fromNode": "install",
+      "toNode": "verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e16",
+      "fromNode": "install",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e17",
+      "fromNode": "verify",
+      "toNode": "record_install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e18",
+      "fromNode": "verify",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e19",
+      "fromNode": "record_install",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e20",
+      "fromNode": "un_start",
+      "toNode": "un_confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e21",
+      "fromNode": "un_confirm",
+      "toNode": "un_preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove"
+    },
+    {
+      "id": "e22",
+      "fromNode": "un_preflight",
+      "toNode": "un_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e23",
+      "fromNode": "un_preflight",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e24",
+      "fromNode": "un_gate",
+      "toNode": "problem",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e25",
+      "fromNode": "un_gate",
+      "toNode": "un_run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e26",
+      "fromNode": "un_run",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e27",
+      "fromNode": "un_run",
+      "toNode": "un_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    }
+  ]
+}

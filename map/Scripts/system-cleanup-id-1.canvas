@@ -1,0 +1,196 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 System cleanup\n`system-cleanup-id-1` — pacman\nFree disk space: trim the pacman cache, remove orphaned packages and old system logs. Shows what will be removed first.\n\nابدأ: `welcome` · لا يوجد إزالة"
+    },
+    {
+      "id": "preflight",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "preflight_gate",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_gate\n`branch`\n- إذا preflight ≠  → problem\n- غير ذلك → scan"
+    },
+    {
+      "id": "problem",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 problem\n`dialog`\n**Cannot continue**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "error_generic",
+      "type": "text",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**Something went wrong**\nThe system check could not run. Please try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**System cleanup**\nFree disk space safely: ⏎  ⏎ • old package versions in the pacman cache \"the last 2 versions of each are kept\", ⏎ • orphaned packages nobod…\n- [Continue] → preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "scan",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 scan\n`check`\nLooking for orphans…\ncapture → `orphans`"
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Ready to clean**\nOrphaned packages that will be removed \"blank = none\": ⏎ ${orphans} ⏎  ⏎ Also: old cached package versions and logs older than 2 weeks. ⏎  …\n- [Clean] → run\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "run",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ run\n`run`\n**Cleaning…**\n- Cleaning the system \"root\""
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**Cleaned up**\nOld cache, orphaned packages and old logs were removed."
+    },
+    {
+      "id": "failed",
+      "type": "text",
+      "x": 4080,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 failed\n`dialog`\n**Cleanup failed**\nSomething went wrong while cleaning. Nothing is left half-done: you can safely try again.\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "preflight",
+      "toNode": "preflight_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e2",
+      "fromNode": "preflight",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight_gate",
+      "toNode": "problem",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight_gate",
+      "toNode": "scan",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e5",
+      "fromNode": "welcome",
+      "toNode": "preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e6",
+      "fromNode": "scan",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e7",
+      "fromNode": "scan",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e8",
+      "fromNode": "confirm",
+      "toNode": "run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Clean"
+    },
+    {
+      "id": "e9",
+      "fromNode": "run",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e10",
+      "fromNode": "run",
+      "toNode": "failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    }
+  ]
+}

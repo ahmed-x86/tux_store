@@ -1,0 +1,541 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install Proton VPN\n`protonvpn-id-1` — pacman\nProton VPN is a privacy-focused VPN service. This installs the Proton VPN desktop app and/or the protonvpn command-line tool from the Arch [extra] repository …\n\nابدأ: `welcome` · إزالة: `un_start`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Install Proton VPN**\nProton VPN is a privacy-focused VPN. On the next screen you choose what to install: the desktop app, the command-line tool, or both. ⏎  ⏎ E…\n- [Continue] → choose_components\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "choose_components",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_components\n`choice`\n**What do you want to install?**\nيُخزَّن في: `components` \"اختيار متعدد\"\n- Desktop app \"GUI\"\n- Command-line tool \"CLI\""
+    },
+    {
+      "id": "pkg_list",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 pkg_list\n`check`\nPreparing the package list…\ncapture → `proton_pkgs`"
+    },
+    {
+      "id": "preflight",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "preflight_result",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → nm_check"
+    },
+    {
+      "id": "preflight_failed",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "nm_check",
+      "type": "text",
+      "x": 3400,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 nm_check\n`check`\nChecking NetworkManager…\ncapture → `nm_state`"
+    },
+    {
+      "id": "nm_result",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 nm_result\n`branch`\n- إذا nm_state ≠ active → nm_warning\n- غير ذلك → helpers"
+    },
+    {
+      "id": "nm_warning",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 nm_warning\n`dialog`\n**NetworkManager is not running**\nProton VPN cannot connect without NetworkManager, and it is not running on this system. ⏎  ⏎ If you let Tux Store enable it, NetworkManager…\n- [Install and enable NetworkManager] → helpers\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "helpers",
+      "type": "text",
+      "x": 4760,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 helpers\n`check`\nLooking for missing helper packages…\ncapture → `helper_pkgs`"
+    },
+    {
+      "id": "helpers_text",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 helpers_text\n`check`\nPreparing the summary…\ncapture → `helper_text`"
+    },
+    {
+      "id": "detect_version",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_version\n`check`\nChecking the latest Proton VPN version…\ncapture → `latest_version`"
+    },
+    {
+      "id": "detect_result",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 detect_result\n`branch`\n- إذا latest_version ∈ {, unknown} → no_version\n- غير ذلك → confirm"
+    },
+    {
+      "id": "no_version",
+      "type": "text",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 no_version\n`dialog`\n**Proton VPN was not found**\nCould not read the Proton VPN version from your package databases. ⏎ Make sure the [extra] repository is enabled and run: sudo pacman -Syu\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 7480,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Install Proton VPN ${latest_version}**\nReady to install Proton VPN ${latest_version}. ⏎  ⏎ Packages: ${proton_pkgs} ⏎ Helper packages: ${helper_text} ⏎ Enable NetworkManager now:…\n- [Install] → install_step\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "install_step",
+      "type": "text",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install_step\n`run`\n**Installing Proton VPN…**\n- Installing the packages \"admin password required\" \"root\""
+    },
+    {
+      "id": "verify",
+      "type": "text",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nVerifying the installation…\ncapture → `installed_version`"
+    },
+    {
+      "id": "verify_result",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 verify_result\n`branch`\n- إذا installed_version =  → install_failed\n- غير ذلك → record_install"
+    },
+    {
+      "id": "record_install",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['${proton_pkgs}']\nset: {'installed_version': '${installed_version}'}"
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**Proton VPN installed**\nmark → `installed`\nProton VPN ${installed_version} is installed. ⏎  ⏎ Desktop app: open “Proton VPN” from your applica…"
+    },
+    {
+      "id": "install_failed",
+      "type": "text",
+      "x": 8840,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong \"step: ${last_failed}\". Use “Show details” to read the output. ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "error_generic",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n“${last_failed}” did not work \"exit code ${last_exit_code}\". ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_start",
+      "type": "text",
+      "x": 9520,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_start\n`dialog`\n**Remove Proton VPN?**\nThis removes the Proton VPN package\"s\" and the libraries nothing else needs. ⏎  ⏎ Disconnect and turn off the kill switch in the app first,…\n- [Remove Proton VPN] → un_run\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_run",
+      "type": "text",
+      "x": 10200,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing Proton VPN…**\n- Removing the packages \"admin password required\" \"root\""
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 10880,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Proton VPN removed**\nmark → `uninstalled`\nProton VPN was removed from your computer."
+    },
+    {
+      "id": "un_failed",
+      "type": "text",
+      "x": 10880,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**Proton VPN could not be removed**\nStep: ${last_failed}. Use “Show details” to read the output. ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "choose_components",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "choose_components",
+      "toNode": "pkg_list",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e3",
+      "fromNode": "pkg_list",
+      "toNode": "preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e4",
+      "fromNode": "pkg_list",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight",
+      "toNode": "preflight_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e6",
+      "fromNode": "preflight",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e7",
+      "fromNode": "preflight_result",
+      "toNode": "preflight_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e8",
+      "fromNode": "preflight_result",
+      "toNode": "nm_check",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e9",
+      "fromNode": "nm_check",
+      "toNode": "nm_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e10",
+      "fromNode": "nm_check",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e11",
+      "fromNode": "nm_result",
+      "toNode": "nm_warning",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "nm_state ≠ active"
+    },
+    {
+      "id": "e12",
+      "fromNode": "nm_result",
+      "toNode": "helpers",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e13",
+      "fromNode": "nm_warning",
+      "toNode": "helpers",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Install and enable NetworkManager"
+    },
+    {
+      "id": "e14",
+      "fromNode": "helpers",
+      "toNode": "helpers_text",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e15",
+      "fromNode": "helpers",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e16",
+      "fromNode": "helpers_text",
+      "toNode": "detect_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e17",
+      "fromNode": "helpers_text",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e18",
+      "fromNode": "detect_version",
+      "toNode": "detect_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e19",
+      "fromNode": "detect_version",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e20",
+      "fromNode": "detect_result",
+      "toNode": "no_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "latest_version ∈ {, unknown}"
+    },
+    {
+      "id": "e21",
+      "fromNode": "detect_result",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e22",
+      "fromNode": "confirm",
+      "toNode": "install_step",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Install"
+    },
+    {
+      "id": "e23",
+      "fromNode": "install_step",
+      "toNode": "verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e24",
+      "fromNode": "install_step",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e25",
+      "fromNode": "verify",
+      "toNode": "verify_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e26",
+      "fromNode": "verify",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e27",
+      "fromNode": "verify_result",
+      "toNode": "install_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "installed_version = "
+    },
+    {
+      "id": "e28",
+      "fromNode": "verify_result",
+      "toNode": "record_install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e29",
+      "fromNode": "record_install",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e30",
+      "fromNode": "un_start",
+      "toNode": "un_run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove Proton VPN"
+    },
+    {
+      "id": "e31",
+      "fromNode": "un_run",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e32",
+      "fromNode": "un_run",
+      "toNode": "un_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    }
+  ]
+}

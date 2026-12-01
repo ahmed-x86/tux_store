@@ -1,0 +1,761 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install NVIDIA drivers\n`nvidia-drivers-id-1` — pacman\nGuided, checked installation of the right NVIDIA driver for your graphics card.\n\nابدأ: `welcome` · إزالة: `un_confirm`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Before you install**\nBefore installing, make sure your system is fully updated. ⏎  ⏎ This guide will check your computer, help you pick the right NVIDIA driver …\n- [Continue] → check_yay\n- [I'll come back later] ⏹ خروج"
+    },
+    {
+      "id": "check_yay",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 check_yay\n`check`\nLooking for yay…"
+    },
+    {
+      "id": "no_yay",
+      "type": "text",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 no_yay\n`dialog`\n**yay is missing**\nInstall yay first. ⏎  ⏎ yay is needed to install the older driver versions from the AUR. Once it is installed, open this guide again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "preflight",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "preflight_result",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → detect_gpu_name"
+    },
+    {
+      "id": "preflight_failed",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "detect_gpu_name",
+      "type": "text",
+      "x": 2720,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_gpu_name\n`check`\nLooking for your graphics card…\ncapture → `gpu_model`"
+    },
+    {
+      "id": "detect_gpu_branch",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_gpu_branch\n`check`\nLooking for your graphics card…\ncapture → `gpu_branch`"
+    },
+    {
+      "id": "detect_kernels",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_kernels\n`check`\nChecking your kernels…\ncapture → `headers`"
+    },
+    {
+      "id": "no_headers",
+      "type": "text",
+      "x": 4760,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 no_headers\n`dialog`\n**Kernel headers not found**\n${headers}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "gpu_gate",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 gpu_gate\n`branch`\n- إذا gpu_branch = none → no_gpu\n- غير ذلك → choose_driver"
+    },
+    {
+      "id": "no_gpu",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 no_gpu\n`dialog`\n**No NVIDIA graphics card found**\nI could not find an NVIDIA graphics card on this computer. ⏎  ⏎ On a laptop with hybrid graphics that is dual-booted with Windows, power-sa…\n- [Close] ⏹ خروج\n- [Continue anyway] → choose_driver"
+    },
+    {
+      "id": "choose_driver",
+      "type": "text",
+      "x": 5440,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_driver\n`choice`\n**Choose the driver**\nيُخزَّن في: `driver`\n- NVIDIA drivers — latest\n- NVIDIA drivers — latest \"proprietary\"\n- NVIDIA drivers 580.xx\n- NVIDIA drivers 470.xx\n- NVIDIA drivers 390.xx\n- NVIDIA drivers 340.xx"
+    },
+    {
+      "id": "mismatch_gate",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 mismatch_gate\n`branch`\n- إذا gpu_branch = open و driver = nvidia → confirm\n- إذا gpu_branch ∈ {open, 580xx, 470xx, 390xx, 340xx} و driver ≠ ${gpu_branch} → mismatch\n- غير ذلك → confirm"
+    },
+    {
+      "id": "mismatch",
+      "type": "text",
+      "x": 6800,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 mismatch\n`dialog`\n**This driver may not fit your card**\nYour graphics card \"${gpu_model}\" belongs to the “${gpu_branch}” driver family, but you chose “${driver}”. ⏎  ⏎ A driver that does not supp…\n- [Choose again] → choose_driver\n- [Install it anyway] → confirm\n- [I'll come back later] ⏹ خروج"
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Are you sure?**\nYou are about to install: ⏎ ${driver_label} ⏎  ⏎ Source: ${driver_source} ⏎ Kernel headers for: ${headers} ⏎  ⏎ Existing NVIDIA driver pack…\n- [Yes] → install_headers\n- [I'll come back later] ⏹ خروج"
+    },
+    {
+      "id": "install_headers",
+      "type": "text",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install_headers\n`run`\n**Preparing…**\n- Installing build tools and kernel headers \"root\""
+    },
+    {
+      "id": "install_driver",
+      "type": "text",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install_driver\n`run`\n**Installing the driver…**\n- Installing ${driver_label} \"root\"\n- Installing ${driver_label}\n- Rebuilding the boot images \"root\""
+    },
+    {
+      "id": "verify",
+      "type": "text",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nVerifying the driver was built…\ncapture → `verify_msg`"
+    },
+    {
+      "id": "verify_failed",
+      "type": "text",
+      "x": 9520,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 verify_failed\n`dialog`\n**The driver was not built correctly**\n${verify_msg} ⏎  ⏎ Do NOT restart yet. Use “Show details” to read what went wrong. The kernel headers may not match the kernel, or the buil…\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "kms_note",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 kms_note\n`check`\nkms-note.sh\ncapture → `kms_text`"
+    },
+    {
+      "id": "family_gate",
+      "type": "text",
+      "x": 11560,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 family_gate\n`branch`\n- إذا driver ∈ {470xx, 390xx, 340xx} → done_legacy\n- غير ذلك → done_modern"
+    },
+    {
+      "id": "done_modern",
+      "type": "text",
+      "x": 12240,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done_modern\n`finish`\n**Driver installed**\nmark → `installed`\nThe driver was installed successfully. Please restart the computer. ⏎  ⏎ ${kms_text}"
+    },
+    {
+      "id": "done_legacy",
+      "type": "text",
+      "x": 12240,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done_legacy\n`finish`\n**Driver installed**\nmark → `installed`\nThe driver was installed successfully. Please restart the computer. ⏎  ⏎ If you use Wayland: this o…"
+    },
+    {
+      "id": "install_failed",
+      "type": "text",
+      "x": 8160,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong while installing \"step: ${last_failed}\". Use “Show details” to read the output. ⏎  ⏎ pacman works in all-or-nothing tr…\n- [Close] ⏹ خروج\n- [Remove old NVIDIA packages and retry] → confirm_cleanup"
+    },
+    {
+      "id": "confirm_cleanup",
+      "type": "text",
+      "x": 8840,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm_cleanup\n`dialog`\n**Remove the NVIDIA driver packages?**\nAll installed NVIDIA driver packages will be removed, then ${driver_label} will be installed again. ⏎  ⏎ Do not turn off or restart the com…\n- [Yes, remove and retry] → cleanup\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "cleanup",
+      "type": "text",
+      "x": 9520,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ cleanup\n`run`\n**Removing old packages…**\n- Removing old NVIDIA packages \"root\""
+    },
+    {
+      "id": "error_generic",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n“${last_failed}” did not work \"exit code ${last_exit_code}\". ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "read_version",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 read_version\n`check`\nReading the installed version…\ncapture → `installed_version`"
+    },
+    {
+      "id": "record_install",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['${driver_packages}']\nset: {'installed_driver': '${driver}'}"
+    },
+    {
+      "id": "un_confirm",
+      "type": "text",
+      "x": 9520,
+      "y": 1140,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove the NVIDIA driver?**\nThis removes: ${recorded_packages} ⏎  ⏎ Afterwards the computer uses the open-source nouveau driver. If the screen stays black after the re…\n- [Remove the driver] → un_preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_preflight",
+      "type": "text",
+      "x": 10200,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 un_preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "un_preflight_result",
+      "type": "text",
+      "x": 10880,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → un_run"
+    },
+    {
+      "id": "un_run",
+      "type": "text",
+      "x": 11560,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing the driver…**\n- Removing the NVIDIA packages \"root\"\n- Rebuilding the boot images \"root\""
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 12240,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Driver removed**\nmark → `uninstalled`\nThe NVIDIA driver was removed. Please restart the computer."
+    },
+    {
+      "id": "un_failed",
+      "type": "text",
+      "x": 12240,
+      "y": 1140,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**The driver could not be removed**\nStep: ${last_failed}. Use “Show details” to read the output. ⏎  ⏎ Other programs may depend on one of these packages for example Steam nee…\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "check_yay",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "check_yay",
+      "toNode": "preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e3",
+      "fromNode": "check_yay",
+      "toNode": "no_yay",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight",
+      "toNode": "preflight_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e6",
+      "fromNode": "preflight_result",
+      "toNode": "preflight_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e7",
+      "fromNode": "preflight_result",
+      "toNode": "detect_gpu_name",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e8",
+      "fromNode": "detect_gpu_name",
+      "toNode": "detect_gpu_branch",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e9",
+      "fromNode": "detect_gpu_name",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e10",
+      "fromNode": "detect_gpu_branch",
+      "toNode": "detect_kernels",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e11",
+      "fromNode": "detect_gpu_branch",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e12",
+      "fromNode": "detect_kernels",
+      "toNode": "gpu_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e13",
+      "fromNode": "detect_kernels",
+      "toNode": "no_headers",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e14",
+      "fromNode": "gpu_gate",
+      "toNode": "no_gpu",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "gpu_branch = none"
+    },
+    {
+      "id": "e15",
+      "fromNode": "gpu_gate",
+      "toNode": "choose_driver",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e16",
+      "fromNode": "no_gpu",
+      "toNode": "choose_driver",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue anyway"
+    },
+    {
+      "id": "e17",
+      "fromNode": "choose_driver",
+      "toNode": "mismatch_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e18",
+      "fromNode": "mismatch_gate",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "gpu_branch = open و driver = nvidia"
+    },
+    {
+      "id": "e19",
+      "fromNode": "mismatch_gate",
+      "toNode": "mismatch",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "gpu_branch ∈ {open, 580xx, 470xx, 390xx, 340xx} و driver ≠ ${gpu_branch}"
+    },
+    {
+      "id": "e20",
+      "fromNode": "mismatch_gate",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e21",
+      "fromNode": "mismatch",
+      "toNode": "choose_driver",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "Choose again"
+    },
+    {
+      "id": "e22",
+      "fromNode": "mismatch",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Install it anyway"
+    },
+    {
+      "id": "e23",
+      "fromNode": "confirm",
+      "toNode": "install_headers",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Yes"
+    },
+    {
+      "id": "e24",
+      "fromNode": "install_headers",
+      "toNode": "install_driver",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e25",
+      "fromNode": "install_headers",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e26",
+      "fromNode": "install_driver",
+      "toNode": "verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e27",
+      "fromNode": "install_driver",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e28",
+      "fromNode": "verify",
+      "toNode": "kms_note",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e29",
+      "fromNode": "verify",
+      "toNode": "verify_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e30",
+      "fromNode": "kms_note",
+      "toNode": "read_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e31",
+      "fromNode": "kms_note",
+      "toNode": "read_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e32",
+      "fromNode": "family_gate",
+      "toNode": "done_legacy",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "driver ∈ {470xx, 390xx, 340xx}"
+    },
+    {
+      "id": "e33",
+      "fromNode": "family_gate",
+      "toNode": "done_modern",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e34",
+      "fromNode": "install_failed",
+      "toNode": "confirm_cleanup",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove old NVIDIA packages and retry"
+    },
+    {
+      "id": "e35",
+      "fromNode": "confirm_cleanup",
+      "toNode": "cleanup",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Yes, remove and retry"
+    },
+    {
+      "id": "e36",
+      "fromNode": "cleanup",
+      "toNode": "install_headers",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "نجاح"
+    },
+    {
+      "id": "e37",
+      "fromNode": "cleanup",
+      "toNode": "install_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e38",
+      "fromNode": "read_version",
+      "toNode": "record_install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e39",
+      "fromNode": "read_version",
+      "toNode": "record_install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e40",
+      "fromNode": "record_install",
+      "toNode": "family_gate",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e41",
+      "fromNode": "un_confirm",
+      "toNode": "un_preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove the driver"
+    },
+    {
+      "id": "e42",
+      "fromNode": "un_preflight",
+      "toNode": "un_preflight_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e43",
+      "fromNode": "un_preflight",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e44",
+      "fromNode": "un_preflight_result",
+      "toNode": "preflight_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e45",
+      "fromNode": "un_preflight_result",
+      "toNode": "un_run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e46",
+      "fromNode": "un_run",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e47",
+      "fromNode": "un_run",
+      "toNode": "un_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    }
+  ]
+}

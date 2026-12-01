@@ -1,0 +1,538 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install PdfCraft\n`pdfcraft-id-1` — pacman\nPdfCraft is an open-source PDF workbench: read, organize, combine, split and secure PDFs. This downloads the latest Linux AppImage from GitHub, You choose how …\n\nابدأ: `welcome` · إزالة: `un_start`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Install PdfCraft**\nPdfCraft is part of the ArtCraft suite — an open-source PDF workbench: read, organize, combine, split and secure PDFs. ⏎  ⏎ On the next scr…\n- [Continue] → choose_method\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "choose_method",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_method\n`choice`\n**Choose the installation method**\nيُخزَّن في: `method`\n- AppImage, wrapped as a pacman package\n- Native Arch package"
+    },
+    {
+      "id": "preflight",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "preflight_result",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → detect_version"
+    },
+    {
+      "id": "preflight_failed",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "detect_version",
+      "type": "text",
+      "x": 2720,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_version\n`check`\nChecking the latest PdfCraft version…\ncapture → `latest_version`"
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Install PdfCraft ${latest_version}**\nReady to install PdfCraft ${latest_version}. ⏎  ⏎ Method: ${method_label} ⏎  ⏎ You will be asked for your password once to install the pack…\n- [Install] → route\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "route",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 route\n`branch`\n- إذا method = native → native_download_step\n- غير ذلك → download_step"
+    },
+    {
+      "id": "download_step",
+      "type": "text",
+      "x": 4760,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ download_step\n`run`\n**Downloading PdfCraft…**\n- Downloading the AppImage"
+    },
+    {
+      "id": "build_step",
+      "type": "text",
+      "x": 5440,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ build_step\n`run`\n**Packaging PdfCraft…**\n- Building the package"
+    },
+    {
+      "id": "install_step",
+      "type": "text",
+      "x": 6120,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install_step\n`run`\n**Installing PdfCraft…**\n- Installing the package \"admin password required\" \"root\"\n- Cleaning up temporary files"
+    },
+    {
+      "id": "native_download_step",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ native_download_step\n`run`\n**Downloading PdfCraft…**\n- Downloading the native package"
+    },
+    {
+      "id": "native_name_step",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 native_name_step\n`check`\nReading the package info…\ncapture → `native_pkg`"
+    },
+    {
+      "id": "native_install_step",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ native_install_step\n`run`\n**Installing PdfCraft…**\n- Installing the package \"admin password required\" \"root\"\n- Cleaning up temporary files"
+    },
+    {
+      "id": "verify",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nVerifying the installation…\ncapture → `installed_version`"
+    },
+    {
+      "id": "verify_result",
+      "type": "text",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 verify_result\n`branch`\n- إذا installed_version =  → install_failed\n- إذا method = native → record_install_native\n- غير ذلك → record_install"
+    },
+    {
+      "id": "record_install",
+      "type": "text",
+      "x": 8160,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['pdfcraft']\nset: {'installed_version': '${installed_version}'}"
+    },
+    {
+      "id": "record_install_native",
+      "type": "text",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install_native\n`record`\npackages: ['${native_pkg}']\nset: {'installed_version': '${installed_version}'}"
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**PdfCraft installed**\nmark → `installed`\nPdfCraft ${installed_version} is installed. ⏎  ⏎ Open it from your applications menu, or run “pdfcr…"
+    },
+    {
+      "id": "install_failed",
+      "type": "text",
+      "x": 5440,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong \"step: ${last_failed}\". Use “Show details” to read the output. ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "error_generic",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n“${last_failed}” did not work \"exit code ${last_exit_code}\". ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_start",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_start\n`dialog`\n**Remove PdfCraft?**\nThis removes the pdfcraft package \"and dependencies nothing else needs\". ⏎ Your project files are not touched — only the app itself is remo…\n- [Remove PdfCraft] → un_run\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_run",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing PdfCraft…**\n- Removing the package \"admin password required\" \"root\""
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**PdfCraft removed**\nmark → `uninstalled`\nPdfCraft was removed from your computer."
+    },
+    {
+      "id": "un_failed",
+      "type": "text",
+      "x": 10880,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**PdfCraft could not be removed**\nStep: ${last_failed}. Use “Show details” to read the output. ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "choose_method",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "choose_method",
+      "toNode": "preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "toNode": "preflight_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_result",
+      "toNode": "preflight_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e6",
+      "fromNode": "preflight_result",
+      "toNode": "detect_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e7",
+      "fromNode": "detect_version",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e8",
+      "fromNode": "detect_version",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e9",
+      "fromNode": "confirm",
+      "toNode": "route",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Install"
+    },
+    {
+      "id": "e10",
+      "fromNode": "route",
+      "toNode": "native_download_step",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "method = native"
+    },
+    {
+      "id": "e11",
+      "fromNode": "route",
+      "toNode": "download_step",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e12",
+      "fromNode": "download_step",
+      "toNode": "build_step",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e13",
+      "fromNode": "download_step",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e14",
+      "fromNode": "build_step",
+      "toNode": "install_step",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e15",
+      "fromNode": "build_step",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e16",
+      "fromNode": "install_step",
+      "toNode": "verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e17",
+      "fromNode": "install_step",
+      "toNode": "install_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e18",
+      "fromNode": "native_download_step",
+      "toNode": "native_name_step",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e19",
+      "fromNode": "native_download_step",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e20",
+      "fromNode": "native_name_step",
+      "toNode": "native_install_step",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e21",
+      "fromNode": "native_name_step",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e22",
+      "fromNode": "native_install_step",
+      "toNode": "verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e23",
+      "fromNode": "native_install_step",
+      "toNode": "install_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e24",
+      "fromNode": "verify",
+      "toNode": "verify_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e25",
+      "fromNode": "verify",
+      "toNode": "install_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e26",
+      "fromNode": "verify_result",
+      "toNode": "install_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "installed_version = "
+    },
+    {
+      "id": "e27",
+      "fromNode": "verify_result",
+      "toNode": "record_install_native",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "method = native"
+    },
+    {
+      "id": "e28",
+      "fromNode": "verify_result",
+      "toNode": "record_install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e29",
+      "fromNode": "record_install",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e30",
+      "fromNode": "record_install_native",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e31",
+      "fromNode": "un_start",
+      "toNode": "un_run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove PdfCraft"
+    },
+    {
+      "id": "e32",
+      "fromNode": "un_run",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e33",
+      "fromNode": "un_run",
+      "toNode": "un_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    }
+  ]
+}

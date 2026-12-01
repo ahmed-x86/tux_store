@@ -1,0 +1,774 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install WinRAR \"Wine\"\n`winrar-wine-id-1` — any\nDownloads the official WinRAR installer from rarlab.com and installs it silently inside Wine, then adds WinRAR to the right-click menu of the file managers you…\n\nابدأ: `welcome` · إزالة: `un_start`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Install WinRAR**\nThis guide installs WinRAR through Wine. ⏎  ⏎ It checks Wine, finds the latest version on the official site \"rarlab.com\", downloads the ins…\n- [Continue] → preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "preflight",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight_err`"
+    },
+    {
+      "id": "preflight_gate",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_gate\n`branch`\n- إذا preflight_err ≠  → preflight_failed\n- غير ذلك → find_prefix"
+    },
+    {
+      "id": "preflight_failed",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight_err}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "find_prefix",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 find_prefix\n`check`\nLooking for your Wine prefix…\ncapture → `wine_prefix`"
+    },
+    {
+      "id": "find_version",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 find_version\n`check`\nLooking for the latest WinRAR version…\ncapture → `winrar_code`"
+    },
+    {
+      "id": "pretty_version",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 pretty_version\n`check`\nReading the version…\ncapture → `winrar_pretty`"
+    },
+    {
+      "id": "choose_lang",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_lang\n`choice`\n**Choose the language**\nيُخزَّن في: `lang_code`\n- English\n- العربية \"Arabic\""
+    },
+    {
+      "id": "probe_existing",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 probe_existing\n`check`\nChecking for an existing WinRAR…\ncapture → `existing`"
+    },
+    {
+      "id": "existing_gate",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 existing_gate\n`branch`\n- إذا existing = yes → already_there\n- غير ذلك → confirm"
+    },
+    {
+      "id": "already_there",
+      "type": "text",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 already_there\n`dialog`\n**WinRAR is already in this Wine prefix**\nA WinRAR installation was found in: ⏎ ${wine_prefix} ⏎  ⏎ You can install it again over the existing one \"your settings are kept\", or close…\n- [Reinstall] → confirm\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 7480,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Ready to install**\nWinRAR ${winrar_pretty} \"64-bit, language: ${lang_code}\" will be installed. ⏎  ⏎ Wine prefix: ${wine_prefix} ⏎ Right-click menu for: ${menu…\n- [Install] → install\n- [Back] → choose_fm\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "install",
+      "type": "text",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install\n`run`\n**Installing WinRAR…**\n- Downloading WinRAR ${winrar_pretty}\n- Preparing the Wine prefix\n- Installing WinRAR in Wine\n- Adding WinRAR to the right-click menu\n- Removing the downloaded installer"
+    },
+    {
+      "id": "verify",
+      "type": "text",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nChecking the result…\ncapture → `verify_msg`"
+    },
+    {
+      "id": "set_version",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 set_version\n`set`\n- installed_version = ${winrar_pretty}"
+    },
+    {
+      "id": "record_install",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\nfiles: ['~/.local/share/applications/wine/Programs/WinRAR']\nset: {'winrar_prefix': '${wine_prefix}', 'winrar_language': '${l…"
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**WinRAR installed**\nmark → `installed`\nWinRAR ${winrar_pretty} was installed in Wine. ⏎  ⏎ Find it in your application menu, or right-clic…"
+    },
+    {
+      "id": "install_failed",
+      "type": "text",
+      "x": 8840,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong \"step: ${last_failed}\". Use “Show details” to read the output. ⏎  ⏎ ${verify_msg} ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "error_generic",
+      "type": "text",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n“${last_failed}” did not work \"exit code ${last_exit_code}\". ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_start",
+      "type": "text",
+      "x": 9520,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 un_start\n`check`\nLooking for Wine…"
+    },
+    {
+      "id": "un_no_wine",
+      "type": "text",
+      "x": 10200,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_no_wine\n`dialog`\n**Wine was not found**\nWine is not installed any more, so WinRAR's own uninstaller cannot run. ⏎  ⏎ I can still delete the WinRAR folder, its menu entries and sho…\n- [Delete the files] → un_cleanup\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_probe",
+      "type": "text",
+      "x": 10200,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 un_probe\n`check`\nLooking for WinRAR…\ncapture → `un_present`"
+    },
+    {
+      "id": "un_probe_gate",
+      "type": "text",
+      "x": 10880,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_probe_gate\n`branch`\n- إذا un_present = no → un_cleanup\n- غير ذلك → un_choose"
+    },
+    {
+      "id": "un_choose",
+      "type": "text",
+      "x": 11560,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 un_choose\n`choice`\n**How do you want to remove WinRAR?**\nيُخزَّن في: `un_mode`\n- Automatic \"recommended\"\n- Wine uninstaller window"
+    },
+    {
+      "id": "un_confirm",
+      "type": "text",
+      "x": 12240,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove WinRAR?**\nWinRAR will be removed from this Wine prefix: ⏎ ${winrar_prefix} ⏎  ⏎ Its menu entries, shortcuts, file-association launchers, registry key…\n- [Remove] → un_mode_gate\n- [Back] → un_choose\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_mode_gate",
+      "type": "text",
+      "x": 12920,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_mode_gate\n`branch`\n- إذا un_mode = gui → un_run_gui\n- غير ذلك → un_run_auto"
+    },
+    {
+      "id": "un_run_auto",
+      "type": "text",
+      "x": 13600,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run_auto\n`run`\n**Removing WinRAR…**\n- Running WinRAR's uninstaller"
+    },
+    {
+      "id": "un_run_gui",
+      "type": "text",
+      "x": 13600,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run_gui\n`run`\n**Wine uninstaller is open**\n- Waiting for the Wine uninstaller window"
+    },
+    {
+      "id": "un_verify",
+      "type": "text",
+      "x": 14280,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 un_verify\n`check`\nChecking that WinRAR is gone…"
+    },
+    {
+      "id": "un_still",
+      "type": "text",
+      "x": 14960,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_still\n`dialog`\n**WinRAR is still installed**\nWinRAR.exe is still in the Wine prefix. The uninstaller may have failed, or the window was closed before removing it. ⏎  ⏎ You can try agai…\n- [Try again] → un_choose\n- [Delete its files anyway] → un_cleanup\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_cleanup",
+      "type": "text",
+      "x": 10880,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_cleanup\n`run`\n**Cleaning up…**\n- Removing the right-click menu\n- Removing leftover files and shortcuts\n- Cleaning Wine registry entries"
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 11560,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**WinRAR removed**\nmark → `uninstalled`\nWinRAR, its shortcuts and its registry entries were removed. Your Wine prefix and other Wine progra…"
+    },
+    {
+      "id": "un_failed",
+      "type": "text",
+      "x": 11560,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**WinRAR could not be removed**\nStep: ${last_failed}. Use “Show details” to read the output. ⏎  ⏎ ${last_output} ⏎  ⏎ The install record is kept, so you can try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "detect_fm",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_fm\n`check`\nDetecting your file manager…\ncapture → `default_fm`"
+    },
+    {
+      "id": "choose_fm",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_fm\n`choice`\n**Add WinRAR to the right-click menu**\nيُخزَّن في: `menu_fms` \"اختيار متعدد\"\n- Nautilus \"GNOME\"\n- Nemo \"Cinnamon\"\n- Caja \"MATE\"\n- Thunar \"XFCE\"\n- Dolphin \"KDE Plasma\"\n- PCManFM / PCManFM-Qt \"LXDE, LXQt\""
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "preflight",
+      "toNode": "preflight_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight_gate",
+      "toNode": "preflight_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "preflight_err ≠ "
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_gate",
+      "toNode": "find_prefix",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e6",
+      "fromNode": "find_prefix",
+      "toNode": "find_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e7",
+      "fromNode": "find_prefix",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e8",
+      "fromNode": "find_version",
+      "toNode": "pretty_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e9",
+      "fromNode": "find_version",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e10",
+      "fromNode": "pretty_version",
+      "toNode": "choose_lang",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e11",
+      "fromNode": "pretty_version",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e12",
+      "fromNode": "choose_lang",
+      "toNode": "detect_fm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e13",
+      "fromNode": "probe_existing",
+      "toNode": "existing_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e14",
+      "fromNode": "probe_existing",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e15",
+      "fromNode": "existing_gate",
+      "toNode": "already_there",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "existing = yes"
+    },
+    {
+      "id": "e16",
+      "fromNode": "existing_gate",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e17",
+      "fromNode": "already_there",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Reinstall"
+    },
+    {
+      "id": "e18",
+      "fromNode": "confirm",
+      "toNode": "install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Install"
+    },
+    {
+      "id": "e19",
+      "fromNode": "confirm",
+      "toNode": "choose_fm",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "Back"
+    },
+    {
+      "id": "e20",
+      "fromNode": "install",
+      "toNode": "verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e21",
+      "fromNode": "install",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e22",
+      "fromNode": "verify",
+      "toNode": "set_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e23",
+      "fromNode": "verify",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e24",
+      "fromNode": "set_version",
+      "toNode": "record_install",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e25",
+      "fromNode": "record_install",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e26",
+      "fromNode": "un_start",
+      "toNode": "un_probe",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e27",
+      "fromNode": "un_start",
+      "toNode": "un_no_wine",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e28",
+      "fromNode": "un_no_wine",
+      "toNode": "un_cleanup",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Delete the files"
+    },
+    {
+      "id": "e29",
+      "fromNode": "un_probe",
+      "toNode": "un_probe_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e30",
+      "fromNode": "un_probe",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e31",
+      "fromNode": "un_probe_gate",
+      "toNode": "un_cleanup",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "un_present = no"
+    },
+    {
+      "id": "e32",
+      "fromNode": "un_probe_gate",
+      "toNode": "un_choose",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e33",
+      "fromNode": "un_choose",
+      "toNode": "un_confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e34",
+      "fromNode": "un_confirm",
+      "toNode": "un_mode_gate",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove"
+    },
+    {
+      "id": "e35",
+      "fromNode": "un_confirm",
+      "toNode": "un_choose",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "Back"
+    },
+    {
+      "id": "e36",
+      "fromNode": "un_mode_gate",
+      "toNode": "un_run_gui",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "un_mode = gui"
+    },
+    {
+      "id": "e37",
+      "fromNode": "un_mode_gate",
+      "toNode": "un_run_auto",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e38",
+      "fromNode": "un_run_auto",
+      "toNode": "un_verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e39",
+      "fromNode": "un_run_auto",
+      "toNode": "un_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e40",
+      "fromNode": "un_run_gui",
+      "toNode": "un_verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e41",
+      "fromNode": "un_run_gui",
+      "toNode": "un_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e42",
+      "fromNode": "un_verify",
+      "toNode": "un_cleanup",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "نجاح"
+    },
+    {
+      "id": "e43",
+      "fromNode": "un_verify",
+      "toNode": "un_still",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e44",
+      "fromNode": "un_still",
+      "toNode": "un_choose",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "Try again"
+    },
+    {
+      "id": "e45",
+      "fromNode": "un_still",
+      "toNode": "un_cleanup",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "Delete its files anyway"
+    },
+    {
+      "id": "e46",
+      "fromNode": "un_cleanup",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e47",
+      "fromNode": "un_cleanup",
+      "toNode": "un_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e48",
+      "fromNode": "detect_fm",
+      "toNode": "choose_fm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e49",
+      "fromNode": "detect_fm",
+      "toNode": "choose_fm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e50",
+      "fromNode": "choose_fm",
+      "toNode": "probe_existing",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    }
+  ]
+}

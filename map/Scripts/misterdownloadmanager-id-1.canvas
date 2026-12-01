@@ -1,0 +1,513 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install Mister Download Manager\n`misterdownloadmanager-id-1` — pacman\nMister Download Manager is a download manager with browser extensions for Firefox and Chrome. This detects the latest release on GitHub, downloads the official…\n\nابدأ: `welcome` · إزالة: `un_start`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Install Mister Download Manager**\nMister Download Manager is a download manager that works together with your browser. ⏎  ⏎ This downloads the latest official AppImage from …\n- [Continue] → preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "preflight",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "id": "preflight_result",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → detect_version"
+    },
+    {
+      "id": "preflight_failed",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "detect_version",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_version\n`check`\nChecking the latest Mister Download Manager version…\ncapture → `latest_version`"
+    },
+    {
+      "id": "detect_result",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 detect_result\n`branch`\n- إذا latest_version ∈ {, unknown} → no_version\n- غير ذلك → confirm"
+    },
+    {
+      "id": "no_version",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 no_version\n`dialog`\n**Could not find the latest version**\nCould not read the latest release from GitHub. ⏎ Check your internet connection and try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 3400,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Install Mister Download Manager ${latest_version}**\nReady to install Mister Download Manager ${latest_version}. ⏎  ⏎ Method: official AppImage wrapped as a pacman package. ⏎  ⏎ You will be as…\n- [Install] → download_step\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "download_step",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ download_step\n`run`\n**Downloading Mister Download Manager…**\n- Downloading the AppImage"
+    },
+    {
+      "id": "build_step",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ build_step\n`run`\n**Packaging Mister Download Manager…**\n- Building the package"
+    },
+    {
+      "id": "install_step",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install_step\n`run`\n**Installing Mister Download Manager…**\n- Installing the package \"admin password required\" \"root\"\n- Cleaning up temporary files"
+    },
+    {
+      "id": "verify",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nVerifying the installation…\ncapture → `installed_version`"
+    },
+    {
+      "id": "verify_result",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 verify_result\n`branch`\n- إذا installed_version =  → install_failed\n- غير ذلك → record_install"
+    },
+    {
+      "id": "record_install",
+      "type": "text",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['misterdownloadmanager']\nset: {'installed_version': '${installed_version}'}"
+    },
+    {
+      "id": "extensions",
+      "type": "text",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 extensions\n`dialog`\n**Get the browser extension**\nMister Download Manager is installed. To catch downloads from your browser, add the extension: ⏎  ⏎ Firefox: ⏎ https://addons.mozilla.org/e…\n- [Open Firefox add-on] → open_firefox\n- [Open Chrome Web Store] → open_chrome\n- [Finish] → done"
+    },
+    {
+      "id": "open_firefox",
+      "type": "text",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 open_firefox\n`check`\nOpening the Firefox add-on page…"
+    },
+    {
+      "id": "open_chrome",
+      "type": "text",
+      "x": 8840,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 open_chrome\n`check`\nOpening the Chrome Web Store page…"
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 8840,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**Mister Download Manager installed**\nmark → `installed`\nMister Download Manager ${installed_version} is installed. ⏎  ⏎ Open it from your applications menu…"
+    },
+    {
+      "id": "install_failed",
+      "type": "text",
+      "x": 4760,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong \"step: ${last_failed}\". Use “Show details” to read the output. ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "error_generic",
+      "type": "text",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n“${last_failed}” did not work \"exit code ${last_exit_code}\". ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_start",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_start\n`dialog`\n**Remove Mister Download Manager?**\nThis removes the misterdownloadmanager package \"and dependencies nothing else needs\". ⏎ Your downloaded files are not touched — only the ap…\n- [Remove Mister Download Manager] → un_run\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_run",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing Mister Download Manager…**\n- Removing the package \"admin password required\" \"root\""
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Mister Download Manager removed**\nmark → `uninstalled`\nMister Download Manager was removed from your computer. You can remove the browser extension from y…"
+    },
+    {
+      "id": "un_failed",
+      "type": "text",
+      "x": 10880,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**Mister Download Manager could not be removed**\nStep: ${last_failed}. Use “Show details” to read the output. ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "preflight",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "preflight",
+      "toNode": "preflight_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "toNode": "error_generic",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight_result",
+      "toNode": "preflight_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "preflight ≠ "
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_result",
+      "toNode": "detect_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e6",
+      "fromNode": "detect_version",
+      "toNode": "detect_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e7",
+      "fromNode": "detect_version",
+      "toNode": "error_generic",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e8",
+      "fromNode": "detect_result",
+      "toNode": "no_version",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "latest_version ∈ {, unknown}"
+    },
+    {
+      "id": "e9",
+      "fromNode": "detect_result",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e10",
+      "fromNode": "confirm",
+      "toNode": "download_step",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Install"
+    },
+    {
+      "id": "e11",
+      "fromNode": "download_step",
+      "toNode": "build_step",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e12",
+      "fromNode": "download_step",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e13",
+      "fromNode": "build_step",
+      "toNode": "install_step",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e14",
+      "fromNode": "build_step",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e15",
+      "fromNode": "install_step",
+      "toNode": "verify",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e16",
+      "fromNode": "install_step",
+      "toNode": "install_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e17",
+      "fromNode": "verify",
+      "toNode": "verify_result",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e18",
+      "fromNode": "verify",
+      "toNode": "install_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e19",
+      "fromNode": "verify_result",
+      "toNode": "install_failed",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "installed_version = "
+    },
+    {
+      "id": "e20",
+      "fromNode": "verify_result",
+      "toNode": "record_install",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e21",
+      "fromNode": "record_install",
+      "toNode": "extensions",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e22",
+      "fromNode": "extensions",
+      "toNode": "open_firefox",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Open Firefox add-on"
+    },
+    {
+      "id": "e23",
+      "fromNode": "extensions",
+      "toNode": "open_chrome",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Open Chrome Web Store"
+    },
+    {
+      "id": "e24",
+      "fromNode": "extensions",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Finish"
+    },
+    {
+      "id": "e25",
+      "fromNode": "open_firefox",
+      "toNode": "extensions",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "نجاح"
+    },
+    {
+      "id": "e26",
+      "fromNode": "open_firefox",
+      "toNode": "extensions",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e27",
+      "fromNode": "open_chrome",
+      "toNode": "extensions",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "نجاح"
+    },
+    {
+      "id": "e28",
+      "fromNode": "open_chrome",
+      "toNode": "extensions",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "فشل"
+    },
+    {
+      "id": "e29",
+      "fromNode": "un_start",
+      "toNode": "un_run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove Mister Download Manager"
+    },
+    {
+      "id": "e30",
+      "fromNode": "un_run",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e31",
+      "fromNode": "un_run",
+      "toNode": "un_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    }
+  ]
+}

@@ -1,0 +1,399 @@
+{
+  "nodes": [
+    {
+      "id": "__title",
+      "type": "text",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Laravel \"PHP + Composer\"\n`laravel-php-id-1` — pacman\nBackend starter: PHP, Composer and the Laravel installer, installed in your home folder with the official php.new script. No administrator password needed.\n\nابدأ: `welcome` · إزالة: `un_confirm`"
+    },
+    {
+      "id": "__uninstall_label",
+      "type": "text",
+      "x": 9480,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Laravel development setup**\nThis installs PHP, Composer and the Laravel installer using the official php.new script. ⏎  ⏎ • Everything goes into ~/.config/herd-lite/bi…\n- [Continue] → check_system\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "check_system",
+      "type": "text",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 check_system\n`check`\nChecking your system…\ncapture → `sys_err`"
+    },
+    {
+      "id": "sys_branch",
+      "type": "text",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 sys_branch\n`branch`\n- إذا sys_err ≠  → sys_failed\n- غير ذلك → check_existing"
+    },
+    {
+      "id": "sys_failed",
+      "type": "text",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 sys_failed\n`dialog`\n**Can't continue**\n${sys_err}\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "check_existing",
+      "type": "text",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 check_existing\n`check`\nLooking for an existing php.new install…\ncapture → `existing`"
+    },
+    {
+      "id": "existing_branch",
+      "type": "text",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 existing_branch\n`branch`\n- إذا existing = yes → already\n- غير ذلك → pick_php"
+    },
+    {
+      "id": "already",
+      "type": "text",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 already\n`dialog`\n**Already installed**\nPHP from php.new was found in ~/.config/herd-lite/bin. ⏎ Continuing will download and overwrite php, composer and laravel there a good way…\n- [Reinstall / update] → pick_php\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "pick_php",
+      "type": "text",
+      "x": 3400,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 pick_php\n`choice`\n**Choose the PHP version**\nيُخزَّن في: `php_version`\n- PHP 8.5\n- PHP 8.4\n- PHP 8.3"
+    },
+    {
+      "id": "confirm",
+      "type": "text",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Ready to install**\nPHP ${php_version}, Composer and the Laravel installer will be downloaded from php.new and installed in ~/.config/herd-lite/bin. ⏎  ⏎ Your …\n- [Install] → run\n- [Back] → pick_php"
+    },
+    {
+      "id": "run",
+      "type": "text",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ run\n`run`\n**Installing…**\n- Installing PHP, Composer and Laravel"
+    },
+    {
+      "id": "verify_php",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify_php\n`check`\nChecking PHP…\ncapture → `installed_version`"
+    },
+    {
+      "id": "verify_tools",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify_tools\n`check`\nChecking Composer and Laravel…\ncapture → `tools_msg`"
+    },
+    {
+      "id": "install_failed",
+      "type": "text",
+      "x": 5440,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**Installation failed**\nSomething went wrong while installing. ⏎  ⏎ ${last_output} ⏎  ⏎ Nothing was recorded, so you can simply try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "remember",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 remember\n`record`\nfiles: ['~/.config/herd-lite']"
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**Laravel tools are ready**\nmark → `installed`\nPHP ${installed_version} installed. ⏎ ${tools_msg} ⏎  ⏎ Open a NEW terminal or run: source ~/.bash…"
+    },
+    {
+      "id": "un_confirm",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove PHP, Composer and Laravel?**\nThis deletes: ${recorded_files} ⏎ and removes the two PATH lines from your shell profiles a .tux-store-backup copy is kept next to each ch…\n- [Remove] → un_run\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "id": "un_run",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing…**\n- Cleaning the shell profiles\n- Deleting the recorded files"
+    },
+    {
+      "id": "un_failed",
+      "type": "text",
+      "x": 10880,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**Removal failed**\nCould not remove everything. ⏎  ⏎ ${last_output} ⏎  ⏎ The install record was kept, so you can try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "id": "un_done",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Removed**\nmark → `uninstalled`\nPHP, Composer and the Laravel installer from php.new were removed. Open a new terminal so the old P…"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "toNode": "check_system",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e2",
+      "fromNode": "check_system",
+      "toNode": "sys_branch",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e3",
+      "fromNode": "check_system",
+      "toNode": "sys_branch",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e4",
+      "fromNode": "sys_branch",
+      "toNode": "sys_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "sys_err ≠ "
+    },
+    {
+      "id": "e5",
+      "fromNode": "sys_branch",
+      "toNode": "check_existing",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e6",
+      "fromNode": "check_existing",
+      "toNode": "existing_branch",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e7",
+      "fromNode": "check_existing",
+      "toNode": "existing_branch",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e8",
+      "fromNode": "existing_branch",
+      "toNode": "already",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "existing = yes"
+    },
+    {
+      "id": "e9",
+      "fromNode": "existing_branch",
+      "toNode": "pick_php",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e10",
+      "fromNode": "already",
+      "toNode": "pick_php",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Reinstall / update"
+    },
+    {
+      "id": "e11",
+      "fromNode": "pick_php",
+      "toNode": "confirm",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e12",
+      "fromNode": "confirm",
+      "toNode": "run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Install"
+    },
+    {
+      "id": "e13",
+      "fromNode": "confirm",
+      "toNode": "pick_php",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "Back"
+    },
+    {
+      "id": "e14",
+      "fromNode": "run",
+      "toNode": "verify_php",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e15",
+      "fromNode": "run",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e16",
+      "fromNode": "verify_php",
+      "toNode": "verify_tools",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e17",
+      "fromNode": "verify_php",
+      "toNode": "install_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e18",
+      "fromNode": "verify_tools",
+      "toNode": "remember",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e19",
+      "fromNode": "verify_tools",
+      "toNode": "remember",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    },
+    {
+      "id": "e20",
+      "fromNode": "remember",
+      "toNode": "done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e21",
+      "fromNode": "un_confirm",
+      "toNode": "un_run",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Remove"
+    },
+    {
+      "id": "e22",
+      "fromNode": "un_run",
+      "toNode": "un_done",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "نجاح"
+    },
+    {
+      "id": "e23",
+      "fromNode": "un_run",
+      "toNode": "un_failed",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "فشل"
+    }
+  ]
+}
