@@ -1,917 +1,109 @@
 {
-  "nodes": [
-    {
-      "id": "__title",
-      "type": "text",
-      "x": -40,
-      "y": -260,
-      "width": 760,
-      "height": 220,
-      "color": "2",
-      "text": "# 🧩 Install Waydroid\n`waydroid-id-1` — pacman\nRun Android apps on your Arch desktop. Installs Waydroid \"with GPU acceleration on NVIDIA cards\", lets you set up windows, screen size and other Waydroid optio…\n\nابدأ: `welcome` · إزالة: `un_start`"
-    },
-    {
-      "id": "__uninstall_label",
-      "type": "text",
-      "x": 9480,
-      "y": -260,
-      "width": 560,
-      "height": 120,
-      "color": "1",
-      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
-    },
-    {
-      "id": "welcome",
-      "type": "text",
-      "x": 0,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 welcome\n`dialog`\n**Install Waydroid**\nWaydroid runs a full Android system in a container, so you can use Android apps on your Arch desktop. ⏎  ⏎ This add-on installs Waydroid, e…\n- [Continue] → preflight\n- [Cancel] ⏹ خروج"
-    },
-    {
-      "id": "preflight",
-      "type": "text",
-      "x": 680,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "6",
-      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
-    },
-    {
-      "id": "preflight_result",
-      "type": "text",
-      "x": 1360,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "5",
-      "text": "### 🧭 preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → kernel_check"
-    },
-    {
-      "id": "preflight_failed",
-      "type": "text",
-      "x": 2040,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight}\n- [Close] ⏹ خروج"
-    },
-    {
-      "id": "kernel_check",
-      "type": "text",
-      "x": 2040,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "6",
-      "text": "### 🔍 kernel_check\n`check`\nChecking kernel support…\ncapture → `kernel_msg`"
-    },
-    {
-      "id": "kernel_result",
-      "type": "text",
-      "x": 2720,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "5",
-      "text": "### 🧭 kernel_result\n`branch`\n- إذا kernel_msg ≠  → kernel_failed\n- غير ذلك → detect_nvidia"
-    },
-    {
-      "id": "kernel_failed",
-      "type": "text",
-      "x": 3400,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 kernel_failed\n`dialog`\n**Kernel not supported**\n${kernel_msg}\n- [Close] ⏹ خروج"
-    },
-    {
-      "id": "detect_nvidia",
-      "type": "text",
-      "x": 3400,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "6",
-      "text": "### 🔍 detect_nvidia\n`check`\nLooking for your graphics card…\ncapture → `gpu_nvidia`"
-    },
-    {
-      "id": "nvidia_gate",
-      "type": "text",
-      "x": 4080,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "5",
-      "text": "### 🧭 nvidia_gate\n`branch`\n- إذا gpu_nvidia =  → image_note\n- غير ذلك → detect_other"
-    },
-    {
-      "id": "detect_other",
-      "type": "text",
-      "x": 4760,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "6",
-      "text": "### 🔍 detect_other\n`check`\nLooking for integrated graphics…\ncapture → `gpu_other`"
-    },
-    {
-      "id": "choose_render",
-      "type": "text",
-      "x": 5440,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "4",
-      "text": "### 🔀 choose_render\n`choice`\n**NVIDIA graphics detected**\nيُخزَّن في: `render_mode`\n- NVIDIA graphics card \"recommended\"\n- Integrated graphics\n- Processor \"CPU\""
-    },
-    {
-      "id": "image_note",
-      "type": "text",
-      "x": 4760,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 image_note\n`dialog`\n**Android system image**\nWith the normal setup, the Android system image is downloaded from inside Waydroid itself, the first time you open it. ⏎  ⏎ With NVIDIA acc…\n- [Continue] → choose_windows\n- [Cancel] ⏹ خروج"
-    },
-    {
-      "id": "choose_windows",
-      "type": "text",
-      "x": 5440,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "4",
-      "text": "### 🔀 choose_windows\n`choice`\n**How should Android apps appear?**\nيُخزَّن في: `separate_windows`\n- Yes, each app in its own window\n- No, all apps inside the Waydroid screen"
-    },
-    {
-      "id": "find_state",
-      "type": "text",
-      "x": 7480,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "6",
-      "text": "### 🔍 find_state\n`check`\nLooking at what is already installed…\ncapture → `new_pkgs`"
-    },
-    {
-      "id": "confirm",
-      "type": "text",
-      "x": 8840,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 confirm\n`dialog`\n**Are you sure?**\nYou are about to install Waydroid and enable its container service. With NVIDIA acceleration, waydroid-nvidia-bin is built from the AUR and…\n- [Install] → install\n- [I'll come back later] ⏹ خروج"
-    },
-    {
-      "id": "install",
-      "type": "text",
-      "x": 9520,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "2",
-      "text": "### ⚙️ install\n`run`\n**Installing Waydroid…**\n- Installing Waydroid \"root\"\n- Installing build tools \"root\"\n- Downloading waydroid-nvidia-bin from the AUR\n- Installing waydroid-nvidia-bin \"root\"\n- Setting up the Waydroid service \"root\"\n- Creating the android-files folder"
-    },
-    {
-      "id": "verify",
-      "type": "text",
-      "x": 10880,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "6",
-      "text": "### 🔍 verify\n`check`\nChecking the result…\ncapture → `verify_msg`"
-    },
-    {
-      "id": "verify_failed",
-      "type": "text",
-      "x": 11560,
-      "y": 760,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 verify_failed\n`dialog`\n**Something is missing**\n${verify_msg}\n- [Close] ⏹ خروج"
-    },
-    {
-      "id": "read_version",
-      "type": "text",
-      "x": 11560,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "6",
-      "text": "### 🔍 read_version\n`check`\nReading the installed version…\ncapture → `installed_version`"
-    },
-    {
-      "id": "record_install",
-      "type": "text",
-      "x": 12240,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "3",
-      "text": "### 💾 record_install\n`record`\npackages: ['${new_pkgs}']\nfiles: ['~/android-files/Download', '~/android-files/DCIM', '~/and…\nset: {'installed_render': '${render_mode}', 'installed_windows':…"
-    },
-    {
-      "id": "done",
-      "type": "text",
-      "x": 12920,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "4",
-      "text": "### 🏁 done\n`finish`\n**Waydroid installed**\nmark → `installed`\nWaydroid is installed. Open Waydroid from your applications menu. ⏎  ⏎ With the normal setup it wil…"
-    },
-    {
-      "id": "install_failed",
-      "type": "text",
-      "x": 10200,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong while installing \"step: ${last_failed}\". Use “Show details” to read the output.\n- [Close] ⏹ خروج"
-    },
-    {
-      "id": "error_generic",
-      "type": "text",
-      "x": 1360,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n“${last_failed}” did not work \"exit code ${last_exit_code}\". ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"
-    },
-    {
-      "id": "un_start",
-      "type": "text",
-      "x": 9520,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "5",
-      "text": "### 🧭 un_start\n`branch`\n- إذا recorded_packages =  → un_set_none\n- غير ذلك → un_set_pkgs"
-    },
-    {
-      "id": "un_set_none",
-      "type": "text",
-      "x": 10200,
-      "y": 760,
-      "width": 520,
-      "height": 320,
-      "color": "3",
-      "text": "### 📝 un_set_none\n`set`\n- un_pkg_text = The Waydroid package was already on you…"
-    },
-    {
-      "id": "un_set_pkgs",
-      "type": "text",
-      "x": 10200,
-      "y": 1140,
-      "width": 520,
-      "height": 320,
-      "color": "3",
-      "text": "### 📝 un_set_pkgs\n`set`\n- un_pkg_text = Package\"s\": ${recorded_packages} and d…"
-    },
-    {
-      "id": "un_confirm",
-      "type": "text",
-      "x": 10880,
-      "y": 760,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 un_confirm\n`dialog`\n**Remove Waydroid?**\nThis removes: ⏎ ${un_pkg_text} ⏎ The Waydroid container service and the settings helper this add-on added. ⏎ The Android system image and A…\n- [Remove Waydroid] → un_preflight\n- [Cancel] ⏹ خروج"
-    },
-    {
-      "id": "un_preflight",
-      "type": "text",
-      "x": 11560,
-      "y": 1140,
-      "width": 520,
-      "height": 320,
-      "color": "6",
-      "text": "### 🔍 un_preflight\n`check`\nChecking your system…\ncapture → `preflight`"
-    },
-    {
-      "id": "un_preflight_result",
-      "type": "text",
-      "x": 12240,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "5",
-      "text": "### 🧭 un_preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → un_run"
-    },
-    {
-      "id": "un_run",
-      "type": "text",
-      "x": 12920,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "2",
-      "text": "### ⚙️ un_run\n`run`\n**Removing Waydroid…**\n- Stopping Waydroid\n- Removing the android-files shortcuts\n- Removing Waydroid and its data \"root\""
-    },
-    {
-      "id": "un_done",
-      "type": "text",
-      "x": 13600,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "4",
-      "text": "### 🏁 un_done\n`finish`\n**Waydroid removed**\nmark → `uninstalled`\nWaydroid and its data were removed."
-    },
-    {
-      "id": "un_failed",
-      "type": "text",
-      "x": 13600,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 un_failed\n`dialog`\n**Waydroid could not be removed**\nStep: ${last_failed}. Use “Show details” to read the output. ⏎  ⏎ Waydroid may still be running or mounted. Its record was kept, so you can…\n- [Close] ⏹ خروج"
-    },
-    {
-      "id": "windows_gate",
-      "type": "text",
-      "x": 6120,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "5",
-      "text": "### 🧭 windows_gate\n`branch`\n- إذا separate_windows = no → choose_size\n- غير ذلك → choose_extras"
-    },
-    {
-      "id": "choose_size",
-      "type": "text",
-      "x": 6800,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "4",
-      "text": "### 🔀 choose_size\n`choice`\n**Size of the Waydroid screen**\nيُخزَّن في: `size_mode`\n- Automatic\n- Compact \"576 × 1024\"\n- Large \"720 × 1280\""
-    },
-    {
-      "id": "choose_extras",
-      "type": "text",
-      "x": 6800,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "4",
-      "text": "### 🔀 choose_extras\n`choice`\n**Extra Waydroid options**\nيُخزَّن في: `extras` \"اختيار متعدد\"\n- Keep Android awake\n- Reverse scrolling\n- Direct access to plugged-in devices"
-    },
-    {
-      "id": "describe",
-      "type": "text",
-      "x": 8160,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "6",
-      "text": "### 🔍 describe\n`check`\nSummarising your choices…\ncapture → `extras_label`"
-    },
-    {
-      "id": "render_gate",
-      "type": "text",
-      "x": 6120,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "5",
-      "text": "### 🧭 render_gate\n`branch`\n- إذا render_mode = nvidia → nvidia_check\n- غير ذلك → image_note"
-    },
-    {
-      "id": "nvidia_check",
-      "type": "text",
-      "x": 6800,
-      "y": 760,
-      "width": 520,
-      "height": 320,
-      "color": "6",
-      "text": "### 🔍 nvidia_check\n`check`\nChecking NVIDIA support…\ncapture → `nvidia_msg`"
-    },
-    {
-      "id": "nvidia_result",
-      "type": "text",
-      "x": 7480,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "5",
-      "text": "### 🧭 nvidia_result\n`branch`\n- إذا nvidia_msg ≠  → nvidia_problem\n- غير ذلك → image_note"
-    },
-    {
-      "id": "nvidia_problem",
-      "type": "text",
-      "x": 8160,
-      "y": 380,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 nvidia_problem\n`dialog`\n**NVIDIA setup is not ready**\n${nvidia_msg} ⏎  ⏎ You can fix this first, pick another graphics option, or continue anyway \"the NVIDIA setup may then stop with an error\".\n- [Choose another option] → choose_render\n- [Continue anyway] → image_note\n- [Cancel] ⏹ خروج"
-    },
-    {
-      "id": "nvidia_setup_gate",
-      "type": "text",
-      "x": 10200,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "5",
-      "text": "### 🧭 nvidia_setup_gate\n`branch`\n- إذا render_mode = nvidia → nvidia_setup\n- غير ذلك → verify"
-    },
-    {
-      "id": "nvidia_setup",
-      "type": "text",
-      "x": 10880,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "2",
-      "text": "### ⚙️ nvidia_setup\n`run`\n**Setting up NVIDIA acceleration…**\n- Running waydroid-nvidia-setup \"root\""
-    },
-    {
-      "id": "nvidia_setup_failed",
-      "type": "text",
-      "x": 11560,
-      "y": 0,
-      "width": 520,
-      "height": 320,
-      "color": "1",
-      "text": "### 💬 nvidia_setup_failed\n`dialog`\n**NVIDIA setup did not finish**\nThe waydroid-nvidia-bin package is installed, but its setup stopped with an error. ⏎  ⏎ Read the reason with “Show details”, fix it, then r…\n- [Keep the installation] → verify\n- [Close] ⏹ خروج"
-    }
-  ],
-  "edges": [
-    {
-      "id": "e1",
-      "fromNode": "welcome",
-      "toNode": "preflight",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "Continue"
-    },
-    {
-      "id": "e2",
-      "fromNode": "preflight",
-      "toNode": "preflight_result",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e3",
-      "fromNode": "preflight",
-      "toNode": "error_generic",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "فشل"
-    },
-    {
-      "id": "e4",
-      "fromNode": "preflight_result",
-      "toNode": "preflight_failed",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "preflight ≠ "
-    },
-    {
-      "id": "e5",
-      "fromNode": "preflight_result",
-      "toNode": "kernel_check",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "غير ذلك"
-    },
-    {
-      "id": "e6",
-      "fromNode": "kernel_check",
-      "toNode": "kernel_result",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e7",
-      "fromNode": "kernel_check",
-      "toNode": "error_generic",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "فشل"
-    },
-    {
-      "id": "e8",
-      "fromNode": "kernel_result",
-      "toNode": "kernel_failed",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "kernel_msg ≠ "
-    },
-    {
-      "id": "e9",
-      "fromNode": "kernel_result",
-      "toNode": "detect_nvidia",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "غير ذلك"
-    },
-    {
-      "id": "e10",
-      "fromNode": "detect_nvidia",
-      "toNode": "nvidia_gate",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e11",
-      "fromNode": "detect_nvidia",
-      "toNode": "error_generic",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "فشل"
-    },
-    {
-      "id": "e12",
-      "fromNode": "nvidia_gate",
-      "toNode": "image_note",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "gpu_nvidia = "
-    },
-    {
-      "id": "e13",
-      "fromNode": "nvidia_gate",
-      "toNode": "detect_other",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "غير ذلك"
-    },
-    {
-      "id": "e14",
-      "fromNode": "detect_other",
-      "toNode": "choose_render",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e15",
-      "fromNode": "detect_other",
-      "toNode": "error_generic",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "فشل"
-    },
-    {
-      "id": "e16",
-      "fromNode": "choose_render",
-      "toNode": "render_gate",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "متابعة"
-    },
-    {
-      "id": "e17",
-      "fromNode": "image_note",
-      "toNode": "choose_windows",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "Continue"
-    },
-    {
-      "id": "e18",
-      "fromNode": "choose_windows",
-      "toNode": "windows_gate",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "متابعة"
-    },
-    {
-      "id": "e19",
-      "fromNode": "find_state",
-      "toNode": "describe",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e20",
-      "fromNode": "find_state",
-      "toNode": "error_generic",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "فشل"
-    },
-    {
-      "id": "e21",
-      "fromNode": "confirm",
-      "toNode": "install",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "Install"
-    },
-    {
-      "id": "e22",
-      "fromNode": "install",
-      "toNode": "nvidia_setup_gate",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e23",
-      "fromNode": "install",
-      "toNode": "install_failed",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "فشل"
-    },
-    {
-      "id": "e24",
-      "fromNode": "verify",
-      "toNode": "read_version",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e25",
-      "fromNode": "verify",
-      "toNode": "verify_failed",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "فشل"
-    },
-    {
-      "id": "e26",
-      "fromNode": "read_version",
-      "toNode": "record_install",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e27",
-      "fromNode": "read_version",
-      "toNode": "record_install",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "فشل"
-    },
-    {
-      "id": "e28",
-      "fromNode": "record_install",
-      "toNode": "done",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e29",
-      "fromNode": "un_start",
-      "toNode": "un_set_none",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "recorded_packages = "
-    },
-    {
-      "id": "e30",
-      "fromNode": "un_start",
-      "toNode": "un_set_pkgs",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "غير ذلك"
-    },
-    {
-      "id": "e31",
-      "fromNode": "un_set_none",
-      "toNode": "un_confirm",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e32",
-      "fromNode": "un_set_pkgs",
-      "toNode": "un_confirm",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e33",
-      "fromNode": "un_confirm",
-      "toNode": "un_preflight",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "Remove Waydroid"
-    },
-    {
-      "id": "e34",
-      "fromNode": "un_preflight",
-      "toNode": "un_preflight_result",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e35",
-      "fromNode": "un_preflight",
-      "toNode": "error_generic",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "فشل"
-    },
-    {
-      "id": "e36",
-      "fromNode": "un_preflight_result",
-      "toNode": "preflight_failed",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "preflight ≠ "
-    },
-    {
-      "id": "e37",
-      "fromNode": "un_preflight_result",
-      "toNode": "un_run",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "غير ذلك"
-    },
-    {
-      "id": "e38",
-      "fromNode": "un_run",
-      "toNode": "un_done",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e39",
-      "fromNode": "un_run",
-      "toNode": "un_failed",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "فشل"
-    },
-    {
-      "id": "e40",
-      "fromNode": "windows_gate",
-      "toNode": "choose_size",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "separate_windows = no"
-    },
-    {
-      "id": "e41",
-      "fromNode": "windows_gate",
-      "toNode": "choose_extras",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "غير ذلك"
-    },
-    {
-      "id": "e42",
-      "fromNode": "choose_size",
-      "toNode": "choose_extras",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "متابعة"
-    },
-    {
-      "id": "e43",
-      "fromNode": "choose_extras",
-      "toNode": "find_state",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "متابعة"
-    },
-    {
-      "id": "e44",
-      "fromNode": "describe",
-      "toNode": "confirm",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e45",
-      "fromNode": "describe",
-      "toNode": "confirm",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "فشل"
-    },
-    {
-      "id": "e46",
-      "fromNode": "render_gate",
-      "toNode": "nvidia_check",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "render_mode = nvidia"
-    },
-    {
-      "id": "e47",
-      "fromNode": "render_gate",
-      "toNode": "image_note",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "غير ذلك"
-    },
-    {
-      "id": "e48",
-      "fromNode": "nvidia_check",
-      "toNode": "nvidia_result",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e49",
-      "fromNode": "nvidia_check",
-      "toNode": "error_generic",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "فشل"
-    },
-    {
-      "id": "e50",
-      "fromNode": "nvidia_result",
-      "toNode": "nvidia_problem",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "nvidia_msg ≠ "
-    },
-    {
-      "id": "e51",
-      "fromNode": "nvidia_result",
-      "toNode": "image_note",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "غير ذلك"
-    },
-    {
-      "id": "e52",
-      "fromNode": "nvidia_problem",
-      "toNode": "choose_render",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "Choose another option"
-    },
-    {
-      "id": "e53",
-      "fromNode": "nvidia_problem",
-      "toNode": "image_note",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "Continue anyway"
-    },
-    {
-      "id": "e54",
-      "fromNode": "nvidia_setup_gate",
-      "toNode": "nvidia_setup",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "render_mode = nvidia"
-    },
-    {
-      "id": "e55",
-      "fromNode": "nvidia_setup_gate",
-      "toNode": "verify",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "غير ذلك"
-    },
-    {
-      "id": "e56",
-      "fromNode": "nvidia_setup",
-      "toNode": "verify",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "نجاح"
-    },
-    {
-      "id": "e57",
-      "fromNode": "nvidia_setup",
-      "toNode": "nvidia_setup_failed",
-      "fromSide": "right",
-      "toSide": "left",
-      "label": "فشل"
-    },
-    {
-      "id": "e58",
-      "fromNode": "nvidia_setup_failed",
-      "toNode": "verify",
-      "fromSide": "left",
-      "toSide": "right",
-      "label": "Keep the installation"
-    }
-  ]
+	"nodes":[
+		{"id":"__title","type":"text","text":"# 🧩 Install Waydroid\n`waydroid-id-1` — pacman\nRun Android apps on your Arch desktop. Installs Waydroid \"with GPU acceleration on NVIDIA cards\", lets you set up windows, screen size and other Waydroid optio…\n\nابدأ: `welcome` · إزالة: `un_start`","x":-40,"y":-260,"width":760,"height":220,"color":"2"},
+		{"id":"__uninstall_label","type":"text","text":"## ⏏️ مسار الإزالة \"Uninstall\"","x":9480,"y":-260,"width":560,"height":120,"color":"1"},
+		{"id":"welcome","type":"text","text":"### 💬 welcome\n`dialog`\n**Install Waydroid**\nWaydroid runs a full Android system in a container, so you can use Android apps on your Arch desktop. ⏎  ⏎ This add-on installs Waydroid, e…\n- [Continue] → preflight\n- [Cancel] ⏹ خروج","x":0,"y":0,"width":520,"height":320,"color":"1"},
+		{"id":"preflight","type":"text","text":"### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`","x":680,"y":0,"width":520,"height":320,"color":"6"},
+		{"id":"preflight_result","type":"text","text":"### 🧭 preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → kernel_check","x":1360,"y":0,"width":520,"height":320,"color":"5"},
+		{"id":"preflight_failed","type":"text","text":"### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight}\n- [Close] ⏹ خروج","x":2040,"y":0,"width":520,"height":320,"color":"1"},
+		{"id":"kernel_check","type":"text","text":"### 🔍 kernel_check\n`check`\nChecking kernel support…\ncapture → `kernel_msg`","x":2040,"y":380,"width":520,"height":320,"color":"6"},
+		{"id":"kernel_result","type":"text","text":"### 🧭 kernel_result\n`branch`\n- إذا kernel_msg ≠  → kernel_failed\n- غير ذلك → detect_nvidia","x":2720,"y":0,"width":520,"height":320,"color":"5"},
+		{"id":"kernel_failed","type":"text","text":"### 💬 kernel_failed\n`dialog`\n**Kernel not supported**\n${kernel_msg}\n- [Close] ⏹ خروج","x":3400,"y":0,"width":520,"height":320,"color":"1"},
+		{"id":"detect_nvidia","type":"text","text":"### 🔍 detect_nvidia\n`check`\nLooking for your graphics card…\ncapture → `gpu_nvidia`","x":3400,"y":380,"width":520,"height":320,"color":"6"},
+		{"id":"nvidia_gate","type":"text","text":"### 🧭 nvidia_gate\n`branch`\n- إذا gpu_nvidia =  → image_note\n- غير ذلك → detect_other","x":4080,"y":0,"width":520,"height":320,"color":"5"},
+		{"id":"detect_other","type":"text","text":"### 🔍 detect_other\n`check`\nLooking for integrated graphics…\ncapture → `gpu_other`","x":4760,"y":380,"width":520,"height":320,"color":"6"},
+		{"id":"choose_render","type":"text","text":"### 🔀 choose_render\n`choice`\n**NVIDIA graphics detected**\nيُخزَّن في: `render_mode`\n- NVIDIA graphics card \"recommended\"\n- Integrated graphics\n- Processor \"CPU\"","x":5440,"y":380,"width":520,"height":320,"color":"4"},
+		{"id":"image_note","type":"text","text":"### 💬 image_note\n`dialog`\n**Android system image**\nWith the normal setup, the Android system image is downloaded from inside Waydroid itself, the first time you open it. ⏎  ⏎ With NVIDIA acc…\n- [Continue] → choose_windows\n- [Cancel] ⏹ خروج","x":4760,"y":0,"width":520,"height":320,"color":"1"},
+		{"id":"choose_windows","type":"text","text":"### 🔀 choose_windows\n`choice`\n**How should Android apps appear?**\nيُخزَّن في: `separate_windows`\n- Yes, each app in its own window\n- No, all apps inside the Waydroid screen","x":5440,"y":0,"width":520,"height":320,"color":"4"},
+		{"id":"find_state","type":"text","text":"### 🔍 find_state\n`check`\nLooking at what is already installed…\ncapture → `new_pkgs`","x":7480,"y":0,"width":520,"height":320,"color":"6"},
+		{"id":"confirm","type":"text","text":"### 💬 confirm\n`dialog`\n**Are you sure?**\nYou are about to install Waydroid and enable its container service. With NVIDIA acceleration, waydroid-nvidia-bin is built from the AUR and…\n- [Install] → install\n- [I'll come back later] ⏹ خروج","x":8840,"y":0,"width":520,"height":320,"color":"1"},
+		{"id":"install","type":"text","text":"### ⚙️ install\n`run`\n**Installing Waydroid…**\n- Installing Waydroid \"root\"\n- Installing build tools \"root\"\n- Downloading waydroid-nvidia-bin from the AUR\n- Installing waydroid-nvidia-bin \"root\"\n- Setting up the Waydroid service \"root\"\n- Creating the android-files folder","x":9520,"y":0,"width":520,"height":320,"color":"2"},
+		{"id":"verify","type":"text","text":"### 🔍 verify\n`check`\nChecking the result…\ncapture → `verify_msg`","x":10880,"y":380,"width":520,"height":320,"color":"6"},
+		{"id":"verify_failed","type":"text","text":"### 💬 verify_failed\n`dialog`\n**Something is missing**\n${verify_msg}\n- [Close] ⏹ خروج","x":11560,"y":760,"width":520,"height":320,"color":"1"},
+		{"id":"read_version","type":"text","text":"### 🔍 read_version\n`check`\nReading the installed version…\ncapture → `installed_version`","x":11560,"y":380,"width":520,"height":320,"color":"6"},
+		{"id":"record_install","type":"text","text":"### 💾 record_install\n`record`\npackages: ['${new_pkgs}']\nfiles: ['~/android-files/Download', '~/android-files/DCIM', '~/and…\nset: {'installed_render': '${render_mode}', 'installed_windows':…","x":12240,"y":0,"width":520,"height":320,"color":"3"},
+		{"id":"done","type":"text","text":"### 🏁 done\n`finish`\n**Waydroid installed**\nmark → `installed`\nWaydroid is installed. Open Waydroid from your applications menu. ⏎  ⏎ With the normal setup it wil…","x":12920,"y":0,"width":520,"height":320,"color":"4"},
+		{"id":"install_failed","type":"text","text":"### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong while installing \"step: ${last_failed}\". Use “Show details” to read the output.\n- [Close] ⏹ خروج","x":10200,"y":380,"width":520,"height":320,"color":"1"},
+		{"id":"error_generic","type":"text","text":"### 💬 error_generic\n`dialog`\n**A check failed**\n“${last_failed}” did not work \"exit code ${last_exit_code}\". ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج","x":1360,"y":380,"width":520,"height":320,"color":"1"},
+		{"id":"un_start","type":"text","text":"### 🧭 un_start\n`branch`\n- إذا recorded_packages =  → un_set_none\n- غير ذلك → un_set_pkgs","x":9520,"y":380,"width":520,"height":320,"color":"5"},
+		{"id":"un_set_none","type":"text","text":"### 📝 un_set_none\n`set`\n- un_pkg_text = The Waydroid package was already on you…","x":10200,"y":760,"width":520,"height":320,"color":"3"},
+		{"id":"un_set_pkgs","type":"text","text":"### 📝 un_set_pkgs\n`set`\n- un_pkg_text = Package\"s\": ${recorded_packages} and d…","x":10200,"y":1140,"width":520,"height":320,"color":"3"},
+		{"id":"un_confirm","type":"text","text":"### 💬 un_confirm\n`dialog`\n**Remove Waydroid?**\nThis removes: ⏎ ${un_pkg_text} ⏎ The Waydroid container service and the settings helper this add-on added. ⏎ The Android system image and A…\n- [Remove Waydroid] → un_preflight\n- [Cancel] ⏹ خروج","x":10880,"y":760,"width":520,"height":320,"color":"1"},
+		{"id":"un_preflight","type":"text","text":"### 🔍 un_preflight\n`check`\nChecking your system…\ncapture → `preflight`","x":11560,"y":1140,"width":520,"height":320,"color":"6"},
+		{"id":"un_preflight_result","type":"text","text":"### 🧭 un_preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed\n- غير ذلك → un_run","x":12240,"y":380,"width":520,"height":320,"color":"5"},
+		{"id":"un_run","type":"text","text":"### ⚙️ un_run\n`run`\n**Removing Waydroid…**\n- Stopping Waydroid\n- Removing the android-files shortcuts\n- Removing Waydroid and its data \"root\"","x":12920,"y":380,"width":520,"height":320,"color":"2"},
+		{"id":"un_done","type":"text","text":"### 🏁 un_done\n`finish`\n**Waydroid removed**\nmark → `uninstalled`\nWaydroid and its data were removed.","x":13600,"y":0,"width":520,"height":320,"color":"4"},
+		{"id":"un_failed","type":"text","text":"### 💬 un_failed\n`dialog`\n**Waydroid could not be removed**\nStep: ${last_failed}. Use “Show details” to read the output. ⏎  ⏎ Waydroid may still be running or mounted. Its record was kept, so you can…\n- [Close] ⏹ خروج","x":13600,"y":380,"width":520,"height":320,"color":"1"},
+		{"id":"windows_gate","type":"text","text":"### 🧭 windows_gate\n`branch`\n- إذا separate_windows = no → choose_size\n- غير ذلك → choose_extras","x":6120,"y":0,"width":520,"height":320,"color":"5"},
+		{"id":"choose_size","type":"text","text":"### 🔀 choose_size\n`choice`\n**Size of the Waydroid screen**\nيُخزَّن في: `size_mode`\n- Automatic\n- Compact \"576 × 1024\"\n- Large \"720 × 1280\"","x":6800,"y":0,"width":520,"height":320,"color":"4"},
+		{"id":"choose_extras","type":"text","text":"### 🔀 choose_extras\n`choice`\n**Extra Waydroid options**\nيُخزَّن في: `extras` \"اختيار متعدد\"\n- Keep Android awake\n- Reverse scrolling\n- Direct access to plugged-in devices","x":6800,"y":380,"width":520,"height":320,"color":"4"},
+		{"id":"describe","type":"text","text":"### 🔍 describe\n`check`\nSummarising your choices…\ncapture → `extras_label`","x":8160,"y":0,"width":520,"height":320,"color":"6"},
+		{"id":"render_gate","type":"text","text":"### 🧭 render_gate\n`branch`\n- إذا render_mode = nvidia → nvidia_check\n- غير ذلك → image_note","x":6120,"y":380,"width":520,"height":320,"color":"5"},
+		{"id":"nvidia_check","type":"text","text":"### 🔍 nvidia_check\n`check`\nChecking NVIDIA support…\ncapture → `nvidia_msg`","x":6800,"y":760,"width":520,"height":320,"color":"6"},
+		{"id":"nvidia_result","type":"text","text":"### 🧭 nvidia_result\n`branch`\n- إذا nvidia_msg ≠  → nvidia_problem\n- غير ذلك → image_note","x":7480,"y":380,"width":520,"height":320,"color":"5"},
+		{"id":"nvidia_problem","type":"text","text":"### 💬 nvidia_problem\n`dialog`\n**NVIDIA setup is not ready**\n${nvidia_msg} ⏎  ⏎ You can fix this first, pick another graphics option, or continue anyway \"the NVIDIA setup may then stop with an error\".\n- [Choose another option] → choose_render\n- [Continue anyway] → image_note\n- [Cancel] ⏹ خروج","x":8160,"y":380,"width":520,"height":320,"color":"1"},
+		{"id":"nvidia_setup_gate","type":"text","text":"### 🧭 nvidia_setup_gate\n`branch`\n- إذا render_mode = nvidia → nvidia_setup\n- غير ذلك → verify","x":10200,"y":0,"width":520,"height":320,"color":"5"},
+		{"id":"nvidia_setup","type":"text","text":"### ⚙️ nvidia_setup\n`run`\n**Setting up NVIDIA acceleration…**\n- Running waydroid-nvidia-setup \"root\"","x":10880,"y":0,"width":520,"height":320,"color":"2"},
+		{"id":"nvidia_setup_failed","type":"text","text":"### 💬 nvidia_setup_failed\n`dialog`\n**NVIDIA setup did not finish**\nThe waydroid-nvidia-bin package is installed, but its setup stopped with an error. ⏎  ⏎ Read the reason with “Show details”, fix it, then r…\n- [Keep the installation] → verify\n- [Close] ⏹ خروج","x":11560,"y":0,"width":520,"height":320,"color":"1"}
+	],
+	"edges":[
+		{"id":"e1","fromNode":"welcome","fromSide":"right","toNode":"preflight","toSide":"left","label":"Continue"},
+		{"id":"e2","fromNode":"preflight","fromSide":"right","toNode":"preflight_result","toSide":"left","label":"نجاح"},
+		{"id":"e3","fromNode":"preflight","fromSide":"right","toNode":"error_generic","toSide":"left","label":"فشل"},
+		{"id":"e4","fromNode":"preflight_result","fromSide":"right","toNode":"preflight_failed","toSide":"left","label":"preflight ≠ "},
+		{"id":"e5","fromNode":"preflight_result","fromSide":"right","toNode":"kernel_check","toSide":"left","label":"غير ذلك"},
+		{"id":"e6","fromNode":"kernel_check","fromSide":"right","toNode":"kernel_result","toSide":"left","label":"نجاح"},
+		{"id":"e7","fromNode":"kernel_check","fromSide":"left","toNode":"error_generic","toSide":"right","label":"فشل"},
+		{"id":"e8","fromNode":"kernel_result","fromSide":"right","toNode":"kernel_failed","toSide":"left","label":"kernel_msg ≠ "},
+		{"id":"e9","fromNode":"kernel_result","fromSide":"right","toNode":"detect_nvidia","toSide":"left","label":"غير ذلك"},
+		{"id":"e10","fromNode":"detect_nvidia","fromSide":"right","toNode":"nvidia_gate","toSide":"left","label":"نجاح"},
+		{"id":"e11","fromNode":"detect_nvidia","fromSide":"left","toNode":"error_generic","toSide":"right","label":"فشل"},
+		{"id":"e12","fromNode":"nvidia_gate","fromSide":"right","toNode":"image_note","toSide":"left","label":"gpu_nvidia = "},
+		{"id":"e13","fromNode":"nvidia_gate","fromSide":"right","toNode":"detect_other","toSide":"left","label":"غير ذلك"},
+		{"id":"e14","fromNode":"detect_other","fromSide":"right","toNode":"choose_render","toSide":"left","label":"نجاح"},
+		{"id":"e15","fromNode":"detect_other","fromSide":"left","toNode":"error_generic","toSide":"right","label":"فشل"},
+		{"id":"e16","fromNode":"choose_render","fromSide":"right","toNode":"render_gate","toSide":"left","label":"متابعة"},
+		{"id":"e17","fromNode":"image_note","fromSide":"right","toNode":"choose_windows","toSide":"left","label":"Continue"},
+		{"id":"e18","fromNode":"choose_windows","fromSide":"right","toNode":"windows_gate","toSide":"left","label":"متابعة"},
+		{"id":"e19","fromNode":"find_state","fromSide":"right","toNode":"describe","toSide":"left","label":"نجاح"},
+		{"id":"e20","fromNode":"find_state","fromSide":"left","toNode":"error_generic","toSide":"right","label":"فشل"},
+		{"id":"e21","fromNode":"confirm","fromSide":"right","toNode":"install","toSide":"left","label":"Install"},
+		{"id":"e22","fromNode":"install","fromSide":"right","toNode":"nvidia_setup_gate","toSide":"left","label":"نجاح"},
+		{"id":"e23","fromNode":"install","fromSide":"right","toNode":"install_failed","toSide":"left","label":"فشل"},
+		{"id":"e24","fromNode":"verify","fromSide":"right","toNode":"read_version","toSide":"left","label":"نجاح"},
+		{"id":"e25","fromNode":"verify","fromSide":"right","toNode":"verify_failed","toSide":"left","label":"فشل"},
+		{"id":"e26","fromNode":"read_version","fromSide":"right","toNode":"record_install","toSide":"left","label":"نجاح"},
+		{"id":"e27","fromNode":"read_version","fromSide":"right","toNode":"record_install","toSide":"left","label":"فشل"},
+		{"id":"e28","fromNode":"record_install","fromSide":"right","toNode":"done","toSide":"left"},
+		{"id":"e29","fromNode":"un_start","fromSide":"right","toNode":"un_set_none","toSide":"left","label":"recorded_packages = "},
+		{"id":"e30","fromNode":"un_start","fromSide":"right","toNode":"un_set_pkgs","toSide":"left","label":"غير ذلك"},
+		{"id":"e31","fromNode":"un_set_none","fromSide":"right","toNode":"un_confirm","toSide":"left"},
+		{"id":"e32","fromNode":"un_set_pkgs","fromSide":"right","toNode":"un_confirm","toSide":"left"},
+		{"id":"e33","fromNode":"un_confirm","fromSide":"right","toNode":"un_preflight","toSide":"left","label":"Remove Waydroid"},
+		{"id":"e34","fromNode":"un_preflight","fromSide":"right","toNode":"un_preflight_result","toSide":"left","label":"نجاح"},
+		{"id":"e35","fromNode":"un_preflight","fromSide":"left","toNode":"error_generic","toSide":"right","label":"فشل"},
+		{"id":"e36","fromNode":"un_preflight_result","fromSide":"left","toNode":"preflight_failed","toSide":"right","label":"preflight ≠ "},
+		{"id":"e37","fromNode":"un_preflight_result","fromSide":"right","toNode":"un_run","toSide":"left","label":"غير ذلك"},
+		{"id":"e38","fromNode":"un_run","fromSide":"right","toNode":"un_done","toSide":"left","label":"نجاح"},
+		{"id":"e39","fromNode":"un_run","fromSide":"right","toNode":"un_failed","toSide":"left","label":"فشل"},
+		{"id":"e40","fromNode":"windows_gate","fromSide":"right","toNode":"choose_size","toSide":"left","label":"separate_windows = no"},
+		{"id":"e41","fromNode":"windows_gate","fromSide":"right","toNode":"choose_extras","toSide":"left","label":"غير ذلك"},
+		{"id":"e42","fromNode":"choose_size","fromSide":"right","toNode":"choose_extras","toSide":"left","label":"متابعة"},
+		{"id":"e43","fromNode":"choose_extras","fromSide":"right","toNode":"find_state","toSide":"left","label":"متابعة"},
+		{"id":"e44","fromNode":"describe","fromSide":"right","toNode":"confirm","toSide":"left","label":"نجاح"},
+		{"id":"e45","fromNode":"describe","fromSide":"right","toNode":"confirm","toSide":"left","label":"فشل"},
+		{"id":"e46","fromNode":"render_gate","fromSide":"right","toNode":"nvidia_check","toSide":"left","label":"render_mode = nvidia"},
+		{"id":"e47","fromNode":"render_gate","fromSide":"left","toNode":"image_note","toSide":"right","label":"غير ذلك"},
+		{"id":"e48","fromNode":"nvidia_check","fromSide":"right","toNode":"nvidia_result","toSide":"left","label":"نجاح"},
+		{"id":"e49","fromNode":"nvidia_check","fromSide":"left","toNode":"error_generic","toSide":"right","label":"فشل"},
+		{"id":"e50","fromNode":"nvidia_result","fromSide":"right","toNode":"nvidia_problem","toSide":"left","label":"nvidia_msg ≠ "},
+		{"id":"e51","fromNode":"nvidia_result","fromSide":"left","toNode":"image_note","toSide":"right","label":"غير ذلك"},
+		{"id":"e52","fromNode":"nvidia_problem","fromSide":"left","toNode":"choose_render","toSide":"right","label":"Choose another option"},
+		{"id":"e53","fromNode":"nvidia_problem","fromSide":"left","toNode":"image_note","toSide":"right","label":"Continue anyway"},
+		{"id":"e54","fromNode":"nvidia_setup_gate","fromSide":"right","toNode":"nvidia_setup","toSide":"left","label":"render_mode = nvidia"},
+		{"id":"e55","fromNode":"nvidia_setup_gate","fromSide":"right","toNode":"verify","toSide":"left","label":"غير ذلك"},
+		{"id":"e56","fromNode":"nvidia_setup","fromSide":"right","toNode":"verify","toSide":"left","label":"نجاح"},
+		{"id":"e57","fromNode":"nvidia_setup","fromSide":"right","toNode":"nvidia_setup_failed","toSide":"left","label":"فشل"},
+		{"id":"e58","fromNode":"nvidia_setup_failed","fromSide":"left","toNode":"verify","toSide":"right","label":"Keep the installation"}
+	]
 }
