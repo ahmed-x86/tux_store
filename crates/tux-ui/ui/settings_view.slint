@@ -81,6 +81,7 @@ export component SettingsView inherits Rectangle {
     in property <string> required-modules;
     callback back-clicked();
     callback theme-selected(bool);
+    callback reduce-motion-selected(bool);
     callback engine-selected(string);
     callback clear-cache-clicked();
 
@@ -102,13 +103,17 @@ export component SettingsView inherits Rectangle {
 
                 main-layout := VerticalLayout {
                     horizontal-stretch: 1000;
-                    max-width: 800px;
+                    max-width: 920px;
                     padding-top: 40px;
                     padding-bottom: 64px;
                     spacing: 32px;
                     alignment: start;
 
-                    Text { text: Strings.settings-title; color: Theme.text; font-size: 28px; font-weight: 800; }
+                    VerticalLayout {
+                        spacing: 6px;
+                        Text { text: Strings.settings-title; color: Theme.text; font-size: 28px; font-weight: 800; }
+                        Text { text: Strings.settings-subtitle; color: Theme.overlay1; font-size: 14px; }
+                    }
 
                     VerticalLayout {
                         spacing: 12px;
@@ -126,6 +131,20 @@ export component SettingsView inherits Rectangle {
                                     label: Strings.theme-dark;
                                     selected: Theme.is-dark;
                                     clicked => { Theme.is-dark = true; root.theme-selected(true); }
+                                }
+                            }
+                            SettingRow {
+                                title: Strings.settings-reduce-motion;
+                                subtitle: Strings.settings-reduce-motion-desc;
+                                ChoiceButton {
+                                    label: Strings.toggle-off;
+                                    selected: !Theme.reduce-motion;
+                                    clicked => { Theme.reduce-motion = false; root.reduce-motion-selected(false); }
+                                }
+                                ChoiceButton {
+                                    label: Strings.toggle-on;
+                                    selected: Theme.reduce-motion;
+                                    clicked => { Theme.reduce-motion = true; root.reduce-motion-selected(true); }
                                 }
                             }
                         }
@@ -187,6 +206,24 @@ export component SettingsView inherits Rectangle {
                             SettingRow {
                                 title: Strings.app-name;
                                 subtitle: Strings.settings-version-prefix + root.app-version + Strings.settings-about-desc;
+                                Rectangle {
+                                    height: 28px;
+                                    border-radius: 14px;
+                                    background: Theme.blue.transparentize(0.86);
+                                    border-width: 1px;
+                                    border-color: Theme.blue.transparentize(0.5);
+                                    HorizontalLayout {
+                                        padding-left: 12px;
+                                        padding-right: 12px;
+                                        Text {
+                                            text: "v" + root.app-version;
+                                            color: Theme.blue;
+                                            font-size: 12px;
+                                            font-weight: 700;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

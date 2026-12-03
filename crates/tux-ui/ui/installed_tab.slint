@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { UiPackage } from "types.slint";
-import { PackageGrid, SearchBox } from "components.slint";
+import { CompactPackageGrid, FilterChip, SearchBox } from "components.slint";
 
 export component InstalledTab inherits Rectangle {
     in property <[UiPackage]> packages;
@@ -15,12 +15,14 @@ export component InstalledTab inherits Rectangle {
     callback more-clicked();
     callback icons-needed(int, int);
 
+    private property <int> source-filter: 0;
+
     vertical-stretch: 1;
 
     VerticalLayout {
         HorizontalLayout {
             padding: 24px;
-            padding-bottom: 8px;
+            padding-bottom: 10px;
             spacing: 12px;
             Text {
                 text: root.loading ? Strings.installed-loading : (Strings.installed-count-prefix + root.total + ")");
@@ -29,17 +31,24 @@ export component InstalledTab inherits Rectangle {
                 font-weight: 800;
                 vertical-alignment: center;
             }
+        }
+        HorizontalLayout {
+            padding-left: 24px;
+            padding-right: 24px;
+            padding-bottom: 8px;
+            spacing: 8px;
+            FilterChip { label: Strings.filter-all; active: root.source-filter == 0; clicked => { root.source-filter = 0; } }
+            FilterChip { label: Strings.filter-official; active: root.source-filter == 1; clicked => { root.source-filter = 1; } }
+            FilterChip { label: Strings.filter-foreign; active: root.source-filter == 2; clicked => { root.source-filter = 2; } }
+            FilterChip { label: Strings.filter-addons; active: root.source-filter == 3; clicked => { root.source-filter = 3; } }
             Rectangle { horizontal-stretch: 1; }
-            VerticalLayout {
-                alignment: center;
-                SearchBox {
-                    text <=> root.filter;
-                    placeholder: Strings.installed-filter;
-                    edited(t) => { root.filter-edited(t); }
-                }
+            SearchBox {
+                text <=> root.filter;
+                placeholder: Strings.installed-filter;
+                edited(t) => { root.filter-edited(t); }
             }
         }
-        PackageGrid {
+        CompactPackageGrid {
             vertical-stretch: 1;
             packages: root.packages;
             has-more: root.has-more;

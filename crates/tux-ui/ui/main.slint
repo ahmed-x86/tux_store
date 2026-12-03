@@ -149,6 +149,7 @@ export component MainWindow inherits Window {
     callback cover-next();
     callback cover-clicked();
     callback theme-changed(bool);
+    callback reduce-motion-changed(bool);
     callback clear-icon-cache();
     callback script-button-clicked(int);
     callback script-option-toggled(int);
@@ -471,6 +472,7 @@ export component MainWindow inherits Window {
         required-modules: root.required-modules;
         back-clicked => { root.view = AppView.main; }
         theme-selected(dark) => { root.theme-changed(dark); }
+        reduce-motion-selected(rm) => { root.reduce-motion-changed(rm); }
         engine-selected(engine) => { root.engine = engine; root.engine-selected(engine); }
         clear-cache-clicked => { root.clear-icon-cache(); }
     }
