@@ -1,5 +1,5 @@
 import { UiPackage, UiSection } from "types.slint";
-import { AppRow, CoverCarousel } from "components.slint";
+import { AppRow, FeaturedRow, TopChartsSection } from "components.slint";
 
 export component HomeTab inherits Flickable {
     in property <string> cover-name;
@@ -19,17 +19,22 @@ export component HomeTab inherits Flickable {
     content-height: feed.preferred-height + 48px;
     feed := VerticalLayout {
         width: root.width;
-        y: 24px;
-        spacing: 32px;
+        y: 20px;
+        spacing: 28px;
         alignment: start;
 
-        CoverCarousel {
-            caption: root.cover-name;
-            picture: root.cover-image;
-            count: root.cover-count;
-            prev => { root.cover-prev(); }
-            next => { root.cover-next(); }
-            clicked => { root.cover-clicked(); }
+        FeaturedRow {
+            sections: root.sections;
+            cover-image: root.cover-image;
+            cover-count: root.cover-count;
+            app-clicked(p) => { root.app-clicked(p); }
+        }
+
+        TopChartsSection {
+            sections: root.sections;
+            refresh-tick: root.refresh-tick;
+            app-clicked(p) => { root.app-clicked(p); }
+            icons-needed(row, first, last) => { root.icons-needed(row, first, last); }
         }
 
         // One shelf per section sent by the search module (data-driven).

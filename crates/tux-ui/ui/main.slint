@@ -3,9 +3,10 @@ import { Strings } from "strings.slint";
 import { AppView, OpPhase, OpKind, UiPackage, UiSection, UiPackageDependency, UiPackageDetails,
          UiInstallState, UiAddon, UiSpecialCase, UiUpdate, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
          UiTaxonomyEntry } from "types.slint";
-import { PackageGrid, SearchBox, TabButton, TopBar, ConsoleOverlay, ScriptDialog, DowngradeDialog,
+import { TabButton, TopBar, ConsoleOverlay, ScriptDialog, DowngradeDialog,
          VScrollBar, ToTopButton, MenuRow, UnsupportedState } from "components.slint";
 import { HomeTab } from "home_tab.slint";
+import { SearchView } from "search_view.slint";
 import { InstalledTab } from "installed_tab.slint";
 import { UpdateTab } from "update_tab.slint";
 import { DetailsView } from "details_view.slint";
@@ -188,15 +189,22 @@ export component MainWindow inherits Window {
     // ═════════════ main screen ═════════════
     // It is only hidden, never destroyed, while another page is open: Back then
     // returns to the very same scroll position (Home, search results, lists).
-    Rectangle {
-      visible: root.view == AppView.main;
-      VerticalLayout {
-        TopBar {
-            menu-clickable: true;
-            menu-clicked => { root.menu-open = true; }
+    VerticalLayout {
+      Rectangle {
+        vertical-stretch: 1;
+        Rectangle {
+          visible: root.view == AppView.main;
+          VerticalLayout {
+            TopBar {
+                menu-clickable: true;
+                menu-clicked => { root.menu-open = true; }
+                show-search: true;
+                search-query <=> root.search-query;
+                search-edited(t) => { root.active-tab = 0; root.search-edited(t); }
+                search-submitted(t) => { root.active-tab = 0; root.search-submitted(t); }
 
-            Rectangle {
-                width: 40px;
+                Rectangle {
+                    width: 40px;
                 height: 36px;
                 background: home-ta.has-hover ? Theme.surface1 : Theme.surface0;
                 border-radius: 10px;
@@ -242,60 +250,6 @@ export component MainWindow inherits Window {
                     vertical-alignment: center;
                 }
             }
-
-            SearchBox {
-                text <=> root.search-query;
-                placeholder: Strings.search-placeholder;
-                edited(t) => { root.active-tab = 0; root.search-edited(t); }
-                accepted(t) => { root.active-tab = 0; root.search-submitted(t); }
-            }
-        }
-
-        // Floating tab bar
-        Rectangle {
-            height: 64px;
-            VerticalLayout {
-                alignment: center;
-                HorizontalLayout {
-                    alignment: center;
-                    Rectangle {
-                        // Sized by the layout (not by root.width): the main screen is now a
-                        // plain child of the window, and root.width here made a binding loop.
-                        preferred-width: 480px;
-                        max-width: 480px;
-                        height: 44px;
-                        background: Theme.mantle;
-                        border-radius: 12px;
-                        border-color: Theme.surface0;
-                        border-width: 1px;
-                        HorizontalLayout {
-                            padding: 4px;
-                            spacing: 4px;
-                            TabButton {
-                                label: Strings.tab-home;
-                                active: root.active-tab == 0;
-                                c1: Theme.mauve;
-                                c2: Theme.sky;
-                                clicked => { root.active-tab = 0; root.tab-changed(0); }
-                            }
-                            TabButton {
-                                label: Strings.tab-updates;
-                                active: root.active-tab == 1;
-                                c1: Theme.blue;
-                                c2: Theme.sapphire;
-                                clicked => { root.active-tab = 1; root.tab-changed(1); }
-                            }
-                            TabButton {
-                                label: Strings.tab-installed;
-                                active: root.active-tab == 2;
-                                c1: Theme.sky;
-                                c2: Theme.teal;
-                                clicked => { root.active-tab = 2; root.tab-changed(2); }
-                            }
-                        }
-                    }
-                }
-            }
         }
 
         // One-line informational banner. Never covers the UI and never blocks
@@ -328,12 +282,15 @@ export component MainWindow inherits Window {
 
             Rectangle {
                 visible: root.active-tab == 0;
-                if root.search-query != "" : PackageGrid {
+                if root.search-query != "" : SearchView {
                     packages: root.search-results;
                     has-more: root.has-more-results;
                     refresh-tick: root.icon-refresh-tick;
                     empty-text: root.search-busy ? Strings.search-busy : Strings.search-empty;
+                    can-install: root.can-install;
+                    can-remove: root.can-remove;
                     app-clicked(p) => { root.app-clicked(p); }
+                    open-url(repo, name) => { root.open-url(repo, name); }
                     more-clicked => { root.request-more-results(); }
                     icons-needed(first, last) => { root.search-icons-needed(first, last); }
                 }
@@ -404,9 +361,12 @@ export component MainWindow inherits Window {
       }
     }
 
-    // ═════════════ other screens ═════════════
-    if root.view == AppView.details : DetailsView {
-        pkg: root.current-package;
+        // ═════════════ details screen ═════════════
+        if root.view == AppView.details : DetailsView {
+            search-query <=> root.search-query;
+            search-edited(t) => { root.view = AppView.main; root.active-tab = 0; root.search-edited(t); }
+            search-submitted(t) => { root.view = AppView.main; root.active-tab = 0; root.search-submitted(t); }
+            pkg: root.current-package;
         details: root.current-details;
         install-state: root.current-install;
         can-install: root.can-install;
@@ -442,6 +402,53 @@ export component MainWindow inherits Window {
         view-all-addons-clicked => { root.view = AppView.addons; root.view-all-addons-clicked(); }
         copy-to-clipboard(t) => { root.copy-text(t); }
         show-console => { root.show-console = true; }
+      }
+      }
+
+      // Shared bottom floating tab bar (Home | Updates | Installed)
+      if root.view == AppView.main || root.view == AppView.details : Rectangle {
+          height: 60px;
+          VerticalLayout {
+              alignment: center;
+              HorizontalLayout {
+                  alignment: center;
+                  Rectangle {
+                      preferred-width: 480px;
+                      max-width: 480px;
+                      height: 44px;
+                      background: Theme.mantle;
+                      border-radius: 22px;
+                      border-color: Theme.surface0;
+                      border-width: 1px;
+                      HorizontalLayout {
+                          padding: 4px;
+                          spacing: 4px;
+                          TabButton {
+                              label: Strings.tab-home;
+                              active: root.view == AppView.main && root.active-tab == 0;
+                              c1: Theme.mauve;
+                              c2: Theme.sky;
+                              clicked => { root.view = AppView.main; root.active-tab = 0; root.tab-changed(0); }
+                          }
+                          TabButton {
+                              label: Strings.tab-updates;
+                              active: root.view == AppView.main && root.active-tab == 1;
+                              c1: Theme.blue;
+                              c2: Theme.sapphire;
+                              clicked => { root.view = AppView.main; root.active-tab = 1; root.tab-changed(1); }
+                          }
+                          TabButton {
+                              label: Strings.tab-installed;
+                              active: root.view == AppView.main && root.active-tab == 2;
+                              c1: Theme.sky;
+                              c2: Theme.teal;
+                              clicked => { root.view = AppView.main; root.active-tab = 2; root.tab-changed(2); }
+                          }
+                      }
+                  }
+              }
+          }
+      }
     }
 
     if root.view == AppView.addons : AddonsStore {

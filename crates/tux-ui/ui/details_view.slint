@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { UiPackage, UiPackageDetails, UiInstallState, UiSpecialCase, UiScriptInfo, OpPhase } from "types.slint";
-import { SuggestionCard, DepRow, MetaMemberRow, HScrollBar, PillButton, ProgressCard, TopBar, ScreenshotGallery, ScreenshotViewer, VScrollBar, ToTopButton, UnsupportedState } from "components.slint";
+import { SuggestionListCard, DepRow, MetaMemberRow, PillButton, ProgressCard, TopBar, ScreenshotGallery, ScreenshotViewer, VScrollBar, ToTopButton, UnsupportedState } from "components.slint";
 
 // One choice in the "how do you want to uninstall?" dialog.
 component RemoveOption inherits Rectangle {
@@ -18,7 +18,7 @@ component RemoveOption inherits Rectangle {
     border-color: root.accent;
     border-width: root.outlined ? 1px : 0px;
 
-    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { root.clicked(); } }
     VerticalLayout {
         padding: 16px;
         alignment: center;
@@ -29,11 +29,11 @@ component RemoveOption inherits Rectangle {
 }
 
 component Card inherits Rectangle {
-    in property <length> inset: 26px;
+    in property <length> inset: 22px;
     background: Theme.mantle;
     border-color: Theme.surface0;
     border-width: 1px;
-    border-radius: 16px;
+    border-radius: 14px;
     VerticalLayout {
         padding: root.inset;
         spacing: 14px;
@@ -65,6 +65,59 @@ component Stat inherits Rectangle {
     }
 }
 
+component DetailMetric inherits VerticalLayout {
+    in property <string> value;
+    in property <string> label;
+    in property <color> value-color: Theme.text;
+
+    min-width: 88px;
+    horizontal-stretch: 1;
+    alignment: center;
+    spacing: 3px;
+    Text {
+        text: root.value;
+        color: root.value-color;
+        font-size: 16px;
+        font-weight: 700;
+        overflow: elide;
+    }
+    Text {
+        text: root.label;
+        color: Theme.overlay1;
+        font-size: 12px;
+        overflow: elide;
+    }
+}
+
+component MetaPill inherits Rectangle {
+    in property <string> label;
+    in property <bool> clickable: false;
+    callback clicked();
+
+    height: 32px;
+    preferred-width: lbl.preferred-width + 26px;
+    border-radius: 16px;
+    background: root.clickable && ta.has-hover ? Theme.surface0 : Theme.mantle;
+    border-width: 1px;
+    border-color: root.clickable && ta.has-hover ? Theme.blue : Theme.surface1;
+    animate background { duration: 140ms; }
+    animate border-color { duration: 140ms; }
+
+    ta := TouchArea {
+        enabled: root.clickable;
+        mouse-cursor: root.clickable ? MouseCursor.pointer : MouseCursor.default;
+        clicked => { root.clicked(); }
+    }
+    lbl := Text {
+        text: root.label;
+        color: Theme.subtext1;
+        font-size: 12px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
 export component DetailsView inherits Rectangle {
     in property <UiPackage> pkg;
     in property <UiPackageDetails> details;
@@ -72,11 +125,9 @@ export component DetailsView inherits Rectangle {
     in property <[UiPackage]> suggestions;
     in property <[image]> screenshots;
     in property <bool> can-forward: false;
-    // Set when the active backend cannot answer details for this page.
     in property <string> unsupported-text: "";
     in property <bool> can-install: true;
     in property <bool> can-remove: true;
-    // True while an overlay (console, script dialog) owns the keyboard.
     in property <bool> keys-blocked: false;
     callback forward-clicked();
     in property <UiSpecialCase> special-case;
@@ -103,31 +154,34 @@ export component DetailsView inherits Rectangle {
     callback view-all-addons-clicked();
     callback copy-to-clipboard(string);
     callback show-console();
+    in-out property <string> search-query;
+    callback search-edited(string);
+    callback search-submitted(string);
 
-    // A script is shown on the same page as a package, with a few differences.
     property <bool> is-script: root.pkg.repo == "script";
-    // A local .pkg.tar.* file uses this page too, but has no plan/screenshots.
     property <bool> is-local-package: root.pkg.repo == "local";
     property <bool> show-uninstall-modal: false;
-    // A new page opens at its top, not where the previous page was scrolled to.
+    property <bool> show-breakdown: false;
+    property <bool> deps-expanded: false;
     property <string> shown-name: root.pkg.name;
-    changed shown-name => { scroll.content-y = 0px; }
+    changed shown-name => {
+        scroll.content-y = 0px;
+        root.show-breakdown = false;
+        root.deps-expanded = false;
+    }
 
     function scroll-to(y: length) {
         scroll.content-y = min(0px, max(scroll.height - scroll.content-height, y));
     }
     init => { details-keys.focus(); }
-    // Index of the screenshot shown big, -1 = viewer closed.
+
     property <int> viewer-index: -1;
     property <color> accent: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
     property <bool> busy: root.install-state.phase == OpPhase.running;
-    // Is the running / finished transaction about *this* package?
     property <bool> mine: root.install-state.target == root.pkg.name && root.install-state.phase != OpPhase.idle;
 
     background: Theme.base;
 
-    // Keyboard: Esc / Backspace / Alt+← = back, Alt+→ = forward, PageUp/PageDown/
-    // Space/Home/End/↑/↓ scroll the page.
     details-keys := FocusScope {
         key-pressed(e) => {
             if root.keys-blocked || root.viewer-index >= 0 {
@@ -178,88 +232,118 @@ export component DetailsView inherits Rectangle {
 
     VerticalLayout {
         TopBar {
+            show-search: true;
+            search-query <=> root.search-query;
+            search-edited(t) => { root.search-edited(t); }
+            search-submitted(t) => { root.search-submitted(t); }
             PillButton { text: Strings.back-short; clicked => { root.back-clicked(); } }
             PillButton { text: Strings.forward-label; enabled: root.can-forward; clicked => { root.forward-clicked(); } }
         }
 
-        // A Flickable's own layout info is "as big as my content", so inside a
-        // layout it never grows past it. Wrap it and give it the wrapper's
-        // exact size instead.
         Rectangle {
-          vertical-stretch: 1;
-          scroll := Flickable {
-            width: parent.width;
-            height: parent.height;
-            // Content fills the width, and is at least as tall as the window
-            // so the spacer below can push "You might also like" to the bottom.
-            content-width: self.width;
-            content-height: max(content.preferred-height, self.height);
-            content := VerticalLayout {
-                width: scroll.width;
-                height: max(self.preferred-height, scroll.height);
-                padding-left: 64px;
-                padding-right: 64px;
-                padding-top: 40px;
-                padding-bottom: 64px;
-                spacing: 32px;
+            vertical-stretch: 1;
+            scroll := Flickable {
+                width: parent.width;
+                height: parent.height;
+                content-width: self.width;
+                content-height: max(content.preferred-height, self.height);
 
-                if root.local-error != "" : Rectangle {
-                    background: Theme.red.transparentize(0.88);
-                    border-color: Theme.red;
-                    border-width: 1px;
-                    border-radius: 10px;
+                content := HorizontalLayout {
+                    width: scroll.width;
+                    padding-left: 36px;
+                    padding-right: 36px;
+                    padding-top: 28px;
+                    padding-bottom: 64px;
+                    spacing: 32px;
+                    alignment: start;
+
+                    // ── Left main column ───────────────────────────────────
                     VerticalLayout {
-                        padding: 12px;
-                        Text { text: root.local-error; color: Theme.red; font-size: 13px; wrap: word-wrap; }
-                    }
-                }
+                        horizontal-stretch: 1;
+                        spacing: 22px;
+                        alignment: start;
 
-                // ---- Header ------------------------------------------------
-                HorizontalLayout {
-                    spacing: 26px;
+                        if root.local-error != "" : Rectangle {
+                            background: Theme.red.transparentize(0.88);
+                            border-color: Theme.red;
+                            border-width: 1px;
+                            border-radius: 10px;
+                            VerticalLayout {
+                                padding: 12px;
+                                Text { text: root.local-error; color: Theme.red; font-size: 13px; wrap: word-wrap; }
+                            }
+                        }
 
-                    if root.pkg.icon.width > 0 : Image {
-                        source: root.pkg.icon;
-                        width: 96px;
-                        height: 96px;
-                    }
-                    if root.pkg.icon.width == 0 : Rectangle {
-                        width: 96px;
-                        height: 96px;
-                        background: root.accent;
-                        border-radius: 22px;
-                    }
+                        // Repo eyebrow + title + badges
+                        VerticalLayout {
+                            spacing: 6px;
 
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 8px;
-
-                        HorizontalLayout {
-                            spacing: 14px;
-                            alignment: start;
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 8px;
+                                TouchArea {
+                                    enabled: !root.is-script;
+                                    mouse-cursor: root.is-script ? MouseCursor.default : MouseCursor.pointer;
+                                    clicked => { root.open-url(root.pkg.repo, root.pkg.name); }
+                                    Text {
+                                        text: root.is-script ? Strings.badge-addon : (root.is-local-package ? Strings.badge-local-repo : root.pkg.repo);
+                                        color: root.is-script ? Theme.mauve : Theme.blue;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                    }
+                                }
+                                if root.details.is-meta : Rectangle {
+                                    width: meta-txt.width + 16px;
+                                    height: 20px;
+                                    border-radius: 10px;
+                                    background: Theme.blue.transparentize(0.85);
+                                    meta-txt := Text {
+                                        text: Strings.badge-meta;
+                                        color: Theme.blue;
+                                        font-size: 10px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                if root.is-local-package : Rectangle {
+                                    width: local-txt.width + 16px;
+                                    height: 20px;
+                                    border-radius: 10px;
+                                    background: Theme.blue.transparentize(0.82);
+                                    local-txt := Text {
+                                        text: Strings.badge-local-file;
+                                        color: Theme.blue;
+                                        font-size: 10px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
 
                             HorizontalLayout {
                                 spacing: 8px;
+                                alignment: start;
                                 TouchArea {
                                     width: pretty-name-txt.width;
                                     height: pretty-name-txt.height;
-                                    mouse-cursor: pointer;
+                                    mouse-cursor: MouseCursor.pointer;
                                     clicked => { root.copy-to-clipboard(root.pkg.pretty-name); }
                                     pretty-name-txt := Text {
                                         text: root.pkg.pretty-name;
                                         color: Theme.text;
                                         font-size: 30px;
-                                        font-weight: 700;
+                                        font-weight: 800;
                                         letter-spacing: -0.5px;
-                                        vertical-alignment: bottom;
                                     }
                                 }
                                 if !root.pkg.is-same-name : Rectangle {
                                     width: 16px;
                                     height: 16px;
-                                    y: 14px;
+                                    y: 12px;
                                     info-ta := TouchArea {
-                                        mouse-cursor: pointer;
+                                        mouse-cursor: MouseCursor.pointer;
                                         clicked => { root.copy-to-clipboard(root.pkg.name); }
                                     }
                                     Image {
@@ -269,7 +353,6 @@ export component DetailsView inherits Rectangle {
                                         colorize: info-ta.has-hover ? Theme.text : Theme.overlay0;
                                         animate colorize { duration: 150ms; }
                                     }
-                                    // Tooltip with the real package name.
                                     Rectangle {
                                         x: (16px - (tooltip-txt.width + 16px)) / 2;
                                         y: -30px;
@@ -294,583 +377,608 @@ export component DetailsView inherits Rectangle {
                                     }
                                 }
                             }
+                        }
 
-                            HorizontalLayout {
-                                spacing: 8px;
-                                y: 8px;
-                                if root.pkg.installed : Rectangle {
-                                    width: installed-txt.width + 20px;
-                                    height: 24px;
-                                    border-radius: 12px;
-                                    background: Theme.green.transparentize(0.85);
-                                    installed-txt := Text {
-                                        text: Strings.badge-installed;
-                                        color: Theme.green;
-                                        font-size: 11px;
-                                        font-weight: 700;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                }
-                                if root.details.is-meta : Rectangle {
-                                    width: meta-txt.width + 20px;
-                                    height: 24px;
-                                    border-radius: 12px;
-                                    background: Theme.blue.transparentize(0.85);
-                                    meta-txt := Text {
-                                        text: Strings.badge-meta;
-                                        color: Theme.blue;
-                                        font-size: 11px;
-                                        font-weight: 700;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                }
-                                if root.is-local-package : Rectangle {
-                                    width: local-txt.width + 20px;
-                                    height: 24px;
-                                    border-radius: 12px;
-                                    background: Theme.blue.transparentize(0.82);
-                                    local-txt := Text {
-                                        text: Strings.badge-local-file;
-                                        color: Theme.blue;
-                                        font-size: 11px;
-                                        font-weight: 700;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                }
-                                Rectangle {
-                                    width: repo-txt.width + 20px;
-                                    height: 24px;
-                                    border-radius: 12px;
-                                    background: root.is-script ? Theme.mauve.transparentize(0.82)
-                                        : (repo-ta.has-hover ? Theme.surface2 : Theme.surface1);
-                                    animate background { duration: 150ms; }
-                                    repo-ta := TouchArea {
-                                        enabled: !root.is-script;
-                                        mouse-cursor: root.is-script ? MouseCursor.default : MouseCursor.pointer;
-                                        clicked => { root.open-url(root.pkg.repo, root.pkg.name); }
-                                    }
-                                    repo-txt := Text {
-                                        text: root.is-script ? Strings.badge-addon : (root.is-local-package ? Strings.badge-local-repo : root.pkg.repo);
-                                        color: root.is-script ? Theme.mauve : Theme.subtext0;
-                                        font-size: 11px;
-                                        font-weight: 700;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                }
+                        // Icon + 4-column metric strip
+                        HorizontalLayout {
+                            spacing: 20px;
+                            alignment: start;
+
+                            if root.pkg.icon.width > 0 : Image {
+                                source: root.pkg.icon;
+                                width: 64px;
+                                height: 64px;
+                            }
+                            if root.pkg.icon.width == 0 : Rectangle {
+                                width: 64px;
+                                height: 64px;
+                                background: root.accent;
+                                border-radius: 16px;
+                            }
+
+                            DetailMetric {
+                                value: root.pkg.version;
+                                label: Strings.metric-version;
+                            }
+                            Rectangle { width: 1px; background: Theme.surface0; }
+                            DetailMetric {
+                                value: root.is-script
+                                    ? root.script-info.download
+                                    : (root.details.is-loading ? "…" : root.details.total-download-str);
+                                label: Strings.metric-download;
+                            }
+                            Rectangle { width: 1px; background: Theme.surface0; }
+                            DetailMetric {
+                                value: root.is-script
+                                    ? root.script-info.installed-size
+                                    : (root.details.is-loading ? "…" : root.details.total-installed-str);
+                                label: Strings.metric-installed-size;
+                            }
+                            Rectangle { width: 1px; background: Theme.surface0; }
+                            DetailMetric {
+                                value: root.pkg.installed ? Strings.badge-installed : Strings.badge-not-installed;
+                                label: Strings.metric-status;
+                                value-color: root.pkg.installed ? Theme.green : Theme.text;
                             }
                         }
 
-                        Text {
-                            text: root.pkg.description;
-                            color: Theme.subtext0;
-                            font-size: 14px;
-                            wrap: word-wrap;
-                            max-width: 560px;
-                        }
+                        // Split action buttons + install summary
+                        VerticalLayout {
+                            spacing: 10px;
 
-                        if root.details.is-meta : Text {
-                            text: Strings.meta-explanation;
-                            color: Theme.subtext1;
-                            font-size: 13px;
-                            wrap: word-wrap;
-                            max-width: 560px;
-                        }
-
-                        Text {
-                            text: Strings.version-prefix + root.pkg.version;
-                            color: Theme.overlay1;
-                            font-size: 12px;
-                        }
-
-                        if root.special-case.is-addon-for != "" : Rectangle {
-                            background: Theme.surface0;
-                            border-radius: 8px;
-                            height: 32px;
                             HorizontalLayout {
-                                padding-left: 12px;
-                                padding-right: 12px;
-                                spacing: 12px;
                                 alignment: start;
-                                Text { text: Strings.addon-for-prefix; color: Theme.subtext0; font-size: 13px; vertical-alignment: center; }
-                                TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { root.addon-clicked(root.special-case.is-addon-for); }
+                                spacing: 10px;
+
+                                if root.is-script : HorizontalLayout {
+                                    spacing: 10px;
+                                    Rectangle {
+                                        width: 148px;
+                                        height: 42px;
+                                        background: root.script-info.installed ? Theme.surface0 : Theme.blue;
+                                        border-color: Theme.blue;
+                                        border-width: root.script-info.installed ? 1px : 0px;
+                                        border-radius: 21px;
+                                        opacity: root.busy ? 0.5 : 1.0;
+                                        TouchArea {
+                                            enabled: !root.busy;
+                                            mouse-cursor: MouseCursor.pointer;
+                                            clicked => { root.run-script-clicked(); }
+                                        }
+                                        Text {
+                                            text: root.script-info.installed ? Strings.run-again : Strings.run-addon;
+                                            color: root.script-info.installed ? Theme.blue : Theme.crust;
+                                            font-size: 14px;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    if root.script-info.can-uninstall : Rectangle {
+                                        width: 128px;
+                                        height: 42px;
+                                        background: Theme.surface0;
+                                        border-color: Theme.red;
+                                        border-width: 1px;
+                                        border-radius: 21px;
+                                        opacity: root.busy ? 0.5 : 1.0;
+                                        TouchArea {
+                                            enabled: !root.busy;
+                                            mouse-cursor: MouseCursor.pointer;
+                                            clicked => { root.uninstall-script-clicked(); }
+                                        }
+                                        Text {
+                                            text: Strings.uninstall;
+                                            color: Theme.red;
+                                            font-size: 14px;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+
+                                if root.is-local-package && root.local-error == "" : Rectangle {
+                                    width: 148px;
+                                    height: 42px;
+                                    background: Theme.blue;
+                                    border-radius: 21px;
+                                    opacity: root.busy && root.mine ? 0.5 : 1.0;
+                                    TouchArea {
+                                        enabled: !root.busy;
+                                        mouse-cursor: MouseCursor.pointer;
+                                        clicked => { root.install-file-clicked(); }
+                                    }
                                     Text {
-                                        text: root.special-case.is-addon-for;
-                                        color: root.accent;
-                                        font-size: 13px;
+                                        text: root.busy && root.mine ? Strings.working : root.local-install-label;
+                                        color: Theme.crust;
+                                        font-size: 14px;
                                         font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                if !root.is-script && !root.is-local-package && (root.pkg.installed ? root.can-remove : root.can-install) : Rectangle {
+                                    min-width: 144px;
+                                    preferred-width: cta-lbl.preferred-width + 44px;
+                                    height: 42px;
+                                    background: root.pkg.installed ? Theme.surface0 : Theme.blue;
+                                    border-color: root.pkg.installed ? Theme.red : Theme.blue;
+                                    border-width: root.pkg.installed ? 1px : 0px;
+                                    border-radius: 21px;
+                                    opacity: root.busy && !root.mine ? 0.5 : 1.0;
+                                    TouchArea {
+                                        enabled: !root.busy;
+                                        mouse-cursor: MouseCursor.pointer;
+                                        clicked => {
+                                            if root.pkg.installed { root.show-uninstall-modal = true; }
+                                            else { root.install-clicked(); }
+                                        }
+                                    }
+                                    cta-lbl := Text {
+                                        text: root.pkg.installed
+                                            ? (root.busy && root.mine ? Strings.uninstalling : Strings.remove)
+                                            : (root.details.is-meta && root.details.meta-install-count > 1
+                                                ? Strings.install-meta-prefix + root.details.meta-install-count + Strings.install-meta-suffix
+                                                : (root.busy && root.mine ? Strings.installing : Strings.install));
+                                        color: root.pkg.installed ? Theme.red : Theme.crust;
+                                        font-size: 14px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                if !root.is-script && !root.is-local-package : Rectangle {
+                                    width: 42px;
+                                    height: 42px;
+                                    border-radius: 21px;
+                                    background: chev-ta.has-hover ? Theme.blue.brighter(0.12) : Theme.blue;
+                                    animate background { duration: 140ms; }
+                                    chev-ta := TouchArea {
+                                        mouse-cursor: MouseCursor.pointer;
+                                        clicked => { root.show-breakdown = !root.show-breakdown; }
+                                    }
+                                    Text {
+                                        text: root.show-breakdown ? "⌃" : "⌄";
+                                        color: Theme.crust;
+                                        font-size: 16px;
+                                        font-weight: 800;
+                                        horizontal-alignment: center;
                                         vertical-alignment: center;
                                     }
                                 }
                             }
-                        }
-                    }
 
-                    Rectangle { horizontal-stretch: 1; }
+                            if !root.is-script && !root.is-local-package && !root.details.is-loading && root.details.plan-ok : Text {
+                                text: Strings.install-from-prefix + root.pkg.repo + ". " + root.details.total-download-str + Strings.install-download-suffix;
+                                color: Theme.overlay1;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                            if !root.is-script && !root.is-local-package && root.details.is-loading : Text {
+                                text: Strings.calculating-download;
+                                color: Theme.overlay1;
+                                font-size: 12px;
+                            }
+                            if !root.is-script && !root.is-local-package && !root.details.is-loading && !root.details.plan-ok : Text {
+                                text: Strings.no-install-plan;
+                                color: Theme.overlay1;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                            if root.details.is-meta && root.pkg.installed : Text {
+                                text: Strings.meta-remove-note;
+                                color: Theme.overlay1;
+                                font-size: 11px;
+                                wrap: word-wrap;
+                            }
+                        }
 
-                    if root.is-script : VerticalLayout {
-                        alignment: center;
-                        spacing: 8px;
-                        Rectangle {
-                            width: 152px;
-                            height: 44px;
-                            background: root.script-info.installed ? Theme.surface0 : root.accent;
-                            border-color: root.accent;
-                            border-width: root.script-info.installed ? 1px : 0px;
-                            border-radius: 10px;
-                            opacity: root.busy ? 0.5 : 1.0;
-                            TouchArea {
-                                enabled: !root.busy;
-                                mouse-cursor: pointer;
-                                clicked => { root.run-script-clicked(); }
-                            }
-                            Text {
-                                text: root.script-info.installed ? Strings.run-again : Strings.run-addon;
-                                color: root.script-info.installed ? root.accent : Theme.crust;
-                                font-size: 14px;
-                                font-weight: 700;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
+                        // Transaction progress
+                        if root.mine : ProgressCard {
+                            state: root.install-state;
+                            console-clicked => { root.show-console(); }
                         }
-                        if root.script-info.can-uninstall : Rectangle {
-                            width: 152px;
-                            height: 44px;
-                            background: Theme.surface0;
-                            border-color: Theme.red;
-                            border-width: 1px;
-                            border-radius: 10px;
-                            opacity: root.busy ? 0.5 : 1.0;
-                            TouchArea {
-                                enabled: !root.busy;
-                                mouse-cursor: pointer;
-                                clicked => { root.uninstall-script-clicked(); }
+
+                        // Expandable download breakdown (toggled by chevron)
+                        if !root.is-script && !root.is-local-package && root.show-breakdown && !root.details.is-loading && root.details.plan-ok : Card {
+                            HorizontalLayout {
+                                alignment: space-between;
+                                Text { text: Strings.download-title; color: Theme.text; font-size: 16px; font-weight: 700; vertical-alignment: center; }
+                                Text { text: root.details.download-size-str; color: root.accent; font-size: 22px; font-weight: 700; vertical-alignment: center; }
                             }
-                            Text {
-                                text: Strings.uninstall;
-                                color: Theme.red;
-                                font-size: 14px;
-                                font-weight: 700;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-                    if root.is-local-package && root.local-error == "" : VerticalLayout {
-                        alignment: center;
-                        Rectangle {
-                            width: 152px;
-                            height: 44px;
-                            background: root.accent;
-                            border-radius: 10px;
-                            opacity: root.busy && root.mine ? 0.5 : 1.0;
-                            TouchArea {
-                                enabled: !root.busy;
-                                mouse-cursor: pointer;
-                                clicked => { root.install-file-clicked(); }
-                            }
-                            Text {
-                                text: root.busy && root.mine ? Strings.working : root.local-install-label;
-                                color: Theme.crust;
-                                font-size: 14px;
-                                font-weight: 700;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-                    if !root.is-script && !root.is-local-package && (root.pkg.installed ? root.can-remove : root.can-install) : VerticalLayout {
-                        alignment: center;
-                        Rectangle {
-                            width: 152px;
-                            height: 44px;
-                            background: root.pkg.installed ? Theme.surface0 : root.accent;
-                            border-color: root.pkg.installed ? Theme.red : root.accent;
-                            border-width: root.pkg.installed ? 1px : 0px;
-                            border-radius: 10px;
-                            opacity: root.busy && !root.mine ? 0.5 : 1.0;
-                            TouchArea {
-                                enabled: !root.busy;
-                                clicked => {
-                                    if root.pkg.installed { root.show-uninstall-modal = true; }
-                                    else { root.install-clicked(); }
+                            Rectangle {
+                                height: 8px;
+                                border-radius: 4px;
+                                background: Theme.surface1;
+                                clip: true;
+                                HorizontalLayout {
+                                    Rectangle { background: Theme.progress-remaining; horizontal-stretch: max(0.0001, root.details.installed-ratio); }
+                                    Rectangle { background: Theme.progress-deps; horizontal-stretch: max(0.0001, root.details.new-ratio); }
+                                    Rectangle { background: Theme.progress-app; horizontal-stretch: max(0.0001, root.details.app-ratio); }
                                 }
                             }
-                            Text {
-                                text: root.pkg.installed
-                                    ? (root.busy && root.mine ? Strings.uninstalling : Strings.remove)
-                                    : (root.details.is-meta && root.details.meta-install-count > 1
-                                        ? Strings.install-meta-prefix + root.details.meta-install-count + Strings.install-meta-suffix
-                                        : (root.busy && root.mine ? Strings.installing : Strings.install));
-                                color: root.pkg.installed ? Theme.red : Theme.crust;
-                                font-size: 14px;
-                                font-weight: 700;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                            HorizontalLayout {
+                                spacing: 20px;
+                                Legend { dot: Theme.progress-remaining; text: Strings.legend-already-disk + root.details.installed-deps-size-str; }
+                                Legend { dot: Theme.progress-deps; text: Strings.legend-new-deps + root.details.new-deps-size-str; }
+                                Legend { dot: Theme.progress-app; text: Strings.legend-app-itself + root.details.app-size-str; }
+                            }
+                            Rectangle { height: 1px; background: Theme.surface0; }
+                            HorizontalLayout {
+                                Stat { label: Strings.stat-total-download; value: root.details.total-download-str; }
+                                Rectangle { horizontal-stretch: 1; }
+                                Stat { label: Strings.stat-total-installed; value: root.details.total-installed-str; align: TextHorizontalAlignment.center; }
+                                Rectangle { horizontal-stretch: 1; }
+                                Stat { label: Strings.net-upgrade; value: root.details.net-upgrade-str; value-color: root.accent; align: TextHorizontalAlignment.right; }
                             }
                         }
-                        if root.details.is-meta && root.pkg.installed : Text {
-                            text: Strings.meta-remove-note;
-                            color: Theme.overlay1;
-                            font-size: 11px;
-                            wrap: word-wrap;
-                            max-width: 240px;
-                            horizontal-alignment: center;
-                        }
-                    }
-                }
 
-                // ---- Transaction progress ---------------------------------
-                if root.mine : ProgressCard {
-                    state: root.install-state;
-                    console-clicked => { root.show-console(); }
-                }
-
-                // ---- What you'll download (add-on packages) -----------------
-                if root.is-script : Card {
-                    HorizontalLayout {
-                        alignment: space-between;
-                        Text {
-                            text: root.script-running
-                                ? (root.script-progress >= 0.98 ? Strings.op-finishing : Strings.working)
-                                : Strings.download-title;
-                            color: Theme.text;
-                            font-size: 16px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                        }
-                        Text {
-                            text: root.script-running ? round(root.script-progress * 100) + "%" : root.script-info.download;
-                            color: root.accent;
-                            font-size: 26px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    VerticalLayout {
-                        spacing: 14px;
-
-                        // Running: how far the add-on package got. Idle: how much of the free space it needs.
-                        Rectangle {
-                            height: 8px;
-                            border-radius: 4px;
-                            background: Theme.surface1;
-                            clip: true;
+                        // Add-on script download & space card
+                        if root.is-script : Card {
+                            HorizontalLayout {
+                                alignment: space-between;
+                                Text {
+                                    text: root.script-running
+                                        ? (root.script-progress >= 0.98 ? Strings.op-finishing : Strings.working)
+                                        : Strings.download-title;
+                                    color: Theme.text;
+                                    font-size: 16px;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: root.script-running ? round(root.script-progress * 100) + "%" : root.script-info.download;
+                                    color: root.accent;
+                                    font-size: 24px;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                }
+                            }
                             Rectangle {
-                                x: 0px;
-                                width: parent.width * (root.script-running
-                                    ? max(0.01, min(1.0, root.script-progress))
-                                    : max(0.0, min(1.0, root.script-info.space-ratio)));
-                                background: root.script-info.low-space && !root.script-running ? Theme.red : Theme.mauve;
-                                animate width { duration: 350ms; easing: ease-out; }
+                                height: 8px;
+                                border-radius: 4px;
+                                background: Theme.surface1;
+                                clip: true;
+                                Rectangle {
+                                    x: 0px;
+                                    width: parent.width * (root.script-running
+                                        ? max(0.01, min(1.0, root.script-progress))
+                                        : max(0.0, min(1.0, root.script-info.space-ratio)));
+                                    background: root.script-info.low-space && !root.script-running ? Theme.red : Theme.mauve;
+                                    animate width { duration: 350ms; easing: ease-out; }
+                                }
                             }
-                        }
-
-                        if root.script-info.needs-confirm : HorizontalLayout {
-                            spacing: 12px;
-                            Text {
-                                horizontal-stretch: 1;
-                                text: Strings.script-values-note;
+                            if root.script-info.needs-confirm : HorizontalLayout {
+                                spacing: 12px;
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: Strings.script-values-note;
+                                    color: Theme.subtext0;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                    vertical-alignment: center;
+                                }
+                                PillButton {
+                                    text: Strings.calculate-size;
+                                    clicked => { root.eval-script-clicked(); }
+                                }
+                            }
+                            if root.script-running : HorizontalLayout {
+                                spacing: 12px;
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: root.script-progress-label;
+                                    color: Theme.subtext0;
+                                    font-size: 12px;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                }
+                                if root.script-minimized : PillButton {
+                                    text: Strings.show-window;
+                                    clicked => { root.show-script-clicked(); }
+                                }
+                            }
+                            if !root.script-running : HorizontalLayout {
+                                spacing: 24px;
+                                Legend { dot: Theme.mauve; text: Strings.legend-needed-prefix + root.script-info.extracted; }
+                                Legend { dot: Theme.progress-remaining; text: Strings.legend-free-prefix + root.script-info.free; }
+                            }
+                            Rectangle { height: 1px; background: Theme.surface0; }
+                            HorizontalLayout {
+                                Stat { label: Strings.stat-total-download; value: root.script-info.download; }
+                                Rectangle { horizontal-stretch: 1; }
+                                Stat { label: Strings.stat-needed-installing; value: root.script-info.extracted; align: TextHorizontalAlignment.center; }
+                                Rectangle { horizontal-stretch: 1; }
+                                Stat { label: Strings.stat-total-installed; value: root.script-info.installed-size; value-color: root.accent; align: TextHorizontalAlignment.right; }
+                            }
+                            if root.script-info.low-space : Text {
+                                text: Strings.low-space-warning;
+                                color: Theme.red;
+                                font-size: 13px;
+                                font-weight: 700;
+                                wrap: word-wrap;
+                            }
+                            if root.script-info.note != "" : Text {
+                                text: root.script-info.note;
                                 color: Theme.subtext0;
                                 font-size: 12px;
                                 wrap: word-wrap;
-                                vertical-alignment: center;
-                            }
-                            PillButton {
-                                text: Strings.calculate-size;
-                                clicked => { root.eval-script-clicked(); }
                             }
                         }
 
-                        if root.script-running : HorizontalLayout {
-                            spacing: 12px;
+                        // Screenshots strip
+                        if root.screenshots.length > 0 && !root.is-local-package : ScreenshotGallery {
+                            images: root.screenshots;
+                            accent: root.accent;
+                            shot-w: 390px;
+                            shot-h: 224px;
+                            show-scrollbar: false;
+                            shot-clicked(i) => { root.viewer-index = i; }
+                        }
+
+                        // About this package
+                        VerticalLayout {
+                            spacing: 8px;
                             Text {
-                                horizontal-stretch: 1;
-                                text: root.script-progress-label;
+                                text: Strings.about-package;
+                                color: Theme.text;
+                                font-size: 18px;
+                                font-weight: 800;
+                            }
+                            Text {
+                                text: root.pkg.description;
                                 color: Theme.subtext0;
-                                font-size: 12px;
-                                overflow: elide;
-                                vertical-alignment: center;
+                                font-size: 14px;
+                                wrap: word-wrap;
                             }
-                            if root.script-minimized : PillButton {
-                                text: Strings.show-window;
-                                clicked => { root.show-script-clicked(); }
+                            if root.details.is-meta : Text {
+                                text: Strings.meta-explanation;
+                                color: Theme.subtext1;
+                                font-size: 13px;
+                                wrap: word-wrap;
                             }
-                        }
-                        if !root.script-running : HorizontalLayout {
-                            spacing: 24px;
-                            Legend { dot: Theme.mauve; text: Strings.legend-needed-prefix + root.script-info.extracted; }
-                            Legend { dot: Theme.progress-remaining; text: Strings.legend-free-prefix + root.script-info.free; }
-                        }
-
-                        Rectangle { height: 1px; background: Theme.surface0; }
-
-                        HorizontalLayout {
-                            Stat { label: Strings.stat-total-download; value: root.script-info.download; }
-                            Rectangle { horizontal-stretch: 1; }
-                            Stat { label: Strings.stat-needed-installing; value: root.script-info.extracted; align: TextHorizontalAlignment.center; }
-                            Rectangle { horizontal-stretch: 1; }
-                            Stat { label: Strings.stat-total-installed; value: root.script-info.installed-size; value-color: root.accent; align: TextHorizontalAlignment.right; }
-                        }
-
-                        if root.script-info.low-space : Text {
-                            text: Strings.low-space-warning;
-                            color: Theme.red;
-                            font-size: 13px;
-                            font-weight: 700;
-                            wrap: word-wrap;
-                        }
-                        if root.script-info.note != "" : Text {
-                            text: root.script-info.note;
-                            color: Theme.subtext0;
-                            font-size: 12px;
-                            wrap: word-wrap;
-                        }
-                    }
-                }
-
-                // ---- Download summary -------------------------------------
-                if !root.is-script && !root.is-local-package : Card {
-                    HorizontalLayout {
-                        alignment: space-between;
-                        Text { text: Strings.download-title; color: Theme.text; font-size: 16px; font-weight: 700; vertical-alignment: center; }
-                        if !root.details.is-loading : Text {
-                            text: root.details.download-size-str;
-                            color: root.accent;
-                            font-size: 26px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    if root.details.is-loading : Text {
-                        text: Strings.calculating-download;
-                        color: Theme.overlay1;
-                        font-size: 13px;
-                    }
-
-                    if !root.details.is-loading && !root.details.plan-ok : Text {
-                        text: Strings.no-install-plan;
-                        color: Theme.overlay1;
-                        font-size: 13px;
-                        wrap: word-wrap;
-                    }
-
-                    if !root.details.is-loading && root.details.plan-ok : VerticalLayout {
-                        spacing: 14px;
-
-                        // Segment widths are the real proportions of the footprint.
-                        Rectangle {
-                            height: 8px;
-                            border-radius: 4px;
-                            background: Theme.surface1;
-                            clip: true;
-                            HorizontalLayout {
-                                Rectangle { background: Theme.progress-remaining; horizontal-stretch: max(0.0001, root.details.installed-ratio); }
-                                Rectangle { background: Theme.progress-deps; horizontal-stretch: max(0.0001, root.details.new-ratio); }
-                                Rectangle { background: Theme.progress-app; horizontal-stretch: max(0.0001, root.details.app-ratio); }
-                            }
-                        }
-
-                        HorizontalLayout {
-                            spacing: 24px;
-                            Legend { dot: Theme.progress-remaining; text: Strings.legend-already-disk + root.details.installed-deps-size-str; }
-                            Legend { dot: Theme.progress-deps; text: Strings.legend-new-deps + root.details.new-deps-size-str; }
-                            Legend { dot: Theme.progress-app; text: Strings.legend-app-itself + root.details.app-size-str; }
-                        }
-
-                        Rectangle { height: 1px; background: Theme.surface0; }
-
-                        // pacman-style transaction summary
-                        HorizontalLayout {
-                            Stat { label: Strings.stat-total-download; value: root.details.total-download-str; }
-                            Rectangle { horizontal-stretch: 1; }
-                            Stat { label: Strings.stat-total-installed; value: root.details.total-installed-str; align: TextHorizontalAlignment.center; }
-                            Rectangle { horizontal-stretch: 1; }
-                            Stat { label: Strings.net-upgrade; value: root.details.net-upgrade-str; value-color: root.accent; align: TextHorizontalAlignment.right; }
-                        }
-                    }
-                }
-
-                // ---- Addons / language packs -------------------------------
-                if root.special-case.is-special && !root.is-local-package : Card {
-                    HorizontalLayout {
-                        alignment: space-between;
-                        Text { text: root.special-case.type-name; color: Theme.text; font-size: 16px; font-weight: 700; vertical-alignment: center; }
-                        if root.special-case.items.length > 6 : PillButton {
-                            text: Strings.view-more;
-                            clicked => { root.view-all-addons-clicked(); }
-                        }
-                    }
-
-                    VerticalLayout {
-                        spacing: 0px;
-                        for item[idx] in root.special-case.items : Rectangle {
-                            visible: idx < 6;
-                            height: self.visible ? 50px : 0px;
-                            VerticalLayout {
-                                alignment: start;
-                                Rectangle {
-                                    height: 38px;
-                                    background: addon-ta.has-hover ? Theme.surface0 : transparent;
-                                    border-radius: 8px;
-                                    addon-ta := TouchArea {
-                                        mouse-cursor: pointer;
-                                        clicked => { root.addon-clicked(item.pkg-name); }
-                                    }
-                                    HorizontalLayout {
-                                        padding-left: 12px;
-                                        padding-right: 12px;
-                                        alignment: space-between;
-                                        Text { text: item.name; color: Theme.text; font-size: 14px; vertical-alignment: center; }
-                                        Text { text: item.pkg-name; color: Theme.subtext0; font-size: 12px; vertical-alignment: center; }
+                            if root.special-case.is-addon-for != "" : Rectangle {
+                                background: Theme.surface0;
+                                border-radius: 8px;
+                                height: 32px;
+                                HorizontalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 12px;
+                                    spacing: 12px;
+                                    alignment: start;
+                                    Text { text: Strings.addon-for-prefix; color: Theme.subtext0; font-size: 13px; vertical-alignment: center; }
+                                    TouchArea {
+                                        mouse-cursor: MouseCursor.pointer;
+                                        clicked => { root.addon-clicked(root.special-case.is-addon-for); }
+                                        Text {
+                                            text: root.special-case.is-addon-for;
+                                            color: root.accent;
+                                            font-size: 13px;
+                                            font-weight: 700;
+                                            vertical-alignment: center;
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                }
 
-                // ---- Screenshots (slider with arrows, like Google Play) ----
-                if root.screenshots.length > 0 && !root.is-local-package : VerticalLayout {
-                    spacing: 14px;
-                    Text { text: Strings.screenshots; color: Theme.text; font-size: 18px; font-weight: 700; }
-                    ScreenshotGallery {
-                        images: root.screenshots;
-                        accent: root.accent;
-                        shot-clicked(i) => { root.viewer-index = i; }
-                    }
-                }
-
-                // ---- Dependencies ------------------------------------------
-                if !root.is-script && !root.is-local-package && !root.details.is-loading && root.details.is-meta && root.details.members.length > 0 : Card {
-                    VerticalLayout {
-                        spacing: 10px;
-                        Text {
-                            text: Strings.meta-contains-prefix + root.details.members.length + Strings.meta-contains-suffix;
-                            color: Theme.text;
-                            font-size: 16px;
-                            font-weight: 700;
-                        }
-                        Text {
-                            text: root.details.meta-summary-str;
-                            color: Theme.subtext0;
-                            font-size: 12px;
-                        }
-                        if root.details.meta-missing-str != "" : Text {
-                            text: root.details.meta-missing-str;
-                            color: Theme.yellow;
-                            font-size: 12px;
-                            wrap: word-wrap;
-                        }
-                        for member in root.details.members : MetaMemberRow {
-                            member: member;
-                            accent: root.accent;
-                            clicked => { root.member-clicked(member.pkg); }
-                        }
-                    }
-                }
-                if !root.is-script && !root.is-local-package && !root.details.is-loading && !root.details.is-meta && root.details.dependencies.length > 0 : Card {
-                    Text {
-                        text: Strings.dependencies-prefix + root.details.dependencies.length + ")";
-                        color: Theme.text;
-                        font-size: 16px;
-                        font-weight: 700;
-                    }
-                    for dep in root.details.dependencies : DepRow {
-                        dep: dep;
-                        accent: root.accent;
-                    }
-                }
-                if !root.is-script && !root.is-local-package && !root.details.is-loading && !root.details.is-meta && root.details.plan-ok && root.details.dependencies.length == 0 : Card {
-                    Text { text: Strings.no-dependencies; color: Theme.subtext1; font-size: 13px; }
-                }
-
-                // Soaks up free space: with a short page the suggestions sit at
-                // the bottom of the window; with a long one they follow the
-                // content and the page scrolls.
-                Rectangle { vertical-stretch: 1; }
-
-                // ---- Suggestions -------------------------------------------
-                if root.suggestions.length > 0 : VerticalLayout {
-                    spacing: 14px;
-                    Text { text: Strings.suggestions; color: Theme.text; font-size: 18px; font-weight: 700; }
-                    sug-flick := Flickable {
-                        height: 190px;
-                        content-width: root.suggestions.length * 184px;
-                        interactive: true;
+                        // Metadata pills row
                         HorizontalLayout {
-                            spacing: 16px;
-                            for sug[sidx] in root.suggestions : SuggestionCard {
-                                pkg: sug;
-                                accent-idx: sidx + 1;
-                                clicked => { root.suggestion-clicked(sug); }
+                            alignment: start;
+                            spacing: 10px;
+                            MetaPill { label: Strings.meta-version-prefix + root.pkg.version; }
+                            MetaPill {
+                                label: Strings.meta-source-prefix + root.pkg.repo;
+                                clickable: !root.is-script;
+                                clicked => { root.open-url(root.pkg.repo, root.pkg.name); }
+                            }
+                            if !root.is-script && !root.is-local-package && !root.details.is-loading && root.details.plan-ok : MetaPill {
+                                label: Strings.meta-deps-prefix + root.details.dependencies.length;
+                            }
+                        }
+
+                        // Addons / language packs
+                        if root.special-case.is-special && !root.is-local-package : Card {
+                            HorizontalLayout {
+                                alignment: space-between;
+                                Text { text: root.special-case.type-name; color: Theme.text; font-size: 16px; font-weight: 700; vertical-alignment: center; }
+                                if root.special-case.items.length > 6 : PillButton {
+                                    text: Strings.view-more;
+                                    clicked => { root.view-all-addons-clicked(); }
+                                }
+                            }
+                            VerticalLayout {
+                                spacing: 0px;
+                                for item[idx] in root.special-case.items : Rectangle {
+                                    visible: idx < 6;
+                                    height: self.visible ? 46px : 0px;
+                                    if idx < 6 : Rectangle {
+                                        height: 38px;
+                                        background: addon-ta.has-hover ? Theme.surface0 : transparent;
+                                        border-radius: 8px;
+                                        addon-ta := TouchArea {
+                                            mouse-cursor: MouseCursor.pointer;
+                                            clicked => { root.addon-clicked(item.pkg-name); }
+                                        }
+                                        HorizontalLayout {
+                                            padding-left: 12px;
+                                            padding-right: 12px;
+                                            alignment: space-between;
+                                            Text { text: item.name; color: Theme.text; font-size: 14px; vertical-alignment: center; }
+                                            Text { text: item.pkg-name; color: Theme.subtext0; font-size: 12px; vertical-alignment: center; }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Meta package members
+                        if !root.is-script && !root.is-local-package && !root.details.is-loading && root.details.is-meta && root.details.members.length > 0 : Card {
+                            VerticalLayout {
+                                spacing: 10px;
+                                Text {
+                                    text: Strings.meta-contains-prefix + root.details.members.length + Strings.meta-contains-suffix;
+                                    color: Theme.text;
+                                    font-size: 16px;
+                                    font-weight: 700;
+                                }
+                                Text {
+                                    text: root.details.meta-summary-str;
+                                    color: Theme.subtext0;
+                                    font-size: 12px;
+                                }
+                                if root.details.meta-missing-str != "" : Text {
+                                    text: root.details.meta-missing-str;
+                                    color: Theme.yellow;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                }
+                                for member in root.details.members : MetaMemberRow {
+                                    member: member;
+                                    accent: root.accent;
+                                    clicked => { root.member-clicked(member.pkg); }
+                                }
+                            }
+                        }
+
+                        // Compact expandable Dependencies card (16 Package details - scrolled.png)
+                        if !root.is-script && !root.is-local-package && !root.details.is-loading && !root.details.is-meta && root.details.dependencies.length > 0 : Card {
+                            inset: 18px;
+                            Rectangle {
+                                background: dep-hdr-ta.has-hover ? Theme.surface0.transparentize(0.5) : transparent;
+                                border-radius: 8px;
+                                dep-hdr-ta := TouchArea {
+                                    mouse-cursor: MouseCursor.pointer;
+                                    clicked => { root.deps-expanded = !root.deps-expanded; }
+                                }
+                                VerticalLayout {
+                                    spacing: 6px;
+                                    HorizontalLayout {
+                                        alignment: space-between;
+                                        Text {
+                                            text: Strings.dependencies-title;
+                                            color: Theme.text;
+                                            font-size: 14px;
+                                            font-weight: 700;
+                                        }
+                                        Text {
+                                            text: root.deps-expanded ? "⌃" : "⌄";
+                                            color: Theme.overlay1;
+                                            font-size: 14px;
+                                            font-weight: 700;
+                                        }
+                                    }
+                                    if !root.deps-expanded : HorizontalLayout {
+                                        alignment: start;
+                                        spacing: 6px;
+                                        for dep[idx] in root.details.dependencies : Rectangle {
+                                            visible: idx < 6;
+                                            width: self.visible ? dep-chip.preferred-width : 0px;
+                                            dep-chip := Text {
+                                                text: idx == 0 ? dep.name : ("· " + dep.name);
+                                                color: Theme.overlay1;
+                                                font-size: 12px;
+                                            }
+                                        }
+                                        if root.details.dependencies.length > 6 : Text {
+                                            text: "· " + (root.details.dependencies.length - 6) + " more";
+                                            color: Theme.overlay0;
+                                            font-size: 12px;
+                                        }
+                                    }
+                                }
+                            }
+                            if root.deps-expanded : VerticalLayout {
+                                spacing: 4px;
+                                for dep in root.details.dependencies : DepRow {
+                                    dep: dep;
+                                    accent: root.accent;
+                                }
+                            }
+                        }
+
+                        if !root.is-script && !root.is-local-package && !root.details.is-loading && !root.details.is-meta && root.details.plan-ok && root.details.dependencies.length == 0 : Card {
+                            Text { text: Strings.no-dependencies; color: Theme.subtext1; font-size: 13px; }
+                        }
+
+                        // About this add-on package
+                        if root.is-script : Card {
+                            Text { text: Strings.about-addon; color: Theme.text; font-size: 16px; font-weight: 700; }
+                            HorizontalLayout {
+                                spacing: 40px;
+                                alignment: start;
+                                Stat { label: Strings.stat-source; value: root.script-info.source; }
+                                Stat { label: Strings.stat-author; value: root.script-info.author; }
+                                Stat { label: Strings.stat-admin; value: root.script-info.admin; }
+                                if root.script-info.installed : Stat { label: Strings.badge-installed; value: root.script-info.installed-text; value-color: Theme.green; }
+                            }
+                            Text {
+                                text: Strings.script-guidance;
+                                color: Theme.subtext0;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                            }
+                            if root.script-info.path != "" : Text {
+                                text: root.script-info.path;
+                                color: Theme.overlay1;
+                                font-size: 11px;
+                                wrap: word-wrap;
                             }
                         }
                     }
-                    HScrollBar {
-                        content-width: sug-flick.content-width;
-                        visible-width: sug-flick.width;
-                        offset <=> sug-flick.content-x;
-                        accent: root.accent;
-                    }
-                }
 
-                // ---- About this add-on package (last, like "You might also like") ----
-                if root.is-script : Card {
-                    Text { text: Strings.about-addon; color: Theme.text; font-size: 16px; font-weight: 700; }
-                    HorizontalLayout {
-                        spacing: 40px;
+                    // ── Right sidebar: Apps you might like ─────────────────
+                    if root.suggestions.length > 0 && root.width >= 900px : VerticalLayout {
+                        width: 340px;
+                        spacing: 12px;
                         alignment: start;
-                        Stat { label: Strings.stat-source; value: root.script-info.source; }
-                        Stat { label: Strings.stat-author; value: root.script-info.author; }
-                        Stat { label: Strings.stat-admin; value: root.script-info.admin; }
-                        if root.script-info.installed : Stat { label: Strings.badge-installed; value: root.script-info.installed-text; value-color: Theme.green; }
-                    }
-                    Text {
-                        text: Strings.script-guidance;
-                        color: Theme.subtext0;
-                        font-size: 13px;
-                        wrap: word-wrap;
-                    }
-                    if root.script-info.path != "" : Text {
-                        text: root.script-info.path;
-                        color: Theme.overlay1;
-                        font-size: 11px;
-                        wrap: word-wrap;
+
+                        VerticalLayout {
+                            spacing: 2px;
+                            Text {
+                                text: Strings.suggestions;
+                                color: Theme.text;
+                                font-size: 16px;
+                                font-weight: 800;
+                            }
+                            Text {
+                                text: Strings.suggestions-subtitle;
+                                color: Theme.overlay1;
+                                font-size: 12px;
+                            }
+                        }
+
+                        for sug[sidx] in root.suggestions : SuggestionListCard {
+                            pkg: sug;
+                            accent-idx: sidx + 1;
+                            clicked => { root.suggestion-clicked(sug); }
+                        }
                     }
                 }
-
             }
-          }
 
-          // Drag the bar to cross a long page quickly.
-          VScrollBar {
-              x: parent.width - self.width - 3px;
-              y: 4px;
-              height: parent.height - 8px;
-              content-height: scroll.content-height;
-              visible-height: scroll.height;
-              offset <=> scroll.content-y;
-              accent: root.accent;
-          }
-          if scroll.content-y < -500px : ToTopButton {
-              x: parent.width - self.width - 28px;
-              y: parent.height - self.height - 24px;
-              accent: root.accent;
-              clicked => { scroll.content-y = 0px; }
-          }
+            VScrollBar {
+                x: parent.width - self.width - 3px;
+                y: 4px;
+                height: parent.height - 8px;
+                content-height: scroll.content-height;
+                visible-height: scroll.height;
+                offset <=> scroll.content-y;
+                accent: root.accent;
+            }
+            if scroll.content-y < -500px : ToTopButton {
+                x: parent.width - self.width - 28px;
+                y: parent.height - self.height - 24px;
+                accent: root.accent;
+                clicked => { scroll.content-y = 0px; }
+            }
         }
     }
 
     // ---- Screenshot viewer ---------------------------------------------------
-    // Click outside the picture, or press Back, to close it.
     if root.viewer-index >= 0 && root.viewer-index < root.screenshots.length : ScreenshotViewer {
         shot: root.screenshots[root.viewer-index];
         has-prev: root.viewer-index > 0;
@@ -884,7 +992,7 @@ export component DetailsView inherits Rectangle {
     // ---- Uninstall dialog ----------------------------------------------------
     if root.show-uninstall-modal : Rectangle {
         background: Theme.crust.transparentize(0.15);
-        TouchArea {} // swallows clicks behind the dialog
+        TouchArea {}
 
         VerticalLayout {
             alignment: center;
@@ -949,8 +1057,6 @@ export component DetailsView inherits Rectangle {
         }
     }
 
-    // The backend cannot describe this package: show the same message as the
-    // rest of the app. The top bar stays usable so Back/Forward still work.
     if root.unsupported-text != "" && !root.is-local-package : Rectangle {
         y: 64px;
         width: parent.width;
