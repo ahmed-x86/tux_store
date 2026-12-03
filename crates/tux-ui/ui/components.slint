@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
-import { UiPackage, UiPackageDependency, UiMetaMember, UiInstallState, OpPhase, OpKind, UiScriptView, UiDowngrade } from "types.slint";
+import { UiPackage, UiSection, UiPackageDependency, UiMetaMember, UiInstallState, OpPhase, OpKind, UiScriptView, UiDowngrade } from "types.slint";
 
 // ── Buttons ────────────────────────────────────────────────────────────────
 
@@ -57,6 +57,47 @@ export component UnsupportedState inherits Rectangle {
 
 // ── Chrome ─────────────────────────────────────────────────────────────────
 
+export component SearchBox inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: Strings.generic-search-placeholder;
+    in property <bool> pill: false;
+    in property <bool> centered: false;
+    callback edited(string);
+    callback accepted(string);
+
+    preferred-width: 260px;
+    height: 36px;
+    background: Theme.surface0;
+    border-radius: root.pill ? 18px : 10px;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.blue : Theme.surface1;
+    animate border-color { duration: 150ms; }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        Rectangle {
+            input := TextInput {
+                text <=> root.text;
+                color: Theme.text;
+                font-size: 13px;
+                horizontal-alignment: root.centered ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+                vertical-alignment: center;
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(self.text); }
+            }
+            if root.text == "" : Text {
+                text: root.placeholder;
+                color: Theme.overlay0;
+                font-size: 13px;
+                horizontal-alignment: root.centered ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+
 // The header bar used by every screen. Whatever is placed inside a TopBar
 // ends up on its right-hand side.
 export component TopBar inherits Rectangle {
@@ -66,6 +107,11 @@ export component TopBar inherits Rectangle {
     // Other screens keep the gear (unused when the menu button is shown).
     in property <bool> settings-clickable: false;
     callback settings-clicked();
+    // Optional centered search pill (used by MainWindow and DetailsView).
+    in property <bool> show-search: false;
+    in-out property <string> search-query;
+    callback search-edited(string);
+    callback search-submitted(string);
 
     height: 64px;
     background: Theme.mantle;
@@ -153,6 +199,23 @@ export component TopBar inherits Rectangle {
 
         Rectangle { horizontal-stretch: 1; }
 
+        if root.show-search : VerticalLayout {
+            alignment: center;
+            SearchBox {
+                min-width: 200px;
+                preferred-width: 340px;
+                max-width: 380px;
+                pill: true;
+                centered: true;
+                text <=> root.search-query;
+                placeholder: Strings.search-placeholder;
+                edited(t) => { root.search-edited(t); }
+                accepted(t) => { root.search-submitted(t); }
+            }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
         VerticalLayout {
             alignment: center;
             HorizontalLayout {
@@ -225,42 +288,6 @@ export component MenuRow inherits Rectangle {
     row-ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
-    }
-}
-
-export component SearchBox inherits Rectangle {
-    in-out property <string> text;
-    in property <string> placeholder: Strings.generic-search-placeholder;
-    callback edited(string);
-    callback accepted(string);
-
-    width: 260px;
-    height: 36px;
-    background: Theme.surface0;
-    border-radius: 10px;
-    border-width: 1px;
-    border-color: input.has-focus ? Theme.blue : Theme.surface1;
-    animate border-color { duration: 150ms; }
-
-    HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        Rectangle {
-            input := TextInput {
-                text <=> root.text;
-                color: Theme.text;
-                font-size: 13px;
-                vertical-alignment: center;
-                edited => { root.edited(self.text); }
-                accepted => { root.accepted(self.text); }
-            }
-            if root.text == "" : Text {
-                text: root.placeholder;
-                color: Theme.overlay0;
-                font-size: 13px;
-                vertical-alignment: center;
-            }
-        }
     }
 }
 
@@ -443,18 +470,19 @@ component GalleryArrow inherits Rectangle {
 export component ScreenshotGallery inherits Rectangle {
     in property <[image]> images;
     in property <color> accent: Theme.blue;
+    in property <length> shot-w: 480px;
+    in property <length> shot-h: 300px;
+    in property <bool> show-scrollbar: true;
     /// A picture was clicked (its index): the page opens the big viewer.
     callback shot-clicked(int);
 
-    property <length> shot-w: 480px;
-    property <length> shot-h: 300px;
     property <length> gap: 16px;
     property <length> step: root.shot-w + root.gap;
     // One arrow click moves by the pictures that fit, at least one.
     property <length> page-w: max(1, floor(strip.width / root.step)) * root.step;
     property <length> max-scroll: max(0px, strip.content-width - strip.width);
 
-    height: root.shot-h + 14px + 6px;
+    height: root.show-scrollbar ? (root.shot-h + 14px + 6px) : root.shot-h;
 
     VerticalLayout {
         spacing: 14px;
@@ -506,7 +534,7 @@ export component ScreenshotGallery inherits Rectangle {
             }
         }
 
-        HScrollBar {
+        if root.show-scrollbar : HScrollBar {
             content-width: strip.content-width;
             visible-width: strip.width;
             offset <=> strip.content-x;
@@ -834,6 +862,516 @@ export component SuggestionCard inherits Rectangle {
             color: root.pkg.installed && root.pkg.repo != "script" ? Theme.green : Theme.accents[mod(root.accent-idx, Theme.accents.length)];
             font-size: 11px;
             font-weight: 700;
+        }
+    }
+}
+
+// ── Home: 3-card Featured hero row (01 Home.png) ───────────────────────────
+
+component FeaturedCard inherits Rectangle {
+    in property <UiPackage> pkg;
+    in property <string> badge: Strings.badge-featured;
+    in property <string> category: "";
+    in property <image> banner;
+    in property <int> accent-idx: 0;
+    callback clicked();
+
+    height: 312px;
+    border-radius: 16px;
+    background: Theme.mantle;
+    border-width: 1px;
+    border-color: card-ta.has-hover ? Theme.surface2 : Theme.surface0;
+    clip: true;
+    animate border-color { duration: 150ms; }
+
+    card-ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Top artwork area with badge pill + dark scrim + tagline
+        Rectangle {
+            height: 204px;
+            background: Theme.surface0;
+            clip: true;
+
+            if root.banner.width > 0 : Image {
+                width: 100%;
+                height: 100%;
+                source: root.banner;
+                image-fit: cover;
+            }
+            if root.banner.width == 0 : Rectangle {
+                width: 100%;
+                height: 100%;
+                background: @linear-gradient(135deg,
+                    Theme.accents[mod(root.accent-idx, Theme.accents.length)].transparentize(0.65),
+                    Theme.mantle);
+            }
+
+            if root.badge != "" : Rectangle {
+                x: 14px;
+                y: 12px;
+                width: badge-lbl.preferred-width + 22px;
+                height: 24px;
+                border-radius: 12px;
+                background: Theme.crust.transparentize(0.22);
+                border-width: 1px;
+                border-color: Theme.surface1.transparentize(0.4);
+                badge-lbl := Text {
+                    text: root.badge;
+                    color: Theme.text;
+                    font-size: 11px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            Rectangle {
+                y: parent.height - self.height;
+                width: 100%;
+                height: 76px;
+                background: @linear-gradient(180deg, #00000000 0%, Theme.scrim-strong 100%);
+                Text {
+                    x: 16px;
+                    y: parent.height - 38px;
+                    width: parent.width - 32px;
+                    text: root.pkg.description != "" ? root.pkg.description : root.pkg.pretty-name;
+                    color: white;
+                    font-size: 15px;
+                    font-weight: 700;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // Bottom app row: icon + title/category + Install/Installed pill
+        Rectangle {
+            vertical-stretch: 1;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+                alignment: start;
+
+                VerticalLayout {
+                    alignment: center;
+                    if root.pkg.icon.width > 0 : Image {
+                        source: root.pkg.icon;
+                        width: 44px;
+                        height: 44px;
+                    }
+                    if root.pkg.icon.width == 0 : Rectangle {
+                        width: 44px;
+                        height: 44px;
+                        border-radius: 11px;
+                        background: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+                    }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: root.pkg.pretty-name;
+                        color: Theme.text;
+                        font-size: 15px;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: root.category != ""
+                            ? (root.category + " • " + root.pkg.repo)
+                            : root.pkg.repo;
+                        color: Theme.overlay1;
+                        font-size: 12px;
+                        overflow: elide;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+
+                    Rectangle {
+                        width: 96px;
+                        height: 34px;
+                        border-radius: 17px;
+                        background: root.pkg.installed
+                            ? (cta-ta.has-hover ? Theme.surface0 : Theme.mantle)
+                            : (cta-ta.has-hover ? Theme.blue.brighter(0.12) : Theme.blue);
+                        border-width: root.pkg.installed ? 1px : 0px;
+                        border-color: Theme.green;
+                        animate background { duration: 140ms; }
+
+                        cta-ta := TouchArea {
+                            mouse-cursor: MouseCursor.pointer;
+                            clicked => { root.clicked(); }
+                        }
+                        Text {
+                            text: root.pkg.installed ? Strings.badge-installed : Strings.install;
+                            color: root.pkg.installed ? Theme.green : Theme.crust;
+                            font-size: 13px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Text {
+                        text: root.pkg.version;
+                        color: Theme.overlay0;
+                        font-size: 10px;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component FeaturedRow inherits Rectangle {
+    in property <[UiSection]> sections;
+    in property <image> cover-image;
+    in property <int> cover-count: 0;
+    callback app-clicked(UiPackage);
+
+    property <bool> has-items: root.sections.length > 0 && root.sections[0].packages.length > 0;
+    height: root.has-items ? 312px : 0px;
+    visible: root.has-items;
+
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        spacing: 20px;
+
+        for idx in [0, 1, 2] : Rectangle {
+            property <bool> show-card: root.sections.length > 0 && idx < root.sections[0].packages.length;
+            horizontal-stretch: show-card ? 1 : 0;
+            visible: show-card;
+            if show-card : FeaturedCard {
+                width: parent.width;
+                pkg: root.sections[0].packages[idx];
+                category: root.sections[0].title;
+                banner: idx == 0 && root.cover-count > 0 ? root.cover-image : @image-url("");
+                accent-idx: idx;
+                clicked => { root.app-clicked(root.sections[0].packages[idx]); }
+            }
+        }
+    }
+}
+
+// ── Home: Top charts 3x3 ranked grid (01 Home.png) ─────────────────────────
+
+component ChartRow inherits Rectangle {
+    in property <int> rank;
+    in property <UiPackage> pkg;
+    in property <string> category: "";
+    in property <int> accent-idx: 0;
+    callback clicked();
+
+    height: 70px;
+    border-radius: 12px;
+    background: row-ta.has-hover ? Theme.surface0.transparentize(0.45) : transparent;
+    animate background { duration: 120ms; }
+
+    row-ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 12px;
+
+        Text {
+            width: 22px;
+            text: root.rank;
+            color: Theme.overlay0;
+            font-size: 13px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            if root.pkg.icon.width > 0 : Image {
+                source: root.pkg.icon;
+                width: 48px;
+                height: 48px;
+            }
+            if root.pkg.icon.width == 0 : Rectangle {
+                width: 48px;
+                height: 48px;
+                border-radius: 12px;
+                background: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.pkg.pretty-name;
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 700;
+                overflow: elide;
+            }
+            Text {
+                text: root.category != ""
+                    ? (root.category + " • " + root.pkg.repo)
+                    : root.pkg.repo;
+                color: Theme.overlay1;
+                font-size: 11px;
+                overflow: elide;
+            }
+            Text {
+                text: root.pkg.version;
+                color: Theme.overlay0;
+                font-size: 11px;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                min-width: 68px;
+                preferred-width: btn-lbl.preferred-width + 24px;
+                height: 30px;
+                border-radius: 15px;
+                background: btn-ta.has-hover ? Theme.surface0 : Theme.mantle;
+                border-width: 1px;
+                border-color: Theme.surface1;
+                animate background { duration: 120ms; }
+
+                btn-ta := TouchArea {
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => { root.clicked(); }
+                }
+                btn-lbl := Text {
+                    text: root.pkg.installed ? Strings.badge-installed : Strings.action-get;
+                    color: root.pkg.installed ? Theme.green : Theme.blue;
+                    font-size: 12px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+component ChartFilterPill inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    preferred-width: lbl.preferred-width + 28px;
+    height: 32px;
+    border-radius: 16px;
+    background: root.active ? Theme.blue : (ta.has-hover ? Theme.surface0 : Theme.mantle);
+    border-width: root.active ? 0px : 1px;
+    border-color: Theme.surface1;
+    animate background { duration: 140ms; }
+
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+    lbl := Text {
+        text: root.label;
+        color: root.active ? Theme.crust : Theme.subtext1;
+        font-size: 12px;
+        font-weight: root.active ? 700 : 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component TopChartsSection inherits Rectangle {
+    in property <[UiSection]> sections;
+    in property <int> refresh-tick: 0;
+    callback app-clicked(UiPackage);
+    callback icons-needed(int, int, int);
+
+    property <int> active-filter: 0; // 0 Top free · 1 Top installed · 2 Top trending · 3 New releases
+    property <int> source-row: root.sections.length == 0 ? 0 : mod(root.active-filter, root.sections.length);
+    property <bool> has-items: root.sections.length > 0 && root.sections[root.source-row].packages.length > 0;
+
+    public function report-chart-icons() {
+        if (root.has-items) {
+            root.icons-needed(root.source-row, 0, min(8, root.sections[root.source-row].packages.length - 1));
+        }
+    }
+    changed source-row => { root.report-chart-icons(); }
+    changed sections => { root.report-chart-icons(); }
+    changed refresh-tick => { root.report-chart-icons(); }
+    Timer {
+        interval: 140ms;
+        running: root.has-items;
+        triggered => { root.report-chart-icons(); self.running = false; }
+    }
+
+    visible: root.has-items;
+    height: root.has-items ? self.preferred-height : 0px;
+
+    VerticalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        spacing: 14px;
+
+        Text {
+            text: Strings.top-charts;
+            color: Theme.text;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            ChartFilterPill {
+                label: Strings.chart-top-free;
+                active: root.active-filter == 0;
+                clicked => { root.active-filter = 0; }
+            }
+            ChartFilterPill {
+                label: Strings.chart-top-installed;
+                active: root.active-filter == 1;
+                clicked => { root.active-filter = 1; }
+            }
+            ChartFilterPill {
+                label: Strings.chart-top-trending;
+                active: root.active-filter == 2;
+                clicked => { root.active-filter = 2; }
+            }
+            ChartFilterPill {
+                label: Strings.chart-new-releases;
+                active: root.active-filter == 3;
+                clicked => { root.active-filter = 3; }
+            }
+        }
+
+        // 3 columns x 3 rows, column-major (1-3, 4-6, 7-9)
+        HorizontalLayout {
+            spacing: 24px;
+            for col in [0, 1, 2] : VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 10px;
+                for row in [0, 1, 2] : Rectangle {
+                    property <int> idx: col * 3 + row;
+                    property <bool> show-row: root.has-items && idx < root.sections[root.source-row].packages.length;
+                    height: show-row ? 70px : 0px;
+                    visible: show-row;
+                    if show-row : ChartRow {
+                        width: parent.width;
+                        rank: idx + 1;
+                        pkg: root.sections[root.source-row].packages[idx];
+                        category: root.sections[root.source-row].title;
+                        accent-idx: idx;
+                        clicked => { root.app-clicked(root.sections[root.source-row].packages[idx]); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ── Details sidebar: compact vertical suggestion row (15/16 Package details)
+
+export component SuggestionListCard inherits Rectangle {
+    in property <UiPackage> pkg;
+    in property <int> accent-idx: 0;
+    callback clicked();
+
+    height: 76px;
+    border-radius: 14px;
+    background: ta.has-hover ? Theme.surface0 : Theme.mantle;
+    border-width: 1px;
+    border-color: ta.has-hover ? Theme.surface2 : Theme.surface0;
+    animate background { duration: 140ms; }
+    animate border-color { duration: 140ms; }
+
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+
+        VerticalLayout {
+            alignment: center;
+            if root.pkg.icon.width > 0 : Image {
+                source: root.pkg.icon;
+                width: 44px;
+                height: 44px;
+            }
+            if root.pkg.icon.width == 0 : Rectangle {
+                width: 44px;
+                height: 44px;
+                border-radius: 11px;
+                background: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.pkg.pretty-name;
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 700;
+                overflow: elide;
+            }
+            Text {
+                text: root.pkg.repo;
+                color: Theme.overlay1;
+                font-size: 11px;
+                overflow: elide;
+            }
+            Text {
+                text: root.pkg.version;
+                color: Theme.overlay0;
+                font-size: 11px;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                min-width: 56px;
+                preferred-width: get-lbl.preferred-width + 20px;
+                height: 28px;
+                border-radius: 14px;
+                background: Theme.surface0;
+                border-width: 1px;
+                border-color: Theme.surface1;
+                get-lbl := Text {
+                    text: root.pkg.installed ? Strings.badge-installed : Strings.action-get;
+                    color: root.pkg.installed ? Theme.green : Theme.text;
+                    font-size: 11px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
         }
     }
 }
