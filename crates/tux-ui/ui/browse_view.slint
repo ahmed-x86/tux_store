@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { UiPackage, UiTaxonomyEntry } from "types.slint";
-import { PackageGrid, VScrollBar, ToTopButton, UnsupportedState } from "components.slint";
+import { CompactPackageGrid, FilterChip, SearchBox, VScrollBar, ToTopButton, UnsupportedState } from "components.slint";
 
 // One repository / group / category row. Everything shown here was discovered
 // by the backend; the UI only draws it.
@@ -57,8 +57,11 @@ component BrowseRow inherits Rectangle {
 
     height: root.entry.depth > 0 ? 56px : 66px;
     border-radius: 12px;
-    background: row-ta.has-hover ? Theme.surface0 : transparent;
+    border-width: 1px;
+    border-color: row-ta.has-hover ? root.accent : Theme.surface1;
+    background: row-ta.has-hover ? Theme.surface1 : Theme.surface0;
     animate background { duration: 120ms; }
+    animate border-color { duration: 120ms; }
 
     HorizontalLayout {
         padding-left: 14px + root.entry.depth * 28px;
@@ -209,7 +212,28 @@ component BrowseRow inherits Rectangle {
 
         Rectangle { horizontal-stretch: 1; }
 
-        Text {
+        if root.section == 2 : VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 28px;
+                border-radius: 14px;
+                background: row-ta.has-hover ? root.accent.transparentize(0.84) : Theme.surface1;
+                border-width: 1px;
+                border-color: row-ta.has-hover ? root.accent : Theme.surface2;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    Text {
+                        text: Strings.repo-browse-btn;
+                        color: row-ta.has-hover ? root.accent : Theme.text;
+                        font-size: 11px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+        if root.section != 2 : Text {
             text: root.entry.expandable ? (root.entry.expanded ? "▾" : "›") : "›";
             color: row-ta.has-hover ? root.accent : Theme.overlay0;
             font-size: 18px;
@@ -250,6 +274,9 @@ export component BrowseView inherits Rectangle {
     callback icon-needed(string);
 
     property <color> accent: Theme.accents[root.section == 0 ? 0 : (root.section == 1 ? 1 : 4)];
+    private property <int> group-filter: 0;
+    private property <string> group-query: "";
+    private property <int> pkg-filter: 0;
     background: Theme.base;
 
     VerticalLayout {
@@ -368,19 +395,122 @@ export component BrowseView inherits Rectangle {
                 list := Flickable {
                     width: parent.width;
                     height: parent.height;
+                    property <int> cat-cols: max(1, min(3, floor((self.width - 48px + 14px) / (300px + 14px))));
+                    property <length> cat-w: (self.width - 48px - (cat-cols - 1) * 14px) / cat-cols;
+                    property <int> cat-rows: root.entries.length > 0 ? floor((root.entries.length + cat-cols - 1) / cat-cols) : 0;
                     content-width: self.width;
-                    content-height: max(self.height, list-layout.preferred-height + 32px);
+                    content-height: max(self.height, list-body.preferred-height + 32px);
                     // A new section starts at the top, not where the last one was.
                     property <int> shown-section: root.section;
                     changed shown-section => { self.content-y = 0px; }
 
-                    list-layout := VerticalLayout {
+                    list-body := VerticalLayout {
+                        width: list.width;
+
+                    // 06 Categories: 3-column responsive card grid.
+                    if root.section == 0 : Rectangle {
+                        width: list.width;
+                        height: max(list.height, 24px + list.cat-rows * (88px + 14px) + 24px);
+
+                        for entry[idx] in root.entries : BrowseRow {
+                            x: 24px + mod(idx, list.cat-cols) * (list.cat-w + 14px);
+                            y: 20px + floor(idx / list.cat-cols) * (88px + 14px);
+                            width: list.cat-w;
+                            height: 88px;
+                            entry: entry;
+                            accent: root.accent;
+                            section: root.section;
+                            view-y: list.content-y;
+                            view-h: list.height;
+                            refresh-tick: root.refresh-tick;
+                            clicked => { root.entry-clicked(entry); }
+                            icon-needed(k) => { root.icon-needed(k); }
+                        }
+
+                        if root.entries.length == 0 : Text {
+                            x: 0px;
+                            y: 80px;
+                            width: parent.width;
+                            text: root.loading ? Strings.browse-building : Strings.browse-empty;
+                            color: Theme.overlay1;
+                            font-size: 14px;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    // 09 Groups & 10 Repositories: vertical list with filter/KPI header.
+                    if root.section != 0 : list-layout := VerticalLayout {
                         width: list.width;
                         padding-top: 18px;
                         padding-bottom: 40px;
                         padding-left: 24px;
                         padding-right: 24px;
-                        spacing: 2px;
+                        spacing: 8px;
+
+                        if root.section == 1 : HorizontalLayout {
+                            spacing: 8px;
+                            padding-bottom: 6px;
+                            FilterChip { label: Strings.filter-all; active: root.group-filter == 0; clicked => { root.group-filter = 0; } }
+                            FilterChip { label: Strings.filter-families; active: root.group-filter == 1; clicked => { root.group-filter = 1; } }
+                            FilterChip { label: Strings.filter-individual; active: root.group-filter == 2; clicked => { root.group-filter = 2; } }
+                            Rectangle { horizontal-stretch: 1; }
+                            SearchBox {
+                                width: 240px;
+                                height: 32px;
+                                placeholder: Strings.filter-groups-placeholder;
+                                text <=> root.group-query;
+                            }
+                        }
+
+                        if root.section == 2 : HorizontalLayout {
+                            spacing: 12px;
+                            padding-bottom: 8px;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: 74px;
+                                border-radius: 12px;
+                                background: Theme.surface0;
+                                border-width: 1px;
+                                border-color: Theme.surface1;
+                                VerticalLayout {
+                                    padding: 14px;
+                                    spacing: 4px;
+                                    alignment: center;
+                                    Text { text: Strings.repo-active-label; color: Theme.overlay1; font-size: 11px; font-weight: 600; }
+                                    Text { text: root.entries.length; color: Theme.text; font-size: 20px; font-weight: 800; }
+                                }
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: 74px;
+                                border-radius: 12px;
+                                background: Theme.surface0;
+                                border-width: 1px;
+                                border-color: Theme.surface1;
+                                VerticalLayout {
+                                    padding: 14px;
+                                    spacing: 4px;
+                                    alignment: center;
+                                    Text { text: Strings.repo-available-label; color: Theme.overlay1; font-size: 11px; font-weight: 600; }
+                                    Text { text: root.status; color: Theme.text; font-size: 14px; font-weight: 700; overflow: elide; }
+                                }
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: 74px;
+                                border-radius: 12px;
+                                background: Theme.surface0;
+                                border-width: 1px;
+                                border-color: Theme.surface1;
+                                VerticalLayout {
+                                    padding: 14px;
+                                    spacing: 4px;
+                                    alignment: center;
+                                    Text { text: Strings.repo-installed-label; color: Theme.overlay1; font-size: 11px; font-weight: 600; }
+                                    Text { text: root.status; color: Theme.green; font-size: 14px; font-weight: 700; overflow: elide; }
+                                }
+                            }
+                        }
 
                         for entry in root.entries : BrowseRow {
                             entry: entry;
@@ -403,6 +533,7 @@ export component BrowseView inherits Rectangle {
                                 vertical-alignment: center;
                             }
                         }
+                    }
                     }
                 }
 
@@ -476,7 +607,18 @@ export component BrowseView inherits Rectangle {
                         }
                     }
 
-                    PackageGrid {
+                    HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        padding-bottom: 4px;
+                        spacing: 8px;
+                        alignment: start;
+                        FilterChip { label: Strings.filter-all; active: root.pkg-filter == 0; clicked => { root.pkg-filter = 0; } }
+                        FilterChip { label: Strings.filter-installed; active: root.pkg-filter == 1; clicked => { root.pkg-filter = 1; } }
+                        FilterChip { label: Strings.filter-not-installed; active: root.pkg-filter == 2; clicked => { root.pkg-filter = 2; } }
+                    }
+
+                    CompactPackageGrid {
                         vertical-stretch: 1;
                         packages: root.packages;
                         has-more: root.has-more;

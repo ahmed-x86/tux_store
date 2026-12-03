@@ -247,6 +247,11 @@ fn wire(ui: &MainWindow) {
         cfg.dark = dark;
         config::save(&cfg);
     });
+    ui.on_reduce_motion_changed(|rm| {
+        let mut cfg = config::load();
+        cfg.reduce_motion = rm;
+        config::save(&cfg);
+    });
     ui.on_engine_selected(|key| {
         with_state(|st| st.set_engine(&key));
     });

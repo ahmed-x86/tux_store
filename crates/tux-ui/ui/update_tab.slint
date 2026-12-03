@@ -1,19 +1,43 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { UiUpdate, UiInstallState, OpPhase } from "types.slint";
-import { PillButton, ProgressCard } from "components.slint";
+import { FilterChip, PillButton, ProgressCard } from "components.slint";
 
 component UpdateRow inherits Rectangle {
     in property <UiUpdate> u;
-    height: 44px;
+    in property <int> accent-idx: 0;
+    height: 52px;
     background: Theme.surface0;
+    border-width: 1px;
+    border-color: Theme.surface1;
     border-radius: 10px;
 
     HorizontalLayout {
-        padding-left: 16px;
+        padding-left: 14px;
         padding-right: 16px;
         spacing: 12px;
-        Text { text: root.u.name; color: Theme.text; font-weight: 700; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; }
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                border-radius: 8px;
+                background: Theme.accents[mod(root.accent-idx, Theme.accents.length)].transparentize(0.82);
+                border-width: 1px;
+                border-color: Theme.accents[mod(root.accent-idx, Theme.accents.length)].transparentize(0.55);
+                Text {
+                    text: "↻";
+                    color: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+                    font-size: 14px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        Text { text: root.u.name; color: Theme.text; font-weight: 700; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
         Text { text: root.u.old-version; color: Theme.overlay1; font-size: 12px; vertical-alignment: center; }
         Text { text: "→"; color: Theme.overlay0; font-size: 12px; vertical-alignment: center; }
         Text { text: root.u.new-version; color: Theme.green; font-size: 12px; font-weight: 700; vertical-alignment: center; }
@@ -39,43 +63,60 @@ export component UpdateTab inherits Rectangle {
         padding: 24px;
         spacing: 16px;
 
-        HorizontalLayout {
-            spacing: 12px;
-            VerticalLayout {
-                alignment: center;
-                Text {
-                    text: root.loading ? Strings.updates-checking
-                        : (root.updates.length == 0 ? Strings.updates-current : ("" + root.updates.length + Strings.updates-count-suffix));
-                    color: Theme.text;
-                    font-size: 20px;
-                    font-weight: 800;
+        Rectangle {
+            border-radius: 14px;
+            background: Theme.surface0;
+            border-width: 1px;
+            border-color: Theme.surface1;
+
+            HorizontalLayout {
+                padding: 18px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    Text {
+                        text: root.loading ? Strings.updates-checking
+                            : (root.updates.length == 0 ? Strings.updates-current : ("" + root.updates.length + Strings.updates-count-suffix));
+                        color: Theme.text;
+                        font-size: 20px;
+                        font-weight: 800;
+                    }
+                    if root.status != "" : Text {
+                        text: root.status;
+                        color: Theme.overlay1;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
                 }
-            }
-            Rectangle { horizontal-stretch: 1; }
-            VerticalLayout {
-                alignment: center;
-                PillButton {
-                    text: Strings.updates-check-again;
-                    enabled: !root.loading && !root.busy;
-                    clicked => { root.refresh(); }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    PillButton {
+                        text: Strings.updates-check-again;
+                        enabled: !root.loading && !root.busy;
+                        clicked => { root.refresh(); }
+                    }
                 }
-            }
-            if root.can-update : VerticalLayout {
-                alignment: center;
-                PillButton {
-                    text: Strings.updates-update-all;
-                    primary: true;
-                    enabled: root.updates.length > 0 && !root.busy && !root.loading;
-                    clicked => { root.upgrade-all(); }
+                if root.can-update : VerticalLayout {
+                    alignment: center;
+                    PillButton {
+                        text: Strings.updates-update-all;
+                        primary: true;
+                        enabled: root.updates.length > 0 && !root.busy && !root.loading;
+                        clicked => { root.upgrade-all(); }
+                    }
                 }
             }
         }
 
-        if root.status != "" : Text {
-            text: root.status;
-            color: Theme.overlay1;
-            font-size: 13px;
-            wrap: word-wrap;
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            FilterChip {
+                label: Strings.filter-all + " (" + root.updates.length + ")";
+                active: true;
+            }
         }
 
         if root.mine : ProgressCard {
@@ -93,7 +134,7 @@ export component UpdateTab inherits Rectangle {
                     width: upd-scroll.width;
                     spacing: 8px;
                     alignment: start;
-                    for u in root.updates : UpdateRow { u: u; }
+                    for u[idx] in root.updates : UpdateRow { u: u; accent-idx: idx; }
                 }
             }
         }
