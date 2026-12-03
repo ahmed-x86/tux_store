@@ -242,4 +242,22 @@ mod tests {
         assert!(names.contains(&"firefox"), "{names:?}");
         assert!(!names.contains(&"base-devel"), "pacman names must not leak into apt shelves");
     }
+
+    #[test]
+    fn dnf_variant_is_loaded_for_dnf() {
+        let pacman = Catalog::load(&data(), tux_abi::BackendKind::Pacman);
+        let dnf = Catalog::load(&data(), tux_abi::BackendKind::Dnf);
+        assert!(!pacman.sections.is_empty());
+        assert!(!dnf.sections.is_empty());
+        let names: Vec<&str> = dnf
+            .sections
+            .iter()
+            .flat_map(|s| s.packages.iter().map(String::as_str))
+            .collect();
+        assert!(names.contains(&"firefox"), "{names:?}");
+        assert!(
+            !names.contains(&"base-devel"),
+            "pacman names must not leak into dnf shelves"
+        );
+    }
 }

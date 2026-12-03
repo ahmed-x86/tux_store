@@ -56,8 +56,8 @@ baseline.
 
 | File | Contents |
 |---|---|
-| `tux-store-<version>-x86_64-linux.tar.gz` | `tux-store`, `libtux_*.so`, `data/`, `LICENSE`, `README.md` — run in place |
-| `tux-store_<version>_amd64.deb` | `/usr/bin`, `/usr/lib/tux-store`, `/usr/share/tux-store`, desktop file, `DEBIAN/control` |
+| `tux-store-<version>-x86_64-linux.tar.gz` | `tux-store`, `libtux_*.so`, `data/`, `data_apt/`, `data_dnf/`, `LICENSE`, `README.md` — run in place |
+| `tux-store_<version>_amd64.deb` | `/usr/bin`, `/usr/lib/tux-store`, `/usr/share/tux-store` (including `data_apt/` and `data_dnf/`), desktop file, `DEBIAN/control` |
 
 `packaging/check-portable.sh` fails the job if any file:
 
@@ -75,3 +75,10 @@ means `apt` → `Capabilities::APT` when `libtux_apt.so` is shipped alongside
 the other modules (it is optional at load time); without that file the store
 falls back to `ADDONS_ONLY` and lists only scripts whose `package_manager` is
 `apt` or `any`. See [APT_SYSTEM.md](APT_SYSTEM.md).
+
+On Fedora/RHEL the same tarball detects `dnf` → `Capabilities::DNF`; the
+optional `libtux_dnf.so` only announces the adapter, while the actual work is
+compiled into `libtux_search.so` / `libtux_install.so` and shells out to
+`dnf`/`rpm` (no `librpm`/`libdnf` link, so `check-portable.sh` sees no new
+`NEEDED` entries). If `libtux_dnf.so` is omitted the adapter still works; the
+module is not what enables it. See [DNF_SYSTEM.md](DNF_SYSTEM.md).

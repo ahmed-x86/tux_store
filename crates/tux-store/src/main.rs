@@ -49,15 +49,23 @@ fn main() -> ExitCode {
         // Prove that the side menu is built from this machine, not from a list:
         // prints every repo, group and category with its real package counts.
         let started = std::time::Instant::now();
-        let state = tux_taxonomy::build();
-        let json = serde_json::to_string_pretty(&state.message).unwrap_or_default();
+        let kind = tux_backend::detect().kind;
+        let (message, category_source) = if kind == tux_abi::BackendKind::Dnf {
+            let state = tux_dnf::taxonomy::build();
+            (state.message, String::new())
+        } else {
+            let state = tux_taxonomy::build();
+            let source = state.message.category_source.clone();
+            (state.message, source)
+        };
+        let json = serde_json::to_string_pretty(&message).unwrap_or_default();
         println!("{json}");
         eprintln!(
             "[dump-taxonomy] {} repositories, {} group rows, {} categories from {} in {:.2?}",
-            state.message.repositories.len(),
-            state.message.groups.len(),
-            state.message.categories.len(),
-            state.message.category_source,
+            message.repositories.len(),
+            message.groups.len(),
+            message.categories.len(),
+            category_source,
             started.elapsed()
         );
         return ExitCode::SUCCESS;

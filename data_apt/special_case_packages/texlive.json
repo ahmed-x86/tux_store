@@ -1,0 +1,11 @@
+{
+  "package": "texlive",
+  "language_packs": {},
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "texlive"
+  }
+}

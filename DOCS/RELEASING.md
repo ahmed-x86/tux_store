@@ -12,8 +12,9 @@ third job:
 | `release` | `ubuntu-latest` | downloads both, writes `SHA256SUMS`, publishes the GitHub Release |
 
 Both archives include every `libtux_*.so`, including the optional
-`libtux_apt.so` (the apt bus module from `crates/tux-apt-module`); a pacman-only
-install can simply omit that file.
+`libtux_apt.so` (the apt bus module from `crates/tux-apt-module`) and
+`libtux_dnf.so` (the dnf bus module from `crates/tux-dnf-module`); a
+pacman-only install can simply omit either file.
 
 The portable tarball and the `.deb` both come from the **Ubuntu 22.04** build
 (`glibc 2.35` baseline). That build uses
@@ -26,9 +27,10 @@ The portable tarball and the `.deb` both come from the **Ubuntu 22.04** build
 - no symbol newer than `GLIBC_2.35` is referenced (the old `GLIBC_2.43`
   `atan2f` / `acosf` requirements came from an Arch-built `libtux_ui.so`);
 - with apt present the store now uses the apt adapter (`tux-apt` rlib plus the
-  optional `libtux_apt.so`) for package views; add-on scripts still filter by
-  `package_manager` (`apt` or `any`). Managers without an adapter (dnf, zypper,
-  nix) still open in add-ons-only mode.
+  optional `libtux_apt.so`) for package views; with dnf present it uses the dnf
+  adapter (`tux-dnf` rlib plus the optional `libtux_dnf.so`). Add-on scripts
+  still filter by `package_manager` (`apt`, `dnf` or `any`). Managers without
+  an adapter (zypper, nix) still open in add-ons-only mode.
 
 See [PORTABLE_LINUX_BUILD.md](PORTABLE_LINUX_BUILD.md) for the rationale and
 the verification script (`packaging/check-portable.sh`).
@@ -72,7 +74,9 @@ sudo pacman -U tux-store-0.2.1-1-x86_64.pkg.tar.zst
 
 # Debian / Ubuntu / any glibc >= 2.35 (apt support, no libalpm)
 sudo apt install ./tux-store_0.2.1_amd64.deb
-# or, portably:
+
+# Fedora / RHEL / CentOS / Rocky / AlmaLinux: run the portable tarball; the
+# dnf adapter is built in and uses the system dnf/rpm commands (no librpm link)
 tar xzf tux-store-0.2.1-x86_64-linux.tar.gz && ./tux-store-0.2.1/tux-store
 ```
 

@@ -1,0 +1,33 @@
+{
+  "package": "manpages",
+  "language_packs": {
+    "Chinese (Simplified)": "manpages-zh",
+    "Czech": "manpages-cs",
+    "Danish": "manpages-da",
+    "Dutch": "manpages-nl",
+    "Finnish": "manpages-fi",
+    "French": "manpages-fr",
+    "German": "manpages-de",
+    "Greek": "manpages-el",
+    "Hungarian": "manpages-hu",
+    "Indonesian": "manpages-id",
+    "Italian": "manpages-it",
+    "Macedonian": "manpages-mk",
+    "Polish": "manpages-pl",
+    "Portuguese (Brazil)": "manpages-pt-br",
+    "Romanian": "manpages-ro",
+    "Russian": "manpages-ru",
+    "Serbian": "manpages-sr",
+    "Spanish": "manpages-es",
+    "Swedish": "manpages-sv",
+    "Ukrainian": "manpages-uk",
+    "Vietnamese": "manpages-vi"
+  },
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "manpages"
+  }
+}

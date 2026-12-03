@@ -123,6 +123,10 @@ jobs:
   #   - tux-store_<version>_amd64.deb
   # --no-default-features removes the libalpm link; glibc 2.35 is the
   # compatibility baseline so the tarball runs on older and newer distros.
+  # Optional backend bus modules are shipped in the same libtux_*.so glob:
+  # libtux_apt.so (apt) and libtux_dnf.so (dnf); leaving either out only
+  # removes its announcement module, not the adapter compiled into search.
+  # Both data_apt/ and data_dnf/ are copied next to data/.
   # ─────────────────────────────────────────────────────────────────────────
   ubuntu:
     name: Build portable tar.gz + .deb in ubuntu:22.04

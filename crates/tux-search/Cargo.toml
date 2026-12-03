@@ -14,6 +14,7 @@ tux-backend.workspace = true
 tux-appstream.workspace = true
 tux-pacman.workspace = true
 tux-apt.workspace = true
+tux-dnf.workspace = true
 tux-taxonomy.workspace = true
 tux-libalpm.workspace = true
 serde.workspace = true

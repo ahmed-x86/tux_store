@@ -33,6 +33,7 @@ install -m755 "$BIN_DIR/tux-store" "$STAGE/"
 install -m755 "$BIN_DIR"/libtux_*.so "$STAGE/"
 cp -r data "$STAGE/data"
 cp -r data_apt "$STAGE/data_apt"
+cp -r data_dnf "$STAGE/data_dnf"
 cp LICENSE README.md "$STAGE/"
 
 mkdir -p "$OUT"
@@ -51,6 +52,7 @@ install -m755 "$BIN_DIR/tux-store" "$DEB_ROOT/usr/bin/tux-store"
 install -m755 "$BIN_DIR"/libtux_*.so "$DEB_ROOT/usr/lib/tux-store/"
 cp -r data/. "$DEB_ROOT/usr/share/tux-store/"
 cp -r data_apt "$DEB_ROOT/usr/share/tux-store/data_apt"
+cp -r data_dnf "$DEB_ROOT/usr/share/tux-store/data_dnf"
 install -m644 packaging/tux-store.desktop "$DEB_ROOT/usr/share/applications/tux-store.desktop"
 install -Dm644 LICENSE "$DEB_ROOT/usr/share/doc/tux-store/copyright" 2>/dev/null || \
   { mkdir -p "$DEB_ROOT/usr/share/doc/tux-store"; cp LICENSE "$DEB_ROOT/usr/share/doc/tux-store/copyright"; }
@@ -65,9 +67,10 @@ Maintainer: Tux Store Team <tux-store@example.com>
 Depends: libc6 (>= 2.35), libgcc-s1, libfontconfig1, curl, xdg-utils, polkit, util-linux
 Description: native Linux software store (Rust + Slint)
  A lightweight app-store style front end for package managers. This portable
- build has no package-manager adapter compiled in: it opens and shows the
- standalone add-on scripts. Arch Linux users should use the .pkg.tar.zst
- package, which includes the pacman / libalpm adapters.
+ build includes the apt and dnf adapters (which shell out to apt/dnf/rpm) and
+ the standalone add-on scripts. It has no libalpm engine; Arch Linux users
+ should use the .pkg.tar.zst package, which includes the pacman / libalpm
+ adapters.
 EOF
 
 cat > "$DEB_ROOT/DEBIAN/postinst" <<'EOF'

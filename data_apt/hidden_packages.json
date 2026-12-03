@@ -2,24 +2,11 @@
   "note": "Apt-specific hidden packages (no NVIDIA entries — those stay visible on apt).",
   "hide_in_installed": false,
   "hidden_packages": [
-    "Podman",
     "xiphos",
     "bibletime",
-    "sword",
-    "python-sword",
-    "biblesync",
     "diatheke",
-    "ezra-bible-app",
-    "ezra-bible-app-bin",
     "openlp",
-    "bpbible",
-    "andbible",
-    "bibleedit",
-    "gnome-bible",
-    "theword",
-    "bible-kjv",
-    "Podman Compose",
-    "podman-desktop"
+    "bible-kjv"
   ],
   "package_manager": [
     "apt"

@@ -145,10 +145,10 @@ Rules:
   0.18.0 keep working on Arch.
 - `zypper` and `nix` are recognised backends but have no add-ons shipped for
   them; a script can still opt into them by using `"any"`.
-- With `TUX_BACKEND=apt` or `TUX_BACKEND=dnf` the package views are empty
-  (no apt/dnf adapter yet), but the store no longer shows a dead window: it
+- With `TUX_BACKEND=zypper` or `TUX_BACKEND=nix` the package views are empty
+  (no zypper/nix adapter yet), but the store no longer shows a dead window: it
   shows **only** the standalone add-on scripts whose `package_manager`
-  matches — i.e. `"any"` (or `"apt"` / `"dnf"` respectively). Their pages,
+  matches — i.e. `"any"` (or `"zypper"` / `"nix"` respectively). Their pages,
   icons, screenshots, install and uninstall flows all work because they only
   need the JSON and its own folder.
 - The engine also checks this field: a non-matching id cannot be started even

@@ -4617,12 +4617,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "tux-dnf"
+version = "0.17.0"
+dependencies = [
+ "libc",
+ "log",
+ "serde",
+ "serde_json",
+ "tux-abi",
+ "tux-appstream",
+]
+
+[[package]]
+name = "tux-dnf-module"
+version = "0.17.0"
+dependencies = [
+ "log",
+ "tux-abi",
+]
+
+[[package]]
 name = "tux-install"
 version = "0.17.0"
 dependencies = [
  "tux-abi",
  "tux-apt",
  "tux-backend",
+ "tux-dnf",
  "tux-libalpm",
 ]
 
@@ -4674,6 +4695,7 @@ dependencies = [
  "tux-appstream",
  "tux-apt",
  "tux-backend",
+ "tux-dnf",
  "tux-libalpm",
  "tux-pacman",
  "tux-taxonomy",
@@ -4686,6 +4708,8 @@ dependencies = [
  "libloading",
  "serde_json",
  "tux-abi",
+ "tux-backend",
+ "tux-dnf",
  "tux-libalpm",
  "tux-taxonomy",
 ]

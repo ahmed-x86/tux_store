@@ -148,6 +148,10 @@ mod tests {
         assert!(override_notice(BackendKind::Apt, false).unwrap().starts_with("APT is not available"));
         assert!(override_notice(BackendKind::Pacman, true).is_none());
         assert!(override_notice(BackendKind::Apt, true).is_none());
+        assert!(override_notice(BackendKind::Dnf, true).is_none());
+        assert!(override_notice(BackendKind::Dnf, false)
+            .unwrap()
+            .starts_with("DNF is not available"));
     }
 
     #[test]

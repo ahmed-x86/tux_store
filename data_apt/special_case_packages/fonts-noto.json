@@ -1,0 +1,15 @@
+{
+  "package": "fonts-noto",
+  "addons": {
+    "CJK (Chinese, Japanese, Korean)": "fonts-noto-cjk",
+    "Emoji": "fonts-noto-color-emoji",
+    "Extra weights and scripts": "fonts-noto-extra"
+  },
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "fonts-noto"
+  }
+}

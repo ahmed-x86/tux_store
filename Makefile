@@ -29,6 +29,7 @@ install: build
 	install -d $(DESTDIR)$(PREFIX)/share/tux-store
 	cp -r data/. $(DESTDIR)$(PREFIX)/share/tux-store/
 	cp -r data_apt $(DESTDIR)$(PREFIX)/share/tux-store/data_apt
+	cp -r data_dnf $(DESTDIR)$(PREFIX)/share/tux-store/data_dnf
 	install -Dm644 packaging/tux-store.desktop $(DESTDIR)$(PREFIX)/share/applications/tux-store.desktop
 	install -Dm644 packaging/tux-store-mime.xml $(DESTDIR)$(PREFIX)/share/mime/packages/tux-store-mime.xml
 	install -Dm644 LICENSE $(DESTDIR)$(PREFIX)/share/licenses/tux-store/LICENSE

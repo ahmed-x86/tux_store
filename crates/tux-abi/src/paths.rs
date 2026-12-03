@@ -149,16 +149,29 @@ pub fn data_apt_dir() -> PathBuf {
     }
 }
 
-/// Per-backend data root. Pacman keeps `data/` untouched; apt uses the
-/// independent `data_apt/` tree. User files stay where they are.
-pub fn for_backend(path: &Path, kind: crate::backend::BackendKind) -> PathBuf {
-    if kind != crate::backend::BackendKind::Apt {
-        return path.to_path_buf();
+/// The dnf data tree: same layout rule as `data_apt/`.
+pub fn data_dnf_dir() -> PathBuf {
+    let data = data_dir();
+    let sibling = data.parent().unwrap_or(Path::new(".")).join("data_dnf");
+    if sibling.is_dir() {
+        sibling
+    } else {
+        data.join("data_dnf")
     }
+}
+
+/// Per-backend data root. Pacman keeps `data/` untouched; apt and dnf use
+/// independent sibling trees. User files stay where they are.
+pub fn for_backend(path: &Path, kind: crate::backend::BackendKind) -> PathBuf {
+    let target = match kind {
+        crate::backend::BackendKind::Apt => data_apt_dir(),
+        crate::backend::BackendKind::Dnf => data_dnf_dir(),
+        _ => return path.to_path_buf(),
+    };
     let abs = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     let data = data_dir().canonicalize().unwrap_or_else(|_| data_dir().to_path_buf());
     if let Ok(rel) = abs.strip_prefix(&data) {
-        return data_apt_dir().join(rel);
+        return target.join(rel);
     }
     path.to_path_buf()
 }

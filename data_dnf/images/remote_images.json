@@ -1,0 +1,7 @@
+{
+  "note": "Remote icon sources for dnf packages. Kept empty until a dnf-specific list is curated; entries in the user's ~/.config/tux-store/remote_images.json still apply.",
+  "images": {},
+  "package_manager": [
+    "dnf"
+  ]
+}

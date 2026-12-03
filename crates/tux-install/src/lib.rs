@@ -127,7 +127,9 @@ impl InstallModule {
             Operation::Downgrade { packages } => {
                 !packages.is_empty() && packages.iter().all(|n| is_valid_package_name(n))
             }
-            Operation::InstallFile { path } => valid_local_package_path(path),
+            Operation::InstallFile { path } => {
+                valid_local_package_path(path, self.backend.kind)
+            }
             Operation::SystemUpgrade | Operation::SystemDowngrade => true,
         };
         if !valid {
@@ -145,6 +147,7 @@ impl InstallModule {
         };
         let busy = self.busy.clone();
         let apt = self.backend.kind == tux_abi::BackendKind::Apt;
+        let dnf = self.backend.kind == tux_abi::BackendKind::Dnf;
         thread::spawn(move || {
             bus.publish(&Message::OperationStarted { op: op.clone() });
             let emitter = Emitter::new(move |event| match event {
@@ -159,6 +162,12 @@ impl InstallModule {
                     tux_apt::transaction::TxEvent::Progress(fraction) => bus.publish(&Message::OperationProgress { fraction }),
                 });
                 tux_apt::transaction::run_transaction(&op, &weights, cb)
+            } else if dnf {
+                let cb = std::sync::Arc::new(move |event: tux_dnf::transaction::TxEvent| match event {
+                    tux_dnf::transaction::TxEvent::Output(text) => bus.publish(&Message::OperationOutput { text }),
+                    tux_dnf::transaction::TxEvent::Progress(fraction) => bus.publish(&Message::OperationProgress { fraction }),
+                });
+                tux_dnf::transaction::run_transaction(&op, &weights, cb)
             } else {
                 tux_libalpm::run_transaction(&op, &weights, &emitter)
             };
@@ -174,14 +183,17 @@ impl InstallModule {
 
 /// The path is shell-quoted before it reaches `sh -c`, but allow-list it
 /// anyway: absolute, an existing regular file, allowed suffix, no control chars.
-fn valid_local_package_path(path: &str) -> bool {
+fn valid_local_package_path(path: &str, kind: tux_abi::BackendKind) -> bool {
     let p = Path::new(path);
-    p.is_absolute()
-        && p.is_file()
-        && p.file_name()
-            .and_then(|n| n.to_str())
-            .is_some_and(|f| is_local_package_file_name(f) || f.ends_with(".deb"))
-        && !path.chars().any(|c| c.is_control())
+    let suffix_ok = p
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|f| {
+            is_local_package_file_name(f)
+                || f.ends_with(".deb")
+                || (kind == tux_abi::BackendKind::Dnf && f.ends_with(".rpm"))
+        });
+    p.is_absolute() && p.is_file() && suffix_ok && !path.chars().any(|c| c.is_control())
 }
 
 fn reject(bus: &Bus, op: Operation, why: &str) {

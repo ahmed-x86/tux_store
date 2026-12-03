@@ -26,7 +26,8 @@ Nothing about apt is hard-coded in the UI: the store reads `Backend` and
 - **Groups** — apt has no package groups; the Groups section is hidden.
 - **Downgrades** — no installed-vs-Candidate detector yet; `downgrade` is off
   in `Capabilities::APT`.
-- **dnf / zypper / nix** — recognised, but still add-ons-only.
+- **zypper / nix** — recognised, but still add-ons-only. dnf has its own
+  adapter; see [DNF_SYSTEM.md](DNF_SYSTEM.md).
 - **apt script variants** — `data/scripts/` is still pacman/`any`; only `any`
   scripts appear on apt. Receipt paths for apt are not done yet.
 

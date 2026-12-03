@@ -12,4 +12,5 @@ crate-type = ["cdylib"]
 tux-abi.workspace = true
 tux-backend.workspace = true
 tux-apt.workspace = true
+tux-dnf.workspace = true
 tux-libalpm.workspace = true

@@ -41,6 +41,9 @@ pub struct SearchModule {
     search_gen: Arc<AtomicU64>,
     /// One cache per side-menu section, filled only when that page is opened.
     taxonomy: Arc<Mutex<HashMap<TaxonomyKind, Arc<TaxonomyState>>>>,
+    /// The dnf side menu has its own state type (comps groups + rpm index),
+    /// so it gets its own cache instead of pretending to be a pacman one.
+    dnf_taxonomy: Arc<Mutex<HashMap<TaxonomyKind, Arc<tux_dnf::taxonomy::DnfTaxonomyState>>>>,
 }
 
 impl Module for SearchModule {
@@ -54,6 +57,7 @@ impl Module for SearchModule {
             details_cache: Arc::default(),
             search_gen: Arc::default(),
             taxonomy: Arc::default(),
+            dnf_taxonomy: Arc::default(),
         }
     }
 
@@ -69,6 +73,7 @@ impl Module for SearchModule {
                 *lock(&self.home_cache) = None;
                 lock(&self.details_cache).clear();
                 lock(&self.taxonomy).clear();
+                lock(&self.dnf_taxonomy).clear();
                 self.search_gen.fetch_add(1, Ordering::SeqCst);
             }
             Message::HomeRequested => {
@@ -148,6 +153,7 @@ impl Module for SearchModule {
                 *lock(&self.home_cache) = None;
                 lock(&self.details_cache).clear();
                 lock(&self.taxonomy).clear();
+                lock(&self.dnf_taxonomy).clear();
             }
             _ => {}
         }
@@ -183,10 +189,15 @@ impl SearchModule {
         self.backend.kind == BackendKind::Apt
     }
 
+    fn is_dnf(&self) -> bool {
+        self.backend.kind == BackendKind::Dnf
+    }
+
     fn home(&self) {
         let (bus, catalog, cache) = (self.bus, self.catalog.clone(), self.home_cache.clone());
         let scripts_only = self.scripts_only();
         let apt = self.is_apt();
+        let dnf = self.is_dnf();
         thread::spawn(move || {
             let cached = lock(&cache).clone();
             let sections = match cached {
@@ -196,6 +207,8 @@ impl SearchModule {
                         std::collections::HashSet::new()
                     } else if apt {
                         tux_apt::localdb::installed_names()
+                    } else if dnf {
+                        tux_dnf::queries::installed_names_set()
                     } else {
                         localdb::installed_names()
                     };
@@ -219,6 +232,7 @@ impl SearchModule {
         let (bus, latest, catalog) = (self.bus, self.search_gen.clone(), self.catalog.clone());
         let scripts_only = self.scripts_only();
         let is_apt = self.is_apt();
+        let is_dnf = self.is_dnf();
         thread::spawn(move || {
             // Scripts that match come first, then the pacman results. With no
             // package adapter only the scripts are answered.
@@ -226,6 +240,8 @@ impl SearchModule {
             if !scripts_only {
                 let found = if is_apt {
                     tux_apt::queries::search(&query)
+                } else if is_dnf {
+                    tux_dnf::queries::search(&query)
                 } else {
                     tux_libalpm::search(&query, tux_pacman::queries::SEARCH_LIMIT)
                 };
@@ -243,13 +259,20 @@ impl SearchModule {
         }
         let (bus, catalog, cache) = (self.bus, self.catalog.clone(), self.details_cache.clone());
         let apt = self.is_apt();
+        let dnf = self.is_dnf();
         thread::spawn(move || {
             let fresh = lock(&cache)
                 .get(&name)
                 .filter(|(at, _)| at.elapsed() < DETAILS_TTL)
                 .map(|(_, d)| d.clone());
             let details = fresh.unwrap_or_else(|| {
-                let d = if apt { tux_apt::queries::details(&name) } else { tux_libalpm::details(&name) };
+                let d = if apt {
+                    tux_apt::queries::details(&name)
+                } else if dnf {
+                    tux_dnf::queries::details(&name)
+                } else {
+                    tux_libalpm::details(&name)
+                };
                 let mut g = lock(&cache);
                 if g.len() >= DETAILS_CACHE_MAX {
                     g.clear();
@@ -272,9 +295,16 @@ impl SearchModule {
         }
         let bus = self.bus;
         let apt = self.is_apt();
+        let dnf = self.is_dnf();
         thread::spawn(move || {
             bus.publish(&Message::ExactReady {
-                package: if apt { tux_apt::queries::exact(&name) } else { tux_libalpm::exact(&name) },
+                package: if apt {
+                    tux_apt::queries::exact(&name)
+                } else if dnf {
+                    tux_dnf::queries::exact(&name)
+                } else {
+                    tux_libalpm::exact(&name)
+                },
             });
         });
     }
@@ -295,9 +325,12 @@ impl SearchModule {
     fn local_package(&self, path: String) {
         let bus = self.bus;
         let apt = self.is_apt();
+        let dnf = self.is_dnf();
         thread::spawn(move || {
             let (package, details, error, reinstall) = match if apt {
                 tux_apt::queries::local_package(&path)
+            } else if dnf {
+                tux_dnf::queries::local_package(&path)
             } else {
                 tux_pacman::queries::local_package(&path)
             } {
@@ -333,9 +366,12 @@ impl SearchModule {
         }
         let (bus, catalog) = (self.bus, self.catalog.clone());
         let apt = self.is_apt();
+        let dnf = self.is_dnf();
         thread::spawn(move || {
             let found = if apt {
                 tux_apt::queries::packages_by_name(&names)
+            } else if dnf {
+                tux_dnf::queries::packages_by_name(&names)
             } else {
                 tux_libalpm::packages_by_name(&names)
             };
@@ -347,9 +383,12 @@ impl SearchModule {
     fn installed(&self) {
         let (bus, catalog) = (self.bus, self.catalog.clone());
         let apt = self.is_apt();
+        let dnf = self.is_dnf();
         thread::spawn(move || {
             let found = if apt {
                 tux_apt::queries::installed_packages()
+            } else if dnf {
+                tux_dnf::queries::installed_packages()
             } else {
                 tux_libalpm::installed_packages()
             };
@@ -362,9 +401,15 @@ impl SearchModule {
     fn updates(&self) {
         let bus = self.bus;
         let apt = self.is_apt();
+        let dnf = self.is_dnf();
         thread::spawn(move || {
             let msg = if apt {
                 match tux_apt::queries::updates() {
+                    Ok(updates) => Message::UpdatesReady { updates, error: None },
+                    Err(error) => Message::UpdatesReady { updates: Vec::new(), error: Some(error) },
+                }
+            } else if dnf {
+                match tux_dnf::queries::updates() {
                     Ok(updates) => Message::UpdatesReady { updates, error: None },
                     Err(error) => Message::UpdatesReady { updates: Vec::new(), error: Some(error) },
                 }
@@ -389,9 +434,15 @@ impl SearchModule {
     fn downgrades(&self) {
         let bus = self.bus;
         let apt = self.is_apt();
+        let dnf = self.is_dnf();
         thread::spawn(move || {
             let msg = if apt {
                 match tux_apt::queries::downgrades() {
+                    Ok(packages) => Message::DowngradeCheckReady { packages, error: None },
+                    Err(error) => Message::DowngradeCheckReady { packages: Vec::new(), error: Some(error) },
+                }
+            } else if dnf {
+                match tux_dnf::queries::downgrades() {
                     Ok(packages) => Message::DowngradeCheckReady { packages, error: None },
                     Err(error) => Message::DowngradeCheckReady { packages: Vec::new(), error: Some(error) },
                 }
@@ -423,6 +474,22 @@ impl SearchModule {
             self.bus.publish(&Message::TaxonomyReady { taxonomy: msg });
             return;
         }
+        if self.is_dnf() {
+            let (bus, slot) = (self.bus, self.dnf_taxonomy.clone());
+            thread::spawn(move || {
+                let state = Arc::new(tux_dnf::taxonomy::build());
+                {
+                    let mut map = lock(&slot);
+                    map.insert(TaxonomyKind::Category, state.clone());
+                    map.insert(TaxonomyKind::Group, state.clone());
+                    map.insert(TaxonomyKind::Repository, state.clone());
+                }
+                bus.publish(&Message::TaxonomyReady {
+                    taxonomy: state.message.clone(),
+                });
+            });
+            return;
+        }
         let (bus, slot) = (self.bus, self.taxonomy.clone());
         thread::spawn(move || {
             let state = Arc::new(tux_taxonomy::build());
@@ -447,6 +514,25 @@ impl SearchModule {
                 Vec::new()
             };
             self.bus.publish(&Message::TaxonomySectionReady { kind, entries });
+            return;
+        }
+        if self.is_dnf() {
+            if let Some(state) = lock(&self.dnf_taxonomy).get(&kind).cloned() {
+                self.bus.publish(&Message::TaxonomySectionReady {
+                    kind,
+                    entries: dnf_section_entries(&state, kind),
+                });
+                return;
+            }
+            let (bus, slot) = (self.bus, self.dnf_taxonomy.clone());
+            thread::spawn(move || {
+                let state = Arc::new(tux_dnf::taxonomy::build_section(kind));
+                lock(&slot).insert(kind, state.clone());
+                bus.publish(&Message::TaxonomySectionReady {
+                    kind,
+                    entries: dnf_section_entries(&state, kind),
+                });
+            });
             return;
         }
         if let Some(state) = lock(&self.taxonomy).get(&kind).cloned() {
@@ -478,6 +564,27 @@ impl SearchModule {
             });
             return;
         }
+        if self.is_dnf() {
+            let cached = lock(&self.dnf_taxonomy).get(&kind).cloned();
+            let bus = self.bus;
+            match cached {
+                Some(state) => {
+                    thread::spawn(move || {
+                        bus.publish(&tux_dnf::taxonomy::packages_for(&state, kind, &id))
+                    });
+                }
+                None => {
+                    let slot = self.dnf_taxonomy.clone();
+                    thread::spawn(move || {
+                        let state = Arc::new(tux_dnf::taxonomy::build_section(kind));
+                        let answer = tux_dnf::taxonomy::packages_for(&state, kind, &id);
+                        lock(&slot).insert(kind, state);
+                        bus.publish(&answer);
+                    });
+                }
+            }
+            return;
+        }
         let cached = lock(&self.taxonomy).get(&kind).cloned();
         let bus = self.bus;
         match cached {
@@ -506,6 +613,18 @@ fn section_entries(state: &TaxonomyState, kind: TaxonomyKind) -> Vec<tux_abi::Ta
     }
 }
 
+/// Same for the dnf state, which is not a pacman `SyncIndex`.
+fn dnf_section_entries(
+    state: &tux_dnf::taxonomy::DnfTaxonomyState,
+    kind: TaxonomyKind,
+) -> Vec<tux_abi::TaxonomyEntry> {
+    match kind {
+        TaxonomyKind::Category => state.message.categories.clone(),
+        TaxonomyKind::Group => state.message.groups.clone(),
+        TaxonomyKind::Repository => state.message.repositories.clone(),
+    }
+}
+
 /// The capability a side-menu section needs.
 fn taxonomy_feature(kind: TaxonomyKind) -> Feature {
     match kind {
@@ -522,10 +641,10 @@ fn build_home(catalog: &Catalog, scripts_only: bool) -> Vec<Section> {
         Vec::new()
     } else {
         let all = catalog.all_package_names();
-        let by_name: HashMap<String, Package> = if tux_backend::detect().kind == BackendKind::Apt {
-            tux_apt::queries::packages_by_name(&all)
-        } else {
-            tux_libalpm::packages_by_name(&all)
+        let by_name: HashMap<String, Package> = match tux_backend::detect().kind {
+            BackendKind::Apt => tux_apt::queries::packages_by_name(&all),
+            BackendKind::Dnf => tux_dnf::queries::packages_by_name(&all),
+            _ => tux_libalpm::packages_by_name(&all),
         }
             .into_iter()
             .map(|p| (p.name.clone(), p))

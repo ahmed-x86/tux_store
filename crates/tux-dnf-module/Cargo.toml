@@ -1,0 +1,14 @@
+[package]
+name = "tux-dnf-module"
+description = "libtux_dnf.so — optional dnf bus module (queries run in tux-search via tux-dnf rlib)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "tux_dnf"
+crate-type = ["cdylib"]
+
+[dependencies]
+tux-abi.workspace = true
+log.workspace = true

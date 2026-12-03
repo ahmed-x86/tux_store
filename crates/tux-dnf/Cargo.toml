@@ -1,0 +1,18 @@
+[package]
+name = "tux-dnf"
+description = "tux-dnf — dnf/rpm adapter (read-only queries, plans, taxonomy, progress, rpmvercmp)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "tux_dnf"
+crate-type = ["rlib"]
+
+[dependencies]
+tux-abi.workspace = true
+tux-appstream.workspace = true
+log.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true

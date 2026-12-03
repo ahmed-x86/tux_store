@@ -1,10 +1,8 @@
 {
   "package": "zsh",
   "addons": {
-    "Completions": "zsh-completions",
     "Syntax highlighting": "zsh-syntax-highlighting",
-    "Autosuggestions": "zsh-autosuggestions",
-    "History substring search": "zsh-history-substring-search"
+    "Autosuggestions": "zsh-autosuggestions"
   },
   "package_manager": [
     "apt"

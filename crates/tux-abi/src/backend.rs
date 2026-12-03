@@ -8,8 +8,9 @@
 use serde::{Deserialize, Serialize};
 
 /// A package-manager family. `Pacman` and `Libalpm` are the two engines of the
-/// Arch backend; the others are recognised so the app can say clearly that
-/// they are not supported yet instead of showing a broken empty window.
+/// Arch backend; apt and dnf have full adapters; zypper and nix are recognised
+/// so the app can say clearly that they are not supported yet instead of
+/// showing a broken empty window.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BackendKind {
@@ -167,6 +168,23 @@ impl Capabilities {
         addons: true,
     };
 
+    /// dnf/rpm: the full package surface. Unlike apt, dnf has real comps
+    /// groups and a dedicated downgrade subcommand, so those stay on.
+    pub const DNF: Capabilities = Capabilities {
+        search: true,
+        details: true,
+        install: true,
+        remove: true,
+        updates: true,
+        system_upgrade: true,
+        downgrade: true,
+        taxonomy_groups: true,
+        taxonomy_repositories: true,
+        categories: true,
+        installed_list: true,
+        addons: true,
+    };
+
     /// A manager we can recognise but have no adapter for yet.
     pub const NONE: Capabilities = Capabilities {
         search: false,
@@ -214,7 +232,8 @@ impl Backend {
         let capabilities = match kind {
             BackendKind::Pacman | BackendKind::Libalpm => Capabilities::PACMAN,
             BackendKind::Apt => Capabilities::APT,
-            BackendKind::Dnf | BackendKind::Zypper | BackendKind::Nix => Capabilities::ADDONS_ONLY,
+            BackendKind::Dnf => Capabilities::DNF,
+            BackendKind::Zypper | BackendKind::Nix => Capabilities::ADDONS_ONLY,
             BackendKind::None => Capabilities::NONE,
         };
         Backend {
@@ -250,7 +269,7 @@ impl Backend {
     }
 
     /// A small non-blocking notice for a manager that is present but has no
-    /// package adapter (apt/dnf/zypper/nix today). Empty for pacman / none.
+    /// package adapter (zypper/nix today). Empty for pacman, apt and dnf.
     pub fn detected_notice(&self) -> Option<String> {
         if self.is_addons_only() {
             Some(format!(
@@ -347,11 +366,7 @@ mod tests {
 
     #[test]
     fn recognised_managers_only_show_addons() {
-        for kind in [
-            BackendKind::Dnf,
-            BackendKind::Zypper,
-            BackendKind::Nix,
-        ] {
+        for kind in [BackendKind::Zypper, BackendKind::Nix] {
             let b = Backend::new(kind);
             assert!(b.is_addons_only());
             assert!(b.supports(Feature::Addons));
@@ -368,6 +383,30 @@ mod tests {
             Backend::none().unsupported_message(),
             "No supported package manager was found"
         );
+    }
+
+    #[test]
+    fn dnf_has_a_full_adapter_including_groups_and_downgrade() {
+        let b = Backend::new(BackendKind::Dnf);
+        assert!(b.is_supported());
+        assert!(!b.is_addons_only());
+        for f in [
+            Feature::Search,
+            Feature::Details,
+            Feature::Install,
+            Feature::Remove,
+            Feature::Updates,
+            Feature::SystemUpgrade,
+            Feature::Downgrade,
+            Feature::TaxonomyGroups,
+            Feature::TaxonomyRepositories,
+            Feature::Categories,
+            Feature::InstalledList,
+            Feature::Addons,
+        ] {
+            assert!(b.supports(f), "{f:?}");
+        }
+        assert!(b.detected_notice().is_none());
     }
 
     #[test]

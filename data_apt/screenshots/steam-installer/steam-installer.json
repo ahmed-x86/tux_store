@@ -1,0 +1,12 @@
+{
+  "package": "steam-installer",
+  "flathub": "https://flathub.org/en/apps/com.valvesoftware.Steam",
+  "count": 8,
+  "package_manager": [
+    "apt"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": "steam-installer"
+  }
+}

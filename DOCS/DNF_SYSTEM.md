@@ -1,0 +1,110 @@
+# dnf support (Fedora, RHEL, CentOS Stream, Rocky, AlmaLinux)
+
+Tux Store treats dnf/rpm as a first-class backend, next to pacman/libalpm and
+apt/dpkg. Nothing about dnf is hard-coded in the UI: the store reads `Backend`
+and `Capabilities` and dispatches to the `tux-dnf` adapter.
+
+## What works
+
+- Search and package details (dependency and size plan) via `dnf search`,
+  `dnf repoquery` and `dnf install --assumeno`.
+- Install, remove (five modes), system upgrade (`dnf upgrade --refresh`) and
+  system downgrade (`dnf distro-sync`) on a pty, with a live progress bar,
+  using `pkexec` when not root.
+- Updates list (`dnf check-update`) and Installed list (`dnf repoquery
+  --userinstalled` joined with `rpm -qa`).
+- Repositories, read from `/etc/yum.repos.d/*.repo`, and AppStream
+  categories.
+- **Groups** from dnf's comps data (`dnf group list --ids` + `dnf group
+  info`), collapsed into families with `data_dnf/group-families.json`.
+- Downgrades: installed packages whose local version is newer than the
+  enabled-repository version (`dnf repoquery` + epoch/tilde/caret-aware
+  `rpmvercmp`). `downgrade` is on in `Capabilities::DNF`.
+- Add-on scripts whose `package_manager` is `dnf` or `any`.
+- Meta packages are recognised from rpm data, not a name list: a package with
+  real requirements whose `%{SIZE}` is at most 8 KiB, or that is a member of a
+  comps group. See `is_meta_from_dnf_parts`.
+- Local package files: `tux-store openpkgfile foo.rpm` reads the header with
+  `rpm -qp` and installs it with `dnf install`. The query path works, but the
+  UI's file-open allow-list is still pacman-only, so opening a `.rpm` from the
+  file manager is not wired yet (the same limitation apt's `.deb` path has).
+
+## What does not work yet
+
+- **No free installed-list read.** Unlike dpkg's `status` file or pacman's
+  local database, the rpm world has no flat file the store can parse. Every
+  installed-list refresh spawns `rpm -qa`, and the explicitly-installed subset
+  spawns `dnf repoquery --userinstalled` as well.
+- **Slower cold-start queries.** dnf loads and checks repository metadata on
+  many invocations; a cold `dnf check-update` or the first `dnf repoquery` can
+  take seconds. The adapter uses longer timeouts than pacman/apt, but the first
+  page open is still noticeably slower.
+- **Downgrades depend on an older build being reachable.** `dnf downgrade` can
+  only select a version that is still in an enabled repository, cache or
+  archive/vault repo. The detector reports candidates; it cannot make an
+  unavailable old RPM appear.
+- **Force-remove falls back to raw rpm.** dnf has no exact "ignore
+  dependencies" switch. `RemoveMode::Force` tries `dnf remove --skip-broken`
+  and then `rpm -e --nodeps`, which erases the package even if installed
+  dependents still need it. The UI's warning is the only safeguard.
+- **dnf-specific data is a placeholder.** `data_dnf/` ships a small set of
+  Fedora package names, an empty hidden list and family labels. Curated Home
+  shelves, screenshots and add-on categories still need per-distribution work.
+- **Add-on scripts** still live in the shared `data/scripts/` tree; only
+  scripts marked `dnf` or `any` appear. dnf-specific script variants and
+  receipt paths are not done yet.
+- **zypper / nix** — recognised, but still add-ons-only.
+
+## Remove modes
+
+The five UI flavours compose dnf/rpm commands; the exact table is in
+`.agent/pacman_to_dnf.md` and implemented by `transaction::remove_script`:
+
+| Mode | Command |
+|---|---|
+| Basic | `dnf remove -y -- pkg` |
+| Reset | remove, then `rm -f` the `%config` files rpm listed before removal |
+| Clean | remove, then `dnf autoremove -y` |
+| Force | `dnf remove -y --skip-broken -- pkg` **or** `rpm -e --nodeps -- pkg` |
+| Complete | remove + `dnf autoremove -y` + `%config` cleanup |
+
+## Which library does the work
+
+`libtux_dnf.so` is an **optional** bus module exported by
+`crates/tux-dnf-module` (module name `"dnf"`). It only announces that the dnf
+adapter is installed. The actual read-only queries and transactions run in the
+`tux-dnf` rlib linked into `libtux_search.so` and `libtux_install.so`; the host
+loads every `libtux_*.so` opportunistically, so a pacman-only installation can
+simply leave `libtux_dnf.so` out.
+
+`tux-dnf` links **no C library**: no `librpm`, no `libdnf`. Everything is a
+`dnf` / `rpm` subprocess or a plain file read, so the portable build stays free
+of new `NEEDED` entries. Version comparison is a pure-Rust port of
+`rpmvercmp` (`epoch:version-release`, `~`, `^`).
+
+## `TUX_BACKEND=dnf`
+
+The override is honoured only when dnf is really present (`dnf` in `$PATH`, or
+`/var/lib/rpm`). Otherwise a single non-blocking notice is shown and automatic
+detection takes over. With no override, detection checks pacman first, then
+apt, then dnf, then zypper / nix. On dnf the "backend modules" line lists
+`libtux_dnf.so`, `libtux_search.so` and `libtux_install.so` as optional at load
+time.
+
+## Backend-aware data
+
+`package_manager` (`pacman` / `apt` / `dnf` / `any`) is shared by all data
+files, not just scripts; a missing field still means `pacman`. Files that need
+different content live in a separate tree chosen by
+`crates/tux-abi/src/paths.rs::for_backend`:
+
+- `data_dnf/categories.json`, `data_dnf/hidden_packages.json`,
+  `data_dnf/group-families.json`;
+- `data_dnf/images/remote_images.json` and `data_dnf/images/icons/custom_icons.json`;
+- screenshot manifests, e.g.
+  `"packages": {"pacman": "kdenlive", "apt": "kdenlive", "dnf": "kdenlive"}`
+  (`null` = no dnf name yet);
+- add-on categories and special-case packages, which carry `package_manager`.
+
+Curated names that dnf cannot resolve become an `aur`-labelled stub rather than
+breaking a shelf. See [PACKAGE_MODEL.md](PACKAGE_MODEL.md) for the shared type.

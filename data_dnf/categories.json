@@ -1,0 +1,42 @@
+{
+  "note": "Placeholder Home sections for dnf. Fedora/RHEL package names differ from Arch and Debian, so this list is deliberately short and only contains names that exist in a default Fedora Workstation repository set. Replace or extend it per distribution.",
+  "sections": [
+    {
+      "id": "for-you",
+      "title": "For You",
+      "packages": [
+        "firefox",
+        "thunderbird",
+        "qbittorrent",
+        "mpv",
+        "vlc",
+        "gimp",
+        "libreoffice",
+        "keepassxc"
+      ],
+      "package_manager": [
+        "dnf"
+      ]
+    },
+    {
+      "id": "development",
+      "title": "Development",
+      "packages": [
+        "git",
+        "vim-enhanced",
+        "tmux",
+        "htop",
+        "zsh",
+        "gcc",
+        "make",
+        "python3"
+      ],
+      "package_manager": [
+        "dnf"
+      ]
+    }
+  ],
+  "package_manager": [
+    "dnf"
+  ]
+}

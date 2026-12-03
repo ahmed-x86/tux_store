@@ -21,12 +21,13 @@ scripts. Almost everything you see is driven by files in `data/`:
 - `data/screenshots/` — screenshots per package or add-on, from local files, trusted links or Flathub.
 
 Every data JSON declares where it applies with `package_manager` (`pacman` /
-`apt` / `dnf` / `any`) or lives in the separate apt tree `data_apt/`
-(`data_apt/categories.json`, `data_apt/hidden_packages.json`, …); screenshot
-manifests map one name per backend in `"packages": {"pacman": …, "apt": …}`.
+`apt` / `dnf` / `any`) or lives in a separate backend tree (`data_apt/`,
+`data_dnf/`: `categories.json`, `hidden_packages.json`, …); screenshot
+manifests map one name per backend in `"packages": {"pacman": …, "apt": …,
+"dnf": …}`.
 
-Arch (`pacman` / `libalpm`) and Debian-family (`apt` / `dpkg`) are supported
-today; **`dnf` support is coming soon**. Add-on scripts still filter by
+Arch (`pacman` / `libalpm`), Debian-family (`apt` / `dpkg`) and Red Hat-family
+(`dnf` / `rpm`) are supported. Add-on scripts still filter by
 `package_manager`.
 
 ![platform](https://img.shields.io/badge/platform-Arch%20Linux-1793d1)
@@ -111,7 +112,7 @@ Start at the [main documentation page](DOCS/README.md)
 - **Installed tab** — the packages you installed explicitly, with a filter.
 - **Updates tab** — pending upgrades (via `checkupdates` when available) and an **Update all** button.
 - **Five removal modes** — from a basic removal to a full clean-up.
-- **Add-ons and language packs** from `data/special_case_packages/*.json`, plus guided add-on packages that can appear in Categories through `"category"` and declare their package manager with `"package_manager"` (`pacman` / `apt` / `dnf` / `any`); with `TUX_BACKEND=apt` package views are served by the apt adapter, while `dnf` still shows add-ons only.
+- **Add-ons and language packs** from `data/special_case_packages/*.json`, plus guided add-on packages that can appear in Categories through `"category"` and declare their package manager with `"package_manager"` (`pacman` / `apt` / `dnf` / `any`); package views are served by the apt adapter on Debian-family systems and by the dnf adapter on Fedora/RHEL-family systems.
 - **Smart icons** — cache first, then bundled icons, then your icon theme, then a single Papirus request, with a failure cache.
 - **A Back button** that walks through the packages you opened from suggestions and add-ons.
 - **Dark/light theme** saved between runs.

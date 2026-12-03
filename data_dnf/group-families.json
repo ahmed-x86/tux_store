@@ -1,0 +1,27 @@
+{
+  "min_family_size": 2,
+  "min_key_len": 2,
+  "never": [
+    "lib",
+    "python",
+    "perl",
+    "ruby",
+    "go",
+    "rust"
+  ],
+  "aliases": {},
+  "force": {},
+  "labels": {
+    "kde": "KDE",
+    "gnome": "GNOME",
+    "xfce": "Xfce",
+    "lxqt": "LXQt",
+    "kf": "KDE Frameworks",
+    "qt": "Qt",
+    "vst": "VST plugins"
+  },
+  "bundles": {},
+  "package_manager": [
+    "dnf"
+  ]
+}

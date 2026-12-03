@@ -1,0 +1,8 @@
+{
+  "note": "dnf-specific hidden packages. Empty by default: the dnf adapter does not hide anything it was not explicitly told to hide.",
+  "hide_in_installed": false,
+  "hidden_packages": [],
+  "package_manager": [
+    "dnf"
+  ]
+}

@@ -31,6 +31,6 @@ To add a category, add an object — no code changes. To add an app, add its pac
 
 While the search box has text, the shelves are replaced by the paginated search grid; clearing it brings the shelves back.
 
-On a recognised manager with no package adapter (`TUX_BACKEND=apt` or `dnf`), the curated shelves and the pacman query are skipped: Home only builds the **Add-on packages** shelf from scripts whose `package_manager` matches the backend, and search returns those scripts only. See [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md#package-managers).
+On a recognised manager with no package adapter (`TUX_BACKEND=zypper` or `nix`), the curated shelves and the pacman query are skipped: Home only builds the **Add-on packages** shelf from scripts whose `package_manager` matches the backend, and search returns those scripts only. See [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md#package-managers).
 
 The banner above the shelves is the cover carousel (`data/images/cover/<app>/*`): a random cover first, auto-advance every 8 s (paused on hover), arrows to step, click to open that app's page (`codium` maps to `vscodium`). Only the visible image is decoded; a remote cover's pictures are downloaded only when that cover is displayed.
