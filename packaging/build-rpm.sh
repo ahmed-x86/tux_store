@@ -39,7 +39,7 @@ for item in Cargo.toml Cargo.lock build.sh Makefile README.md LICENSE \
             packaging data data_apt data_dnf crates; do
   cp -r "$item" "$SRC_PKG/"
 done
-tar -C "$TOPDIR/SOURCES" -czf "$SRC_NAME.tar.gz" "$SRC_NAME"
+tar -czf "$TOPDIR/SOURCES/$SRC_NAME.tar.gz" -C "$TOPDIR/SOURCES" "$SRC_NAME"
 
 # Substitute the version placeholder, then run rpmbuild.
 sed "s/@VERSION@/$VERSION/g" "$SPEC" > "$TOPDIR/SPECS/tux-store.spec"
