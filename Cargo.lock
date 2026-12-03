@@ -4569,7 +4569,7 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "tux-abi"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "libc",
  "log",
@@ -4579,7 +4579,7 @@ dependencies = [
 
 [[package]]
 name = "tux-appstream"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "flate2",
  "libc",
@@ -4593,16 +4593,17 @@ dependencies = [
 
 [[package]]
 name = "tux-apt"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "libc",
  "log",
  "tux-abi",
+ "tux-prime-package-manager",
 ]
 
 [[package]]
 name = "tux-apt-module"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "log",
  "tux-abi",
@@ -4610,15 +4611,19 @@ dependencies = [
 
 [[package]]
 name = "tux-backend"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "log",
  "tux-abi",
+ "tux-apt",
+ "tux-dnf",
+ "tux-libalpm",
+ "tux-prime-package-manager",
 ]
 
 [[package]]
 name = "tux-dnf"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "libc",
  "log",
@@ -4626,11 +4631,12 @@ dependencies = [
  "serde_json",
  "tux-abi",
  "tux-appstream",
+ "tux-prime-package-manager",
 ]
 
 [[package]]
 name = "tux-dnf-module"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "log",
  "tux-abi",
@@ -4638,18 +4644,16 @@ dependencies = [
 
 [[package]]
 name = "tux-install"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "tux-abi",
- "tux-apt",
  "tux-backend",
- "tux-dnf",
- "tux-libalpm",
+ "tux-prime-package-manager",
 ]
 
 [[package]]
 name = "tux-libalpm"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "alpm",
  "libc",
@@ -4658,22 +4662,32 @@ dependencies = [
  "serde_json",
  "tux-abi",
  "tux-pacman",
+ "tux-prime-package-manager",
 ]
 
 [[package]]
 name = "tux-pacman"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
+ "libc",
  "log",
  "serde",
  "serde_json",
  "tux-abi",
- "tux-backend",
+ "tux-appstream",
+ "tux-prime-package-manager",
+]
+
+[[package]]
+name = "tux-prime-package-manager"
+version = "0.21.0"
+dependencies = [
+ "tux-abi",
 ]
 
 [[package]]
 name = "tux-script"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "crossbeam-channel",
  "libc",
@@ -4685,49 +4699,41 @@ dependencies = [
 
 [[package]]
 name = "tux-search"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "libc",
  "log",
  "serde",
  "serde_json",
  "tux-abi",
- "tux-appstream",
- "tux-apt",
  "tux-backend",
- "tux-dnf",
- "tux-libalpm",
- "tux-pacman",
- "tux-taxonomy",
+ "tux-prime-package-manager",
 ]
 
 [[package]]
 name = "tux-store"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "libloading",
  "serde_json",
  "tux-abi",
  "tux-backend",
- "tux-dnf",
  "tux-libalpm",
- "tux-taxonomy",
 ]
 
 [[package]]
 name = "tux-taxonomy"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "log",
  "tux-abi",
  "tux-appstream",
- "tux-backend",
  "tux-pacman",
 ]
 
 [[package]]
 name = "tux-thumbnail"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "crossbeam-channel",
  "log",
@@ -4738,7 +4744,7 @@ dependencies = [
 
 [[package]]
 name = "tux-ui"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "fastrand",
  "log",

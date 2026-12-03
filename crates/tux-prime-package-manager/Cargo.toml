@@ -1,0 +1,9 @@
+[package]
+name = "tux-prime-package-manager"
+description = "PackageEngine trait and shared engine boundary types"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tux-abi.workspace = true

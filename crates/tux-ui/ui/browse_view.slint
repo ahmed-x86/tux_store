@@ -37,6 +37,7 @@ component BrowseRow inherits Rectangle {
         if b == "Official" { return Theme.green; }
         if b == "Third-party" { return Theme.accents[7]; }
         if b == "Family" { return root.accent; }
+        if b == "Add-on category" || b == "Add-on categories" { return Theme.mauve; }
         return Theme.overlay1;
     }
 
@@ -202,7 +203,30 @@ component BrowseRow inherits Rectangle {
                     }
                 }
             }
-            Text {
+            if root.entry.packages > 0 : HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                Text {
+                    text: root.entry.packages == 1 ? (root.entry.packages + " package") : (root.entry.packages + " packages");
+                    color: Theme.overlay1;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                }
+                if root.entry.installed > 0 : Text {
+                    text: "·";
+                    color: Theme.overlay0;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                }
+                if root.entry.installed > 0 : Text {
+                    text: root.entry.installed + " installed";
+                    color: Theme.green;
+                    font-size: 11px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+            if root.entry.packages <= 0 : Text {
                 text: root.entry.subtitle;
                 color: Theme.overlay1;
                 font-size: 11px;
@@ -272,11 +296,14 @@ export component BrowseView inherits Rectangle {
     callback more-clicked();
     callback icons-needed(int, int);
     callback icon-needed(string);
+    callback pkg-filter-changed(int);
+    callback pkg-type-filter-changed(int);
 
     property <color> accent: Theme.accents[root.section == 0 ? 0 : (root.section == 1 ? 1 : 4)];
     private property <int> group-filter: 0;
     private property <string> group-query: "";
-    private property <int> pkg-filter: 0;
+    in-out property <int> pkg-filter: 0;
+    in-out property <int> pkg-type-filter: 0;
     background: Theme.base;
 
     VerticalLayout {
@@ -613,9 +640,33 @@ export component BrowseView inherits Rectangle {
                         padding-bottom: 4px;
                         spacing: 8px;
                         alignment: start;
-                        FilterChip { label: Strings.filter-all; active: root.pkg-filter == 0; clicked => { root.pkg-filter = 0; } }
-                        FilterChip { label: Strings.filter-installed; active: root.pkg-filter == 1; clicked => { root.pkg-filter = 1; } }
-                        FilterChip { label: Strings.filter-not-installed; active: root.pkg-filter == 2; clicked => { root.pkg-filter = 2; } }
+                        FilterChip { label: Strings.filter-all; active: root.pkg-filter == 0; clicked => { root.pkg-filter = 0; root.pkg-filter-changed(0); } }
+                        FilterChip { label: Strings.filter-installed; active: root.pkg-filter == 1; clicked => { root.pkg-filter = 1; root.pkg-filter-changed(1); } }
+                        FilterChip { label: Strings.filter-not-installed; active: root.pkg-filter == 2; clicked => { root.pkg-filter = 2; root.pkg-filter-changed(2); } }
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 1px;
+                                height: 18px;
+                                background: Theme.surface1;
+                            }
+                        }
+                        FilterChip {
+                            label: Strings.filter-addon-scripts;
+                            active: root.pkg-type-filter == 1;
+                            clicked => {
+                                root.pkg-type-filter = root.pkg-type-filter == 1 ? 0 : 1;
+                                root.pkg-type-filter-changed(root.pkg-type-filter);
+                            }
+                        }
+                        FilterChip {
+                            label: Strings.filter-not-addon;
+                            active: root.pkg-type-filter == 2;
+                            clicked => {
+                                root.pkg-type-filter = root.pkg-type-filter == 2 ? 0 : 2;
+                                root.pkg-type-filter-changed(root.pkg-type-filter);
+                            }
+                        }
                     }
 
                     CompactPackageGrid {

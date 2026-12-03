@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
-import { AppView, OpPhase, OpKind, UiPackage, UiSection, UiPackageDependency, UiPackageDetails,
+import { AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
          UiInstallState, UiAddon, UiSpecialCase, UiUpdate, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
          UiTaxonomyEntry } from "types.slint";
 import { TabButton, TopBar, ConsoleOverlay, ScriptDialog, DowngradeDialog,
@@ -15,7 +15,7 @@ import { AddonsStore } from "addons_store.slint";
 import { BrowseView } from "browse_view.slint";
 
 // Everything Rust needs to name must be re-exported from the main file.
-export { Theme, AppView, OpPhase, OpKind, UiPackage, UiSection, UiPackageDependency, UiPackageDetails,
+export { Theme, Strings, AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
          UiInstallState, UiAddon, UiSpecialCase, UiUpdate, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
          UiTaxonomyEntry }
 
@@ -42,6 +42,7 @@ export component MainWindow inherits Window {
     in property <[UiSection]> sections;
 
     // ── search / installed / updates ──
+    in property <[UiFeaturedItem]> featured;
     in property <[UiPackage]> search-results;
     in property <bool> has-more-results;
     in property <bool> search-busy;
@@ -115,6 +116,8 @@ export component MainWindow inherits Window {
     in property <string> browse-entry-subtitle;
     in property <[UiPackage]> browse-packages;
     in property <bool> browse-has-more: false;
+    in-out property <int> browse-pkg-filter: 0;
+    in-out property <int> browse-pkg-type-filter: 0;
 
     // Bumped after the icon cache is cleared, so visible cards ask again.
     in property <int> icon-refresh-tick: 0;
@@ -126,6 +129,7 @@ export component MainWindow inherits Window {
     callback tab-changed(int);
     callback engine-selected(string);
     callback app-clicked(UiPackage);
+    callback preview-package(UiPackage);
     callback back-clicked();
     callback forward-clicked();
     callback install-clicked();
@@ -163,6 +167,8 @@ export component MainWindow inherits Window {
     callback browse-entry-clicked(UiTaxonomyEntry);
     callback browse-app-clicked(UiPackage);
     callback browse-more-clicked();
+    callback browse-pkg-filter-changed(int);
+    callback browse-pkg-type-filter-changed(int);
     // Lazy images: the card that is on screen reports its index range.
     callback home-icons-needed(int, int, int);
     callback search-icons-needed(int, int);
@@ -284,22 +290,64 @@ export component MainWindow inherits Window {
             Rectangle {
                 visible: root.active-tab == 0;
                 if root.search-query != "" : SearchView {
+                    query: root.search-query;
                     packages: root.search-results;
                     has-more: root.has-more-results;
                     refresh-tick: root.icon-refresh-tick;
                     empty-text: root.search-busy ? Strings.search-busy : Strings.search-empty;
-                    can-install: root.can-install;
-                    can-remove: root.can-remove;
-                    app-clicked(p) => { root.app-clicked(p); }
-                    open-url(repo, name) => { root.open-url(repo, name); }
+                    package-selected(p) => { root.preview-package(p); }
                     more-clicked => { root.request-more-results(); }
                     icons-needed(first, last) => { root.search-icons-needed(first, last); }
+
+                    DetailsView {
+                        horizontal-stretch: 1;
+                        vertical-stretch: 1;
+                        show-topbar: false;
+                        enable-shortcuts: false;
+                        show-suggestions: false;
+                        expand-clicked => { root.view = AppView.details; }
+                        pkg: root.current-package;
+                        details: root.current-details;
+                        install-state: root.current-install;
+                        can-install: root.can-install;
+                        can-remove: root.can-remove;
+                        unsupported-text: (root.backend-supported || root.current-package.repo == "script")
+                            ? "" : root.backend-message;
+                        suggestions: root.current-suggestions;
+                        screenshots: root.current-screenshots;
+                        special-case: root.current-special-case;
+                        local-error: root.local-error;
+                        local-install-label: root.local-install-label;
+                        accent-idx: root.accent-idx;
+                        script-info: root.current-script-info;
+                        script-running: root.script-active && root.script-running-id == root.current-package.name;
+                        script-progress: root.script-progress;
+                        script-progress-label: root.script-progress-label;
+                        script-minimized: root.script-minimized;
+                        run-script-clicked => { root.run-script-clicked(); }
+                        uninstall-script-clicked => { root.uninstall-script-clicked(); }
+                        eval-script-clicked => { root.eval-script-clicked(); }
+                        show-script-clicked => { root.script-minimized = false; }
+                        can-forward: false;
+                        keys-blocked: true;
+                        install-clicked => { root.install-clicked(); }
+                        install-file-clicked => { root.install-file-clicked(); }
+                        remove-clicked(mode) => { root.remove-clicked(mode); }
+                        suggestion-clicked(p) => { root.app-clicked(p); }
+                        member-clicked(p) => { root.app-clicked(p); }
+                        open-url(repo, name) => { root.open-url(repo, name); }
+                        addon-clicked(n) => { root.addon-clicked(n); }
+                        view-all-addons-clicked => { root.view = AppView.addons; root.view-all-addons-clicked(); }
+                        copy-to-clipboard(t) => { root.copy-text(t); }
+                        show-console => { root.show-console = true; }
+                    }
                 }
                 Rectangle {
                     visible: root.search-query == "";
                     home := HomeTab {
                         width: parent.width;
                         height: parent.height;
+                        featured: root.featured;
                         cover-name: root.cover-name;
                         cover-image: root.cover-image;
                         cover-count: root.cover-count;
@@ -498,6 +546,8 @@ export component MainWindow inherits Window {
         entry-subtitle: root.browse-entry-subtitle;
         packages: root.browse-packages;
         has-more: root.browse-has-more;
+        pkg-filter <=> root.browse-pkg-filter;
+        pkg-type-filter <=> root.browse-pkg-type-filter;
         unsupported-text: root.backend-supported ? "" : root.backend-message;
         refresh-tick: root.icon-refresh-tick;
 
@@ -505,6 +555,8 @@ export component MainWindow inherits Window {
         entry-clicked(entry) => { root.browse-entry-clicked(entry); }
         app-clicked(p) => { root.browse-app-clicked(p); }
         more-clicked => { root.browse-more-clicked(); }
+        pkg-filter-changed(f) => { root.browse-pkg-filter-changed(f); }
+        pkg-type-filter-changed(f) => { root.browse-pkg-type-filter-changed(f); }
         icons-needed(first, last) => { root.browse-icons-needed(first, last); }
         icon-needed(key) => { root.browse-icon-needed(key); }
     }

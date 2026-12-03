@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::time::Duration;
 use tux_abi::text::{is_local_package_file_name, is_valid_package_name};
-use tux_abi::{Dependency, MetaMember, Package, PackageDetails, UpdateEntry};
+use tux_abi::{Dependency, DowngradeEntry, MetaMember, Package, PackageDetails, UpdateEntry};
 
 const T_INFO: Duration = Duration::from_secs(10);
 const T_PLAN: Duration = Duration::from_secs(20);
@@ -436,6 +436,31 @@ pub fn sync_versions() -> Result<HashMap<String, (String, String)>, String> {
         ));
     }
     Ok(parse_sync_versions(&out.stdout))
+}
+
+/// Installed packages newer than their repository version, using `pacman -Sl`
+/// and the local database with `crate::vercmp`.
+pub fn downgrades() -> Result<Vec<DowngradeEntry>, String> {
+    let repos = sync_versions()?;
+    let mut entries: Vec<DowngradeEntry> = localdb::read_all()
+        .into_iter()
+        .filter_map(|local| {
+            let (repo, repo_version) = repos.get(&local.name)?;
+            if crate::vercmp::vercmp(local.version.as_str(), repo_version.as_str())
+                != std::cmp::Ordering::Greater
+            {
+                return None;
+            }
+            Some(DowngradeEntry {
+                name: local.name,
+                repo: repo.clone(),
+                local_version: local.version,
+                repo_version: repo_version.clone(),
+            })
+        })
+        .collect();
+    entries.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(entries)
 }
 
 /// Explicitly installed packages, read straight from the local database.

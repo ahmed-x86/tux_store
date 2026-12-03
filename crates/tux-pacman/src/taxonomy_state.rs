@@ -1,0 +1,381 @@
+//! Full pacman side-menu discovery: repositories, groups, and AppStream
+//! categories joined with pacman's sync and local databases.
+
+use crate::taxonomy::{self, SyncIndex};
+use std::collections::{BTreeMap, HashMap};
+use tux_abi::{paths, BackendKind, Message, Package, Taxonomy, TaxonomyEntry, TaxonomyKind};
+use tux_prime_package_manager::TaxonomyPackages;
+
+/// Everything the side menu needs, discovered once and kept until the system
+/// changes (install/remove, engine switch). A section built on its own leaves
+/// the fields of the other sections empty.
+#[derive(Default)]
+pub struct TaxonomyState {
+    pub message: Taxonomy,
+    pub index: SyncIndex,
+    pub groups: BTreeMap<String, Vec<String>>,
+    pub category_packages: HashMap<String, Vec<String>>,
+    /// pkgname → (AppStream display name, summary)
+    pub names: HashMap<String, (String, String)>,
+    /// Add-on package id → the package row shown in category lists.
+    pub scripts: HashMap<String, Package>,
+}
+
+impl TaxonomyState {
+    pub fn section_entries(&self, kind: TaxonomyKind) -> Vec<TaxonomyEntry> {
+        match kind {
+            TaxonomyKind::Category => self.message.categories.clone(),
+            TaxonomyKind::Group => self.message.groups.clone(),
+            TaxonomyKind::Repository => self.message.repositories.clone(),
+        }
+    }
+}
+
+/// Discover only the section the user just opened.
+pub fn build_section(kind: TaxonomyKind) -> TaxonomyState {
+    match kind {
+        TaxonomyKind::Repository => {
+            let index = SyncIndex::load();
+            let message = Taxonomy {
+                repositories: index.repository_entries(),
+                ..Default::default()
+            };
+            TaxonomyState {
+                message,
+                index,
+                ..Default::default()
+            }
+        }
+        TaxonomyKind::Group => {
+            let index = SyncIndex::load();
+            let (groups, entries) = build_groups(&index);
+            TaxonomyState {
+                message: Taxonomy {
+                    groups: entries,
+                    ..Default::default()
+                },
+                index,
+                groups,
+                ..Default::default()
+            }
+        }
+        TaxonomyKind::Category => {
+            let index = SyncIndex::load();
+            let cat = build_categories(&index);
+            let message = Taxonomy {
+                categories: cat.entries,
+                raw_categories: cat.raw,
+                category_source: cat.source,
+                ..Default::default()
+            };
+            TaxonomyState {
+                message,
+                index,
+                category_packages: cat.packages,
+                names: cat.names,
+                scripts: cat.scripts,
+                ..Default::default()
+            }
+        }
+    }
+}
+
+/// Discover every section at once (`--dump-taxonomy` and callers that need
+/// the whole side menu).
+pub fn build() -> TaxonomyState {
+    let index = SyncIndex::load();
+    let (groups, group_entries) = build_groups(&index);
+    let categories = build_categories(&index);
+    let message = Taxonomy {
+        repositories: index.repository_entries(),
+        groups: group_entries,
+        categories: categories.entries,
+        raw_categories: categories.raw,
+        category_source: categories.source,
+    };
+    TaxonomyState {
+        message,
+        index,
+        groups,
+        category_packages: categories.packages,
+        names: categories.names,
+        scripts: categories.scripts,
+    }
+}
+
+fn build_groups(index: &SyncIndex) -> (BTreeMap<String, Vec<String>>, Vec<TaxonomyEntry>) {
+    let group_list = taxonomy::discover_groups();
+    let groups: BTreeMap<String, Vec<String>> = group_list
+        .iter()
+        .map(|g| (g.name.clone(), g.members.clone()))
+        .collect();
+    let entries = taxonomy::group_entries(&group_list, index);
+    (groups, entries)
+}
+
+#[derive(Default)]
+struct Categories {
+    entries: Vec<TaxonomyEntry>,
+    raw: Vec<(String, usize)>,
+    source: String,
+    packages: HashMap<String, Vec<String>>,
+    names: HashMap<String, (String, String)>,
+    scripts: HashMap<String, Package>,
+}
+
+fn build_categories(index: &SyncIndex) -> Categories {
+    let (mut discovered, components) = tux_appstream::discover_with_components(&paths::cache_dir());
+    let names: HashMap<String, (String, String)> = components
+        .iter()
+        .map(|c| (c.pkg.clone(), (c.name.clone(), c.summary.clone())))
+        .collect();
+
+    let is_pkg_hidden = |p: &str| {
+        if tux_abi::hidden::is_hidden(p) {
+            return true;
+        }
+        if let Some((name, _)) = names.get(p) {
+            if tux_abi::hidden::is_hidden(name) {
+                return true;
+            }
+        }
+        false
+    };
+
+    let addon_categories = tux_abi::addon_category::load_all_for(BackendKind::Pacman);
+    let mut buckets: Vec<tux_appstream::Bucket> = addon_categories
+        .iter()
+        .map(|l| tux_appstream::Bucket {
+            id: format!("addon:{}", l.category.id),
+            title: l.category.title.clone(),
+            icon: tux_abi::addon_category::category_icon_key(&l.category.id),
+            depth: 0,
+            parent: String::new(),
+            packages: Vec::new(),
+        })
+        .collect();
+    buckets.append(&mut discovered.buckets);
+    discovered.buckets = buckets;
+
+    let loaded_scripts = tux_abi::script::load_all_for(BackendKind::Pacman);
+    let scripts: HashMap<String, Package> = loaded_scripts
+        .iter()
+        .map(|l| (l.script.id.clone(), l.script.package()))
+        .collect();
+    for loaded in &loaded_scripts {
+        let Some(pkg) = scripts.get(&loaded.script.id) else {
+            continue;
+        };
+        if is_pkg_hidden(&pkg.name)
+            || (!pkg.title.is_empty() && tux_abi::hidden::is_hidden(&pkg.title))
+        {
+            continue;
+        }
+        for target in loaded.script.category_list() {
+            let Some(idx) = find_bucket(&discovered.buckets, &addon_categories, &target) else {
+                log::warn!(
+                    "script {}: category {:?} does not exist on this system",
+                    loaded.script.id,
+                    target
+                );
+                continue;
+            };
+            let bucket = &mut discovered.buckets[idx];
+            if !bucket.packages.iter().any(|p| p == &pkg.name) {
+                bucket.packages.push(pkg.name.clone());
+            }
+        }
+    }
+
+    let mut category_packages: HashMap<String, Vec<String>> = HashMap::new();
+    let mut categories = Vec::new();
+    for bucket in &discovered.buckets {
+        let pkgs: Vec<String> = bucket
+            .packages
+            .iter()
+            .filter(|p| {
+                !is_pkg_hidden(p)
+                    && (scripts.contains_key(p.as_str())
+                        || index.get(p).is_some()
+                        || index.is_installed(p))
+            })
+            .cloned()
+            .collect();
+        if pkgs.is_empty() {
+            continue;
+        }
+        let installed = pkgs
+            .iter()
+            .filter(|p| {
+                scripts
+                    .get(p.as_str())
+                    .map_or_else(|| index.is_installed(p), |s| s.installed)
+            })
+            .count();
+        category_packages.insert(bucket.id.clone(), pkgs.clone());
+        categories.push(TaxonomyEntry {
+            id: bucket.id.clone(),
+            title: bucket.title.clone(),
+            subtitle: taxonomy::counts(pkgs.len(), installed),
+            badge: if bucket.id.starts_with("addon:") {
+                "Add-on category".into()
+            } else {
+                String::new()
+            },
+            packages: pkgs.len(),
+            installed,
+            icon: bucket.icon.clone(),
+            depth: bucket.depth,
+            parent: bucket.parent.clone(),
+            ..Default::default()
+        });
+    }
+
+    Categories {
+        entries: categories,
+        raw: discovered.raw,
+        source: discovered.source,
+        packages: category_packages,
+        names,
+        scripts,
+    }
+}
+
+pub fn category_matches(id: &str, title: &str, target: &str) -> bool {
+    let id = id.strip_prefix("raw:").unwrap_or(id);
+    let target = target.trim();
+    !target.is_empty()
+        && (id.eq_ignore_ascii_case(target)
+            || title.eq_ignore_ascii_case(target)
+            || category_key(id) == category_key(target)
+            || category_key(title) == category_key(target))
+}
+
+pub fn custom_category_matches(
+    loaded: &tux_abi::addon_category::LoadedCategory,
+    target: &str,
+) -> bool {
+    let c = &loaded.category;
+    let target = target.trim();
+    !target.is_empty()
+        && (c.id.eq_ignore_ascii_case(target)
+            || c.title.eq_ignore_ascii_case(target)
+            || category_key(&c.id) == category_key(target)
+            || category_key(&c.title) == category_key(target))
+}
+
+pub fn find_bucket(
+    buckets: &[tux_appstream::Bucket],
+    addon: &[tux_abi::addon_category::LoadedCategory],
+    target: &str,
+) -> Option<usize> {
+    if let Some(i) = addon.iter().position(|l| custom_category_matches(l, target)) {
+        return Some(i);
+    }
+    buckets[addon.len()..]
+        .iter()
+        .position(|b| category_matches(&b.id, &b.title, target))
+        .map(|i| i + addon.len())
+}
+
+fn category_key(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+pub fn display_name(p: &Package) -> &str {
+    if p.title.is_empty() {
+        &p.name
+    } else {
+        &p.title
+    }
+}
+
+/// Installed first, then A-Z by display name, case-insensitive.
+pub fn sort_by_display(list: &mut [Package]) {
+    list.sort_by(|a, b| {
+        b.installed
+            .cmp(&a.installed)
+            .then_with(|| {
+                display_name(a)
+                    .to_lowercase()
+                    .cmp(&display_name(b).to_lowercase())
+            })
+            .then_with(|| a.name.cmp(&b.name))
+    });
+}
+
+/// The complete list of one repo / group / category as [`TaxonomyPackages`].
+pub fn packages_for_list(state: &TaxonomyState, kind: TaxonomyKind, id: &str) -> TaxonomyPackages {
+    let list: Vec<Package> = match kind {
+        TaxonomyKind::Repository => state.index.repo_packages(id),
+        TaxonomyKind::Group => state
+            .groups
+            .get(id)
+            .map(|members| {
+                members
+                    .iter()
+                    .filter(|m| !tux_abi::hidden::is_hidden(m))
+                    .map(|m| state.index.package(m))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        TaxonomyKind::Category => state
+            .category_packages
+            .get(id)
+            .map(|pkgs| {
+                pkgs.iter()
+                    .filter(|p| !tux_abi::hidden::is_hidden(p))
+                    .map(|p| {
+                        if let Some(pkg) = state.scripts.get(p) {
+                            return pkg.clone();
+                        }
+                        let mut pkg = state.index.package(p);
+                        if let Some((name, summary)) = state.names.get(p) {
+                            pkg.title = name.clone();
+                            if pkg.description.is_empty() {
+                                pkg.description = summary.clone();
+                            }
+                        }
+                        pkg
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+
+    let mut list = tux_abi::hidden::filter_packages(list);
+    let installed = list.iter().filter(|p| p.installed).count();
+    sort_by_display(&mut list);
+    let title = match kind {
+        TaxonomyKind::Category => state
+            .message
+            .categories
+            .iter()
+            .find(|c| c.id == id)
+            .map(|c| c.title.clone())
+            .unwrap_or_else(|| id.to_string()),
+        _ => id.to_string(),
+    };
+    TaxonomyPackages {
+        kind,
+        id: id.to_string(),
+        title,
+        subtitle: taxonomy::counts(list.len(), installed),
+        packages: list,
+    }
+}
+
+/// Bus-message wrapper around [`packages_for_list`].
+pub fn packages_for(state: &TaxonomyState, kind: TaxonomyKind, id: &str) -> Message {
+    let res = packages_for_list(state, kind, id);
+    Message::TaxonomyPackagesReady {
+        kind: res.kind,
+        id: res.id,
+        title: res.title,
+        subtitle: res.subtitle,
+        packages: res.packages,
+    }
+}

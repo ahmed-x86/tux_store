@@ -1,23 +1,57 @@
-//! Detects the package manager installed on this machine.
+//! Detects the package manager installed on this machine and constructs the
+//! matching [`PackageEngine`] implementation.
 //!
-//! Detection is kept out of the UI: the UI only receives a [`Backend`] value
-//! and reads its capabilities. The environment variable `TUX_BACKEND` can
-//! force a manager (`pacman`, `libalpm`, `apt`, `dnf`, `zypper`, `nix`, `none`),
-//! but an override that is not really installed is refused with a notice and
-//! automatic detection takes over. [`detect_with_notice`] returns those
-//! notices for the UI to show as a small, non-blocking banner.
+//! The environment variable `TUX_BACKEND` can force a manager (`pacman`,
+//! `libalpm`, `apt`, `dnf`, `zypper`, `nix`, `none`), but an override that is
+//! not really installed is refused with a notice and automatic detection takes
+//! over. [`detect_engine_with_notice`] returns those notices alongside the
+//! constructed `Box<dyn PackageEngine>`.
 
 use std::env;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use tux_abi::backend::{Backend, BackendKind};
+use tux_abi::Engine;
+use tux_prime_package_manager::{AddonsOnlyEngine, PackageEngine};
 
-/// The backend the store should use (notices are logged, not returned).
+/// Construct the concrete [`PackageEngine`] for `kind`.
+///
+/// This is the single place outside the engine crates themselves that maps a
+/// detected [`BackendKind`] to its concrete engine implementation.
+pub fn build_engine(kind: BackendKind) -> Box<dyn PackageEngine> {
+    match kind {
+        BackendKind::Pacman => Box::new(tux_libalpm::ArchEngine::new()),
+        BackendKind::Libalpm => {
+            let engine = tux_libalpm::ArchEngine::new();
+            let _ = engine.set_sub_engine(Engine::Libalpm);
+            Box::new(engine)
+        }
+        BackendKind::Apt => Box::new(tux_apt::AptEngine::new()),
+        BackendKind::Dnf => Box::new(tux_dnf::DnfEngine::new()),
+        BackendKind::Zypper | BackendKind::Nix | BackendKind::None => {
+            Box::new(AddonsOnlyEngine::new(kind))
+        }
+    }
+}
+
+/// Detect the active package manager and return its [`PackageEngine`].
+pub fn detect_engine() -> Box<dyn PackageEngine> {
+    detect_engine_with_notice().0
+}
+
+/// Detect the active package manager, construct its [`PackageEngine`], and
+/// return any short notices the UI should show once.
+pub fn detect_engine_with_notice() -> (Box<dyn PackageEngine>, Vec<String>) {
+    let (backend, notices) = detect_with_notice();
+    (build_engine(backend.kind), notices)
+}
+
+/// The backend metadata detected on this machine (notices are omitted).
 pub fn detect() -> Backend {
     detect_with_notice().0
 }
 
-/// Detect the backend and any short notices the UI should show once.
+/// Detect the backend metadata and any short notices the UI should show once.
 pub fn detect_with_notice() -> (Backend, Vec<String>) {
     let mut notices = Vec::new();
 
@@ -127,14 +161,24 @@ mod tests {
     fn detect_never_panics() {
         let (b, _notices) = detect_with_notice();
         assert!(b.is_supported() || !b.is_supported());
+        let (engine, _) = detect_engine_with_notice();
+        assert_eq!(engine.capabilities(), b.capabilities);
     }
 
     #[test]
-    fn every_known_key_builds_a_backend() {
+    fn every_known_key_builds_a_backend_and_engine() {
         for key in ["pacman", "libalpm", "apt", "dnf", "zypper", "nix", "none"] {
             let kind = BackendKind::from_key(key).unwrap();
             let b = Backend::new(kind);
             assert_eq!(b.kind, kind);
+
+            let engine = build_engine(kind);
+            assert_eq!(engine.capabilities(), b.capabilities);
+            if kind == BackendKind::Libalpm && !cfg!(feature = "libalpm") {
+                assert_eq!(engine.kind(), BackendKind::Pacman);
+            } else {
+                assert_eq!(engine.kind(), kind);
+            }
         }
     }
 
@@ -145,7 +189,9 @@ mod tests {
             override_notice(BackendKind::Pacman, false).unwrap(),
             "pacman is not available on this machine; detecting automatically"
         );
-        assert!(override_notice(BackendKind::Apt, false).unwrap().starts_with("APT is not available"));
+        assert!(override_notice(BackendKind::Apt, false)
+            .unwrap()
+            .starts_with("APT is not available"));
         assert!(override_notice(BackendKind::Pacman, true).is_none());
         assert!(override_notice(BackendKind::Apt, true).is_none());
         assert!(override_notice(BackendKind::Dnf, true).is_none());

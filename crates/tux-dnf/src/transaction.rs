@@ -174,6 +174,7 @@ pub fn run_transaction(
             return -1;
         }
     };
+    let _stdin_guard = child.stdin.take();
     let tracker = Arc::new(Mutex::new(ProgressTracker::new(kind, weights.clone())));
     let out = child.stdout.take().map(|p| {
         let (e, t) = (emit.clone(), tracker.clone());
@@ -193,7 +194,7 @@ pub fn run_transaction(
     code
 }
 
-fn pump<R: Read, F: Fn(TxEvent) + Sync + ?Sized>(
+pub(crate) fn pump<R: Read, F: Fn(TxEvent) + Sync + ?Sized>(
     mut reader: R,
     emit: &F,
     tracker: Option<Arc<Mutex<ProgressTracker>>>,
@@ -295,5 +296,65 @@ mod tests {
             &[],
         );
         assert!(down.windows(3).any(|w| w == ["dnf", "downgrade", "-y"]));
+    }
+
+    #[test]
+    fn pump_uses_dnf_progress_parser_for_install_and_upgrade_not_pacman() {
+        let dnf_transcript = b"\
+Dependencies resolved.\n\
+Transaction Summary\n\
+Install  1 Package\n\
+Downloading Packages:\n\
+[1/1] htop-3.3.0-1.fc41.x86_64.rpm 1.2 MB/s | 180 kB 00:00\n\
+Running transaction\n\
+  Installing       : htop-3.3.0-1.fc41.x86_64  1/1\n\
+Complete!\n";
+
+        for kind in [Kind::Install, Kind::Upgrade] {
+            let tracker = Arc::new(Mutex::new(ProgressTracker::new(kind, HashMap::new())));
+            let events: Arc<Mutex<Vec<TxEvent>>> = Arc::default();
+            let sink = events.clone();
+            pump(
+                std::io::Cursor::new(&dnf_transcript[..]),
+                &move |ev| lock(&sink).push(ev),
+                Some(tracker),
+            );
+            let collected = lock(&events);
+            let progresses: Vec<f64> = collected
+                .iter()
+                .filter_map(|e| match e {
+                    TxEvent::Progress(p) => Some(*p),
+                    _ => None,
+                })
+                .collect();
+            assert!(!progresses.is_empty(), "expected dnf progress events for {kind:?}");
+            assert!(progresses.windows(2).all(|w| w[1] > w[0]));
+            assert!(*progresses.last().unwrap() >= 0.9);
+        }
+
+        // Pacman transcript lines pumped through dnf's pipeline produce zero progress events.
+        let pacman_transcript = b"\
+resolving dependencies...\n\
+looking for conflicting packages...\n\
+Packages (1) htop-3.3.0-1\n\
+checking keys in keyring\n\
+(1/1) installing htop\n\
+running post-transaction hooks\n";
+        let tracker = Arc::new(Mutex::new(ProgressTracker::new(
+            Kind::Upgrade,
+            HashMap::new(),
+        )));
+        let events: Arc<Mutex<Vec<TxEvent>>> = Arc::default();
+        let sink = events.clone();
+        pump(
+            std::io::Cursor::new(&pacman_transcript[..]),
+            &move |ev| lock(&sink).push(ev),
+            Some(tracker),
+        );
+        let collected = lock(&events);
+        assert!(
+            !collected.iter().any(|e| matches!(e, TxEvent::Progress(_))),
+            "dnf pump must not parse pacman progress lines"
+        );
     }
 }

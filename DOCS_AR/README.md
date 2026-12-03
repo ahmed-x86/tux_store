@@ -11,6 +11,7 @@
 | الوثيقة | ما تغطّيه |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | البرنامج المضيف، وحدات `.so`، ناقل الرسائل، الخيوط، والحد الفاصل بين Rust وSlint |
+| [ENGINE_TRAIT.md](ENGINE_TRAIT.md) | سمة `PackageEngine` (`tux-prime-package-manager`)، والأنواع المشتركة عند الحدود، وتنفيذات المحركات |
 | [MESSAGE_BUS.md](MESSAGE_BUS.md) | كل رسالة، ومَن يرسلها ومَن يستجيب لها |
 | [PACKAGE_MODEL.md](PACKAGE_MODEL.md) | الأنواع المشتركة في `tux-abi` ودوال النصوص المساعدة |
 | [PACMAN_MANAGER.md](PACMAN_MANAGER.md) | استعلامات pacman، البحث، التفاصيل، وقوائم المثبَّت والتحديثات |

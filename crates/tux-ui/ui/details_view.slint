@@ -2,6 +2,7 @@ import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { UiPackage, UiPackageDetails, UiInstallState, UiSpecialCase, UiScriptInfo, OpPhase } from "types.slint";
 import { SuggestionListCard, DepRow, MetaMemberRow, PillButton, ProgressCard, TopBar, ScreenshotGallery, ScreenshotViewer, VScrollBar, ToTopButton, UnsupportedState } from "components.slint";
+import { PackageMetricStrip } from "metric_strip.slint";
 
 // One choice in the "how do you want to uninstall?" dialog.
 component RemoveOption inherits Rectangle {
@@ -65,56 +66,32 @@ component Stat inherits Rectangle {
     }
 }
 
-component DetailMetric inherits VerticalLayout {
-    in property <string> value;
-    in property <string> label;
-    in property <color> value-color: Theme.text;
+component SuggestionsSection inherits VerticalLayout {
+    in property <[UiPackage]> suggestions;
+    callback suggestion-clicked(UiPackage);
 
-    min-width: 88px;
-    horizontal-stretch: 1;
-    alignment: center;
-    spacing: 3px;
-    Text {
-        text: root.value;
-        color: root.value-color;
-        font-size: 16px;
-        font-weight: 700;
-        overflow: elide;
+    spacing: 12px;
+    alignment: start;
+
+    VerticalLayout {
+        spacing: 2px;
+        Text {
+            text: Strings.suggestions;
+            color: Theme.text;
+            font-size: 16px;
+            font-weight: 800;
+        }
+        Text {
+            text: Strings.suggestions-subtitle;
+            color: Theme.overlay1;
+            font-size: 12px;
+        }
     }
-    Text {
-        text: root.label;
-        color: Theme.overlay1;
-        font-size: 12px;
-        overflow: elide;
-    }
-}
 
-component MetaPill inherits Rectangle {
-    in property <string> label;
-    in property <bool> clickable: false;
-    callback clicked();
-
-    height: 32px;
-    preferred-width: lbl.preferred-width + 26px;
-    border-radius: 16px;
-    background: root.clickable && ta.has-hover ? Theme.surface0 : Theme.mantle;
-    border-width: 1px;
-    border-color: root.clickable && ta.has-hover ? Theme.blue : Theme.surface1;
-    animate background { duration: 140ms; }
-    animate border-color { duration: 140ms; }
-
-    ta := TouchArea {
-        enabled: root.clickable;
-        mouse-cursor: root.clickable ? MouseCursor.pointer : MouseCursor.default;
-        clicked => { root.clicked(); }
-    }
-    lbl := Text {
-        text: root.label;
-        color: Theme.subtext1;
-        font-size: 12px;
-        font-weight: 600;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    for sug[sidx] in root.suggestions : SuggestionListCard {
+        pkg: sug;
+        accent-idx: sidx + 1;
+        clicked => { root.suggestion-clicked(sug); }
     }
 }
 
@@ -129,6 +106,9 @@ export component DetailsView inherits Rectangle {
     in property <bool> can-install: true;
     in property <bool> can-remove: true;
     in property <bool> keys-blocked: false;
+    in property <bool> show-topbar: true;
+    in property <bool> enable-shortcuts: true;
+    in property <bool> show-suggestions: true;
     callback forward-clicked();
     in property <UiSpecialCase> special-case;
     in property <string> local-error: "";
@@ -144,6 +124,7 @@ export component DetailsView inherits Rectangle {
     callback eval-script-clicked();
     callback show-script-clicked();
     callback back-clicked();
+    callback expand-clicked();
     callback install-clicked();
     callback install-file-clicked();
     callback remove-clicked(string);
@@ -173,18 +154,18 @@ export component DetailsView inherits Rectangle {
     function scroll-to(y: length) {
         scroll.content-y = min(0px, max(scroll.height - scroll.content-height, y));
     }
-    init => { details-keys.focus(); }
+    init => { if (root.enable-shortcuts) { details-keys.focus(); } }
 
     property <int> viewer-index: -1;
     property <color> accent: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
     property <bool> busy: root.install-state.phase == OpPhase.running;
     property <bool> mine: root.install-state.target == root.pkg.name && root.install-state.phase != OpPhase.idle;
 
-    background: Theme.base;
+    background: root.show-topbar ? Theme.base : transparent;
 
     details-keys := FocusScope {
         key-pressed(e) => {
-            if root.keys-blocked || root.viewer-index >= 0 {
+            if !root.enable-shortcuts || root.keys-blocked || root.viewer-index >= 0 {
                 return EventResult.reject;
             }
             if e.text == Key.Escape && root.show-uninstall-modal {
@@ -231,13 +212,14 @@ export component DetailsView inherits Rectangle {
     }
 
     VerticalLayout {
-        TopBar {
+        if root.show-topbar : TopBar {
+            back-clickable: true;
+            back-clicked => { root.back-clicked(); }
             show-search: true;
             search-query <=> root.search-query;
             search-edited(t) => { root.search-edited(t); }
             search-submitted(t) => { root.search-submitted(t); }
-            PillButton { text: Strings.back-short; clicked => { root.back-clicked(); } }
-            PillButton { text: Strings.forward-label; enabled: root.can-forward; clicked => { root.forward-clicked(); } }
+            if root.can-forward : PillButton { text: Strings.forward-label; enabled: root.can-forward; clicked => { root.forward-clicked(); } }
         }
 
         Rectangle {
@@ -250,12 +232,11 @@ export component DetailsView inherits Rectangle {
 
                 content := HorizontalLayout {
                     width: scroll.width;
-                    padding-left: 36px;
-                    padding-right: 36px;
-                    padding-top: 28px;
-                    padding-bottom: 64px;
+                    padding-left: root.show-topbar ? 36px : 24px;
+                    padding-right: root.show-topbar ? 36px : 24px;
+                    padding-top: root.show-topbar ? 28px : 22px;
+                    padding-bottom: root.show-topbar ? 64px : 28px;
                     spacing: 32px;
-                    alignment: start;
 
                     // ── Left main column ───────────────────────────────────
                     VerticalLayout {
@@ -279,45 +260,82 @@ export component DetailsView inherits Rectangle {
                             spacing: 6px;
 
                             HorizontalLayout {
-                                alignment: start;
                                 spacing: 8px;
-                                TouchArea {
-                                    enabled: !root.is-script;
-                                    mouse-cursor: root.is-script ? MouseCursor.default : MouseCursor.pointer;
-                                    clicked => { root.open-url(root.pkg.repo, root.pkg.name); }
-                                    Text {
-                                        text: root.is-script ? Strings.badge-addon : (root.is-local-package ? Strings.badge-local-repo : root.pkg.repo);
-                                        color: root.is-script ? Theme.mauve : Theme.blue;
-                                        font-size: 12px;
-                                        font-weight: 600;
+                                HorizontalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: start;
+                                    spacing: 8px;
+                                    TouchArea {
+                                        enabled: !root.is-script;
+                                        mouse-cursor: root.is-script ? MouseCursor.default : MouseCursor.pointer;
+                                        clicked => { root.open-url(root.pkg.repo, root.pkg.name); }
+                                        Text {
+                                            text: root.is-script ? Strings.badge-addon : (root.is-local-package ? Strings.badge-local-repo : root.pkg.repo);
+                                            color: root.is-script ? Theme.mauve : Theme.blue;
+                                            font-size: 12px;
+                                            font-weight: 600;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    if root.details.is-meta : Rectangle {
+                                        width: meta-txt.width + 16px;
+                                        height: 20px;
+                                        border-radius: 10px;
+                                        background: Theme.blue.transparentize(0.85);
+                                        meta-txt := Text {
+                                            text: Strings.badge-meta;
+                                            color: Theme.blue;
+                                            font-size: 10px;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    if root.is-local-package : Rectangle {
+                                        width: local-txt.width + 16px;
+                                        height: 20px;
+                                        border-radius: 10px;
+                                        background: Theme.blue.transparentize(0.82);
+                                        local-txt := Text {
+                                            text: Strings.badge-local-file;
+                                            color: Theme.blue;
+                                            font-size: 10px;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
                                     }
                                 }
-                                if root.details.is-meta : Rectangle {
-                                    width: meta-txt.width + 16px;
-                                    height: 20px;
-                                    border-radius: 10px;
-                                    background: Theme.blue.transparentize(0.85);
-                                    meta-txt := Text {
-                                        text: Strings.badge-meta;
-                                        color: Theme.blue;
-                                        font-size: 10px;
-                                        font-weight: 700;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
+                                if !root.show-topbar : Rectangle {
+                                    height: 28px;
+                                    preferred-width: exp-row.preferred-width + 20px;
+                                    border-radius: 14px;
+                                    background: exp-ta.has-hover ? Theme.surface1 : Theme.surface0;
+                                    border-width: 1px;
+                                    border-color: exp-ta.has-hover ? Theme.blue : Theme.surface1;
+                                    animate background { duration: 140ms; }
+                                    animate border-color { duration: 140ms; }
+                                    exp-ta := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.expand-clicked(); }
                                     }
-                                }
-                                if root.is-local-package : Rectangle {
-                                    width: local-txt.width + 16px;
-                                    height: 20px;
-                                    border-radius: 10px;
-                                    background: Theme.blue.transparentize(0.82);
-                                    local-txt := Text {
-                                        text: Strings.badge-local-file;
-                                        color: Theme.blue;
-                                        font-size: 10px;
-                                        font-weight: 700;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
+                                    exp-row := HorizontalLayout {
+                                        alignment: center;
+                                        spacing: 6px;
+                                        Text {
+                                            text: Strings.view-details;
+                                            color: exp-ta.has-hover ? Theme.blue : Theme.text;
+                                            font-size: 11px;
+                                            font-weight: 700;
+                                            vertical-alignment: center;
+                                        }
+                                        Text {
+                                            text: "↗";
+                                            color: exp-ta.has-hover ? Theme.blue : Theme.overlay1;
+                                            font-size: 12px;
+                                            font-weight: 700;
+                                            vertical-alignment: center;
+                                        }
                                     }
                                 }
                             }
@@ -326,16 +344,18 @@ export component DetailsView inherits Rectangle {
                                 spacing: 8px;
                                 alignment: start;
                                 TouchArea {
-                                    width: pretty-name-txt.width;
-                                    height: pretty-name-txt.height;
+                                    horizontal-stretch: 1;
+                                    height: pretty-name-txt.preferred-height;
                                     mouse-cursor: MouseCursor.pointer;
                                     clicked => { root.copy-to-clipboard(root.pkg.pretty-name); }
                                     pretty-name-txt := Text {
+                                        width: parent.width;
                                         text: root.pkg.pretty-name;
                                         color: Theme.text;
-                                        font-size: 30px;
+                                        font-size: root.show-topbar ? 30px : 26px;
                                         font-weight: 800;
                                         letter-spacing: -0.5px;
+                                        wrap: word-wrap;
                                     }
                                 }
                                 if !root.pkg.is-same-name : Rectangle {
@@ -379,46 +399,33 @@ export component DetailsView inherits Rectangle {
                             }
                         }
 
-                        // Icon + 4-column metric strip
+                        // Icon + scrollable metric strip
                         HorizontalLayout {
                             spacing: 20px;
-                            alignment: start;
 
-                            if root.pkg.icon.width > 0 : Image {
-                                source: root.pkg.icon;
-                                width: 64px;
-                                height: 64px;
-                            }
-                            if root.pkg.icon.width == 0 : Rectangle {
-                                width: 64px;
-                                height: 64px;
-                                background: root.accent;
-                                border-radius: 16px;
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 0;
+                                if root.pkg.icon.width > 0 : Image {
+                                    source: root.pkg.icon;
+                                    width: root.show-topbar ? 64px : 56px;
+                                    height: root.show-topbar ? 64px : 56px;
+                                }
+                                if root.pkg.icon.width == 0 : Rectangle {
+                                    width: root.show-topbar ? 64px : 56px;
+                                    height: root.show-topbar ? 64px : 56px;
+                                    background: root.accent;
+                                    border-radius: 16px;
+                                }
                             }
 
-                            DetailMetric {
-                                value: root.pkg.version;
-                                label: Strings.metric-version;
-                            }
-                            Rectangle { width: 1px; background: Theme.surface0; }
-                            DetailMetric {
-                                value: root.is-script
-                                    ? root.script-info.download
-                                    : (root.details.is-loading ? "…" : root.details.total-download-str);
-                                label: Strings.metric-download;
-                            }
-                            Rectangle { width: 1px; background: Theme.surface0; }
-                            DetailMetric {
-                                value: root.is-script
-                                    ? root.script-info.installed-size
-                                    : (root.details.is-loading ? "…" : root.details.total-installed-str);
-                                label: Strings.metric-installed-size;
-                            }
-                            Rectangle { width: 1px; background: Theme.surface0; }
-                            DetailMetric {
-                                value: root.pkg.installed ? Strings.badge-installed : Strings.badge-not-installed;
-                                label: Strings.metric-status;
-                                value-color: root.pkg.installed ? Theme.green : Theme.text;
+                            PackageMetricStrip {
+                                horizontal-stretch: 1;
+                                pkg: root.pkg;
+                                details: root.details;
+                                script-info: root.script-info;
+                                is-script: root.is-script;
+                                is-local-package: root.is-local-package;
                             }
                         }
 
@@ -765,21 +772,6 @@ export component DetailsView inherits Rectangle {
                             }
                         }
 
-                        // Metadata pills row
-                        HorizontalLayout {
-                            alignment: start;
-                            spacing: 10px;
-                            MetaPill { label: Strings.meta-version-prefix + root.pkg.version; }
-                            MetaPill {
-                                label: Strings.meta-source-prefix + root.pkg.repo;
-                                clickable: !root.is-script;
-                                clicked => { root.open-url(root.pkg.repo, root.pkg.name); }
-                            }
-                            if !root.is-script && !root.is-local-package && !root.details.is-loading && root.details.plan-ok : MetaPill {
-                                label: Strings.meta-deps-prefix + root.details.dependencies.length;
-                            }
-                        }
-
                         // Addons / language packs
                         if root.special-case.is-special && !root.is-local-package : Card {
                             HorizontalLayout {
@@ -928,34 +920,20 @@ export component DetailsView inherits Rectangle {
                                 wrap: word-wrap;
                             }
                         }
+
+                        // Below package details when the window is narrow
+                        if root.show-suggestions && root.suggestions.length > 0 && root.width < 900px : SuggestionsSection {
+                            suggestions: root.suggestions;
+                            suggestion-clicked(p) => { root.suggestion-clicked(p); }
+                        }
                     }
 
                     // ── Right sidebar: Apps you might like ─────────────────
-                    if root.suggestions.length > 0 && root.width >= 900px : VerticalLayout {
+                    if root.show-suggestions && root.suggestions.length > 0 && root.width >= 900px : SuggestionsSection {
                         width: 340px;
-                        spacing: 12px;
-                        alignment: start;
-
-                        VerticalLayout {
-                            spacing: 2px;
-                            Text {
-                                text: Strings.suggestions;
-                                color: Theme.text;
-                                font-size: 16px;
-                                font-weight: 800;
-                            }
-                            Text {
-                                text: Strings.suggestions-subtitle;
-                                color: Theme.overlay1;
-                                font-size: 12px;
-                            }
-                        }
-
-                        for sug[sidx] in root.suggestions : SuggestionListCard {
-                            pkg: sug;
-                            accent-idx: sidx + 1;
-                            clicked => { root.suggestion-clicked(sug); }
-                        }
+                        horizontal-stretch: 0;
+                        suggestions: root.suggestions;
+                        suggestion-clicked(p) => { root.suggestion-clicked(p); }
                     }
                 }
             }
@@ -986,7 +964,7 @@ export component DetailsView inherits Rectangle {
         counter: "" + (root.viewer-index + 1) + " / " + root.screenshots.length;
         prev => { root.viewer-index = root.viewer-index - 1; }
         next => { root.viewer-index = root.viewer-index + 1; }
-        close => { root.viewer-index = -1; details-keys.focus(); }
+        close => { root.viewer-index = -1; if (root.enable-shortcuts) { details-keys.focus(); } }
     }
 
     // ---- Uninstall dialog ----------------------------------------------------

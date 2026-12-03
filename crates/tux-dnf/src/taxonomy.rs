@@ -14,6 +14,7 @@ use std::fs;
 use std::path::PathBuf;
 use tux_abi::backend::BackendKind;
 use tux_abi::{paths, Message, Package, Taxonomy, TaxonomyEntry, TaxonomyKind};
+use tux_prime_package_manager::TaxonomyPackages;
 
 // ───────────────────────────── repositories ─────────────────────────────
 
@@ -835,6 +836,11 @@ fn build_categories(index: &SyncIndex) -> Categories {
             id: bucket.id.clone(),
             title: bucket.title.clone(),
             subtitle: counts(pkgs.len(), installed),
+            badge: if bucket.id.starts_with("addon:") {
+                "Add-on category".into()
+            } else {
+                String::new()
+            },
             packages: pkgs.len(),
             installed,
             icon: bucket.icon.clone(),
@@ -864,6 +870,16 @@ pub struct DnfTaxonomyState {
     pub category_packages: HashMap<String, Vec<String>>,
     pub names: HashMap<String, (String, String)>,
     pub scripts: HashMap<String, Package>,
+}
+
+impl DnfTaxonomyState {
+    pub fn section_entries(&self, kind: TaxonomyKind) -> Vec<TaxonomyEntry> {
+        match kind {
+            TaxonomyKind::Category => self.message.categories.clone(),
+            TaxonomyKind::Group => self.message.groups.clone(),
+            TaxonomyKind::Repository => self.message.repositories.clone(),
+        }
+    }
 }
 
 pub fn build_section(kind: TaxonomyKind) -> DnfTaxonomyState {
@@ -965,8 +981,12 @@ pub fn sort_by_display(list: &mut [Package]) {
     });
 }
 
-/// The complete list of one repo / group / category.
-pub fn packages_for(state: &DnfTaxonomyState, kind: TaxonomyKind, id: &str) -> Message {
+/// The complete list of one repo / group / category as [`TaxonomyPackages`].
+pub fn packages_for_list(
+    state: &DnfTaxonomyState,
+    kind: TaxonomyKind,
+    id: &str,
+) -> TaxonomyPackages {
     let hidden = tux_abi::hidden::HiddenPackages::load_for(BackendKind::Dnf);
     let list: Vec<Package> = match kind {
         TaxonomyKind::Repository => state.index.repo_packages(id, &hidden),
@@ -1018,12 +1038,24 @@ pub fn packages_for(state: &DnfTaxonomyState, kind: TaxonomyKind, id: &str) -> M
             .unwrap_or_else(|| id.to_string()),
         _ => id.to_string(),
     };
-    Message::TaxonomyPackagesReady {
+    TaxonomyPackages {
         kind,
         id: id.to_string(),
         title,
         subtitle: counts(list.len(), installed),
         packages: list,
+    }
+}
+
+/// The complete list of one repo / group / category as a bus [`Message`].
+pub fn packages_for(state: &DnfTaxonomyState, kind: TaxonomyKind, id: &str) -> Message {
+    let res = packages_for_list(state, kind, id);
+    Message::TaxonomyPackagesReady {
+        kind: res.kind,
+        id: res.id,
+        title: res.title,
+        subtitle: res.subtitle,
+        packages: res.packages,
     }
 }
 

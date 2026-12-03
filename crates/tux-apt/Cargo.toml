@@ -11,5 +11,6 @@ crate-type = ["rlib"]
 
 [dependencies]
 tux-abi.workspace = true
+tux-prime-package-manager.workspace = true
 log.workspace = true
 libc.workspace = true

@@ -9,6 +9,7 @@
 //! dispatch to it when the detected backend is dnf. The optional
 //! `libtux_dnf.so` bus module only announces that the adapter is present.
 
+pub mod engine;
 pub mod info;
 pub mod progress;
 pub mod queries;
@@ -17,4 +18,5 @@ pub mod taxonomy;
 pub mod transaction;
 pub mod vercmp;
 
+pub use engine::DnfEngine;
 pub use vercmp::{rpmvercmp, vercmp_cmp};

@@ -9,10 +9,11 @@ Tux Store is a **tiny executable plus a set of shared libraries**. The executabl
                           │ publish / deliver (JSON over a C ABI)          │
    ┌────────────────┬─────┴───────────┬────────────────────┬───────────────┴──────┐
    │ libtux_ui.so   │ libtux_search.so│ libtux_thumbnail.so│  libtux_install.so   │
-   │ Slint window   │ catalog, search,│ icons, covers,     │  pkexec + pacman,    │
-   │ + UI state     │ details, lists  │ cache, network     │  live progress       │
+   │ Slint window   │ catalog, search,│ icons, covers,     │  PackageEngine tx    │
+   │ + UI state     │ details, lists  │ cache, network     │  + live progress     │
    └────────────────┴─────────────────┴────────────────────┴──────────────────────┘
-        every module also links the rlibs  tux-abi (types, ABI)  and  tux-pacman (logic)
+        search / install call only the PackageEngine trait (tux-prime-package-manager),
+        constructed once at startup by tux-backend (tux-pacman / tux-libalpm / tux-apt / tux-dnf)
 ```
 
 ## Why shared libraries?
@@ -20,6 +21,17 @@ Tux Store is a **tiny executable plus a set of shared libraries**. The executabl
 - Each concern is built, tested and replaced on its own.
 - The host stays a few hundred lines; a bug in a module cannot take the process down because every ABI entry point is wrapped in `catch_unwind` (`panic = "unwind"` is therefore mandatory in the release profile).
 - The ABI is plain C + JSON, so modules need not be built by the same compiler version.
+
+## Package-engine trait layer (`tux-prime-package-manager`)
+
+Package-manager dispatch sits behind a single trait, `PackageEngine`, in `crates/tux-prime-package-manager`:
+
+- `tux-backend::detect_engine()` detects the installed package manager once at startup and returns a `Box<dyn PackageEngine>` (`ArchEngine`, `AptEngine`, `DnfEngine`, or `AddonsOnlyEngine`).
+- `tux-search` and `tux-install` hold `Arc<dyn PackageEngine>` and call only `PackageEngine` methods — they contain zero `if backend ==` / `match backend` branches and never import `tux-pacman`, `tux-apt`, `tux-dnf`, or `tux-libalpm`.
+- Command lines, local-database readers, error formatting, and `ProgressTracker` line parsers stay private inside each engine crate (`tux-pacman`, `tux-apt`, `tux-dnf`).
+- The JSON wire protocol (`tux-abi::Message`), `Capabilities`, `tux-ui`, `*.slint`, and `tux-script` are untouched.
+
+See [ENGINE_TRAIT.md](ENGINE_TRAIT.md) for the full trait and implementation map.
 
 ## Crates
 

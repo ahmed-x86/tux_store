@@ -9,7 +9,7 @@
 use crate::console::ConsoleBuffer;
 use crate::convert;
 use crate::{
-    AppView, MainWindow, OpKind, OpPhase, UiDowngrade, UiInstallState, UiPackage,
+    AppView, MainWindow, OpKind, OpPhase, UiDowngrade, UiFeaturedItem, UiInstallState, UiPackage,
     UiPackageDetails, UiScriptInfo, UiScriptOption, UiSection, UiTaxonomyEntry,
 };
 use slint::{Image, Model, ModelRc, VecModel, Weak};
@@ -165,6 +165,21 @@ fn cover_package(cover: &str) -> &str {
     }
 }
 
+fn cover_matches(cover_name: &str, pkg_name: &str) -> bool {
+    cover_name == pkg_name
+        || cover_package(cover_name) == pkg_name
+        || match cover_name {
+            "codium" => pkg_name == "codium-bin",
+            "transmission" => pkg_name == "transmission-gtk" || pkg_name == "transmission-qt",
+            _ => false,
+        }
+}
+
+struct FeaturedSlot {
+    images: Vec<String>,
+    img_idx: usize,
+}
+
 fn accent_for(name: &str) -> i32 {
     name.bytes()
         .fold(7i32, |a, b| a.wrapping_mul(31).wrapping_add(i32::from(b)))
@@ -249,6 +264,10 @@ pub struct State {
 
     covers: Vec<Cover>,
     cover_idx: usize,
+    featured: Rc<VecModel<UiFeaturedItem>>,
+    featured_packages: Vec<Package>,
+    featured_slots: Vec<FeaturedSlot>,
+    cover_image_cache: HashMap<String, Image>,
 
     current: Option<Package>,
     history: Vec<Package>,
@@ -273,6 +292,9 @@ pub struct State {
     browse_entries: Rc<VecModel<UiTaxonomyEntry>>,
     browse_open: Option<BrowseTarget>,
     browse_packages: Rc<VecModel<UiPackage>>,
+    browse_all_packages: Vec<Package>,
+    browse_pkg_filter: i32,
+    browse_pkg_type_filter: i32,
     browse_paged: Paged,
 
     console: ConsoleBuffer,
@@ -362,6 +384,10 @@ impl State {
             downgrade_checked: Vec::new(),
             covers: Vec::new(),
             cover_idx: 0,
+            featured: Rc::new(VecModel::default()),
+            featured_packages: Vec::new(),
+            featured_slots: Vec::new(),
+            cover_image_cache: HashMap::new(),
             current: None,
             history: Vec::new(),
             forward: Vec::new(),
@@ -376,6 +402,9 @@ impl State {
             browse_entries: Rc::new(VecModel::default()),
             browse_open: None,
             browse_packages: Rc::new(VecModel::default()),
+            browse_all_packages: Vec::new(),
+            browse_pkg_filter: 0,
+            browse_pkg_type_filter: 0,
             browse_paged: Paged::default(),
             console: ConsoleBuffer::default(),
             console_dirty: false,
@@ -389,6 +418,7 @@ impl State {
 
     /// Hand the list models to the window (once).
     pub fn bind(&self, ui: &MainWindow) {
+        ui.set_featured(ModelRc::from(self.featured.clone()));
         ui.set_sections(ModelRc::from(self.sections.clone()));
         ui.set_search_results(ModelRc::from(self.search.clone()));
         ui.set_installed(ModelRc::from(self.installed.clone()));
@@ -502,6 +532,7 @@ impl State {
                     ui.set_cover_count(self.covers.len() as i32);
                 }
                 self.show_cover();
+                self.rebuild_featured();
             }
             Message::CoverImagesReady { name, images } => self.on_cover_images(name, images),
             Message::IconReady { name, path } => self.on_icon(name, path),
@@ -549,7 +580,10 @@ impl State {
         }
     }
 
-    fn on_home(&mut self, sections: Vec<Section>) {
+    fn on_home(&mut self, mut sections: Vec<Section>) {
+        if let Some(pos) = sections.iter().position(|s| s.id == "featured") {
+            self.featured_packages = sections.remove(pos).packages;
+        }
         let mut ui_sections = Vec::with_capacity(sections.len());
         let mut models = Vec::with_capacity(sections.len());
         for s in &sections {
@@ -568,6 +602,7 @@ impl State {
         }
         self.section_models = models;
         self.sections.set_vec(ui_sections);
+        self.rebuild_featured();
         // No icons and no screenshots are requested here: the shelves ask for
         // the icons of the cards they actually show, and a package page asks
         // for its screenshots when it is opened.
@@ -843,7 +878,49 @@ impl State {
         {
             return; // the user already opened something else
         }
-        self.browse_paged.reset(packages);
+        self.browse_all_packages = packages;
+        self.browse_pkg_filter = 0;
+        self.browse_pkg_type_filter = 0;
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_browse_pkg_filter(0);
+            ui.set_browse_pkg_type_filter(0);
+            ui.set_browse_loading(false);
+            ui.set_browse_entry_title(title.as_str().into());
+            ui.set_browse_entry_subtitle(subtitle.as_str().into());
+        }
+        self.apply_browse_pkg_filter();
+    }
+
+    pub fn set_browse_pkg_filter(&mut self, filter: i32) {
+        self.browse_pkg_filter = filter;
+        self.apply_browse_pkg_filter();
+    }
+
+    pub fn set_browse_pkg_type_filter(&mut self, filter: i32) {
+        self.browse_pkg_type_filter = filter;
+        self.apply_browse_pkg_filter();
+    }
+
+    fn apply_browse_pkg_filter(&mut self) {
+        let filtered: Vec<Package> = self
+            .browse_all_packages
+            .iter()
+            .filter(|p| {
+                let status_ok = match self.browse_pkg_filter {
+                    1 => p.installed,
+                    2 => !p.installed,
+                    _ => true,
+                };
+                let type_ok = match self.browse_pkg_type_filter {
+                    1 => p.repo == "script",
+                    2 => p.repo != "script",
+                    _ => true,
+                };
+                status_ok && type_ok
+            })
+            .cloned()
+            .collect();
+        self.browse_paged.reset(filtered);
         self.browse_packages.set_vec(Vec::new());
         self.stats.packages_materialized += push_page(
             &mut self.browse_paged,
@@ -852,10 +929,7 @@ impl State {
             FIRST_PAGE + 25,
         ) as u64;
         if let Some(ui) = self.ui.upgrade() {
-            ui.set_browse_loading(false);
             ui.set_browse_has_more(self.browse_paged.has_more());
-            ui.set_browse_entry_title(title.as_str().into());
-            ui.set_browse_entry_subtitle(subtitle.as_str().into());
         }
     }
 
@@ -992,7 +1066,12 @@ impl State {
         };
         let kind = self.browse_section.kind();
         self.browse_open = Some((kind, id.clone()));
+        self.browse_all_packages.clear();
+        self.browse_pkg_filter = 0;
+        self.browse_pkg_type_filter = 0;
         let Some(ui) = self.ui.upgrade() else { return };
+        ui.set_browse_pkg_filter(0);
+        ui.set_browse_pkg_type_filter(0);
         ui.set_browse_entry_open(true);
         ui.set_browse_entry_title(found.title.as_str().into());
         ui.set_browse_entry_subtitle(found.subtitle.as_str().into());
@@ -1006,7 +1085,12 @@ impl State {
     /// Back of the browse page: close the open entry, then the page itself.
     pub fn browse_back(&mut self) {
         if self.browse_open.take().is_some() {
+            self.browse_all_packages.clear();
+            self.browse_pkg_filter = 0;
+            self.browse_pkg_type_filter = 0;
             let Some(ui) = self.ui.upgrade() else { return };
+            ui.set_browse_pkg_filter(0);
+            ui.set_browse_pkg_type_filter(0);
             ui.set_browse_entry_open(false);
             ui.set_browse_entry_title("".into());
             ui.set_browse_entry_subtitle("".into());
@@ -1046,6 +1130,16 @@ impl State {
         };
         self.stats.icons_loaded += 1;
         self.each_model(|m| patch_rows(m, &name, |r| r.icon = img.clone()));
+        for i in 0..self.featured.row_count() {
+            if let Some(mut row) = self
+                .featured
+                .row_data(i)
+                .filter(|r| r.pkg.name.as_str() == name)
+            {
+                row.pkg.icon = img.clone();
+                self.featured.set_row_data(i, row);
+            }
+        }
         // Side-menu rows ask for their icon-theme picture by icon name.
         for i in 0..self.browse_entries.row_count() {
             if let Some(mut row) = self
@@ -1452,6 +1546,12 @@ impl State {
                 }
             }
         });
+        for i in 0..self.featured.row_count() {
+            if let Some(mut row) = self.featured.row_data(i) {
+                row.pkg.icon = Image::default();
+                self.featured.set_row_data(i, row);
+            }
+        }
         // Icon-theme pictures of the side-menu rows are cached under their icon
         // name, not a package name.
         for i in 0..self.browse_entries.row_count() {
@@ -1527,6 +1627,16 @@ impl State {
 
     fn set_installed(&mut self, name: &str, installed: bool) {
         self.each_model(|m| patch_rows(m, name, |r| r.installed = installed));
+        for i in 0..self.featured.row_count() {
+            if let Some(mut row) = self
+                .featured
+                .row_data(i)
+                .filter(|r| r.pkg.name.as_str() == name)
+            {
+                row.pkg.installed = installed;
+                self.featured.set_row_data(i, row);
+            }
+        }
         self.search_paged.patch_installed(name, installed);
         if let Some(cur) = self.current.as_mut().filter(|c| c.name == name) {
             cur.installed = installed;
@@ -1809,6 +1919,14 @@ impl State {
     }
 
     pub fn open_package(&mut self, pkg: Package, from_history: bool) {
+        self.load_package(pkg, from_history, true);
+    }
+
+    pub fn preview_package(&mut self, pkg: Package) {
+        self.load_package(pkg, false, false);
+    }
+
+    fn load_package(&mut self, pkg: Package, from_history: bool, switch_view: bool) {
         let Some(ui) = self.ui.upgrade() else { return };
         let in_package_view = matches!(ui.get_view(), AppView::Details | AppView::Addons);
         if !from_history {
@@ -1861,7 +1979,9 @@ impl State {
                 name: pkg.name.clone(),
             });
         }
-        ui.set_view(AppView::Details);
+        if switch_view {
+            ui.set_view(AppView::Details);
+        }
 
         let missing = if is_local || self.icons.contains_key(&pkg.name) {
             Vec::new()
@@ -2154,6 +2274,67 @@ impl State {
     }
 
     // ── covers ──
+
+    fn load_cover_image(&mut self, path: &str) -> Image {
+        if let Some(cached) = self.cover_image_cache.get(path) {
+            return cached.clone();
+        }
+        let img = Image::load_from_path(Path::new(path)).unwrap_or_default();
+        self.cover_image_cache.insert(path.to_string(), img.clone());
+        img
+    }
+
+    fn rebuild_featured(&mut self) {
+        if self.featured_packages.is_empty() {
+            return;
+        }
+        let pkgs = self.featured_packages.clone();
+        let covers = self.covers.clone();
+        let mut rows = Vec::with_capacity(pkgs.len());
+        let mut slots = Vec::with_capacity(pkgs.len());
+        let mut missing_icons = Vec::new();
+        for p in &pkgs {
+            let images: Vec<String> = covers
+                .iter()
+                .find(|c| cover_matches(&c.name, &p.name))
+                .map(|c| c.images.clone())
+                .unwrap_or_default();
+            let banner = images
+                .first()
+                .map(|path| self.load_cover_image(path))
+                .unwrap_or_default();
+            let icon = self.icons.get(&p.name);
+            if icon.is_none() {
+                missing_icons.push(p.name.clone());
+            }
+            rows.push(UiFeaturedItem {
+                pkg: convert::to_ui(p, icon),
+                banner,
+            });
+            slots.push(FeaturedSlot { images, img_idx: 0 });
+        }
+        self.featured_slots = slots;
+        self.featured.set_vec(rows);
+        self.request_icons(missing_icons);
+    }
+
+    pub fn tick_featured_covers(&mut self) {
+        let mut updates: Vec<(usize, String)> = Vec::new();
+        for (idx, slot) in self.featured_slots.iter_mut().enumerate() {
+            if slot.images.len() <= 1 {
+                continue;
+            }
+            slot.img_idx = (slot.img_idx + 1) % slot.images.len();
+            updates.push((idx, slot.images[slot.img_idx].clone()));
+        }
+        for (idx, path) in updates {
+            let banner = self.load_cover_image(&path);
+            if let Some(mut item) = self.featured.row_data(idx) {
+                item.banner = banner;
+                self.featured.set_row_data(idx, item);
+            }
+        }
+    }
 
     fn show_cover(&mut self) {
         let Some(ui) = self.ui.upgrade() else { return };

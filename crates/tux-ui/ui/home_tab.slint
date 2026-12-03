@@ -1,7 +1,8 @@
-import { UiPackage, UiSection } from "types.slint";
+import { UiPackage, UiFeaturedItem, UiSection } from "types.slint";
 import { AppRow, FeaturedRow, TopChartsSection } from "components.slint";
 
 export component HomeTab inherits Flickable {
+    in property <[UiFeaturedItem]> featured;
     in property <string> cover-name;
     in property <image> cover-image;
     in property <int> cover-count;
@@ -24,9 +25,8 @@ export component HomeTab inherits Flickable {
         alignment: start;
 
         FeaturedRow {
-            sections: root.sections;
-            cover-image: root.cover-image;
-            cover-count: root.cover-count;
+            width: root.width;
+            items: root.featured;
             app-clicked(p) => { root.app-clicked(p); }
         }
 

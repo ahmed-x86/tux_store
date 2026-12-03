@@ -2,7 +2,7 @@
 
 use crate::config;
 use crate::state::{self, with_state, State};
-use crate::{convert, links, MainWindow, Theme};
+use crate::{convert, links, MainWindow, Strings, Theme};
 use slint::{ComponentHandle, PlatformError, Timer, TimerMode};
 use std::rc::Rc;
 use std::time::Duration;
@@ -10,6 +10,7 @@ use tux_abi::Bus;
 
 const SEARCH_DEBOUNCE: Duration = Duration::from_millis(250);
 const CONSOLE_FLUSH: Duration = Duration::from_millis(100);
+const COVER_ROTATE: Duration = Duration::from_secs(7);
 
 pub fn run(bus: Bus) -> Result<(), PlatformError> {
     let ui = MainWindow::new()?;
@@ -17,6 +18,7 @@ pub fn run(bus: Bus) -> Result<(), PlatformError> {
     let cfg = config::load();
     ui.global::<Theme>().set_is_dark(cfg.dark);
     ui.global::<Theme>().set_reduce_motion(cfg.reduce_motion);
+    ui.global::<Strings>().set_app_subtitle(format!("for {}", detect_distro_name()).into());
     ui.set_engine(cfg.engine.key().into());
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
 
@@ -31,6 +33,11 @@ pub fn run(bus: Bus) -> Result<(), PlatformError> {
     let flush_timer = Timer::default();
     flush_timer.start(TimerMode::Repeated, CONSOLE_FLUSH, || {
         with_state(|st| st.flush_console());
+    });
+
+    let cover_timer = Timer::default();
+    cover_timer.start(TimerMode::Repeated, COVER_ROTATE, || {
+        with_state(|st| st.tick_featured_covers());
     });
 
     with_state(|st| {
@@ -55,6 +62,7 @@ pub fn run(bus: Bus) -> Result<(), PlatformError> {
     });
 
     let result = ui.run();
+    drop(cover_timer);
     drop(flush_timer);
     state::clear();
     result
@@ -111,6 +119,12 @@ fn wire(ui: &MainWindow) {
     });
     ui.on_browse_more_clicked(|| {
         with_state(|st| st.browse_more());
+    });
+    ui.on_browse_pkg_filter_changed(|filter| {
+        with_state(|st| st.set_browse_pkg_filter(filter));
+    });
+    ui.on_browse_pkg_type_filter_changed(|filter| {
+        with_state(|st| st.set_browse_pkg_type_filter(filter));
     });
     // Lazy images: Slint reports only the cards / rows on screen.
     ui.on_home_icons_needed(|row, first, last| {
@@ -181,6 +195,9 @@ fn wire(ui: &MainWindow) {
     }
     ui.on_app_clicked(|pkg| {
         with_state(|st| st.app_clicked(convert::from_ui(&pkg)));
+    });
+    ui.on_preview_package(|pkg| {
+        with_state(|st| st.preview_package(convert::from_ui(&pkg)));
     });
     ui.on_run_script_clicked(|| {
         with_state(|st| st.run_current_script());
@@ -264,4 +281,27 @@ fn is_local_pkg_arg(arg: &str) -> bool {
     [".pkg.tar.zst", ".pkg.tar.xz", ".pkg.tar.gz", ".pkg.tar.bz2"]
         .iter()
         .any(|ext| arg.ends_with(ext))
+}
+
+fn detect_distro_name() -> String {
+    let Ok(content) = std::fs::read_to_string("/etc/os-release") else {
+        return "Linux".to_string();
+    };
+    let mut name: Option<String> = None;
+    let mut pretty: Option<String> = None;
+    for line in content.lines() {
+        let line = line.trim();
+        if let Some(val) = line.strip_prefix("NAME=") {
+            let v = val.trim_matches(|c| c == '"' || c == '\'').trim();
+            if !v.is_empty() {
+                name = Some(v.to_string());
+            }
+        } else if let Some(val) = line.strip_prefix("PRETTY_NAME=") {
+            let v = val.trim_matches(|c| c == '"' || c == '\'').trim();
+            if !v.is_empty() {
+                pretty = Some(v.to_string());
+            }
+        }
+    }
+    name.or(pretty).unwrap_or_else(|| "Linux".to_string())
 }

@@ -27,8 +27,9 @@ manifests map one name per backend in `"packages": {"pacman": …, "apt": …,
 "dnf": …}`.
 
 Arch (`pacman` / `libalpm`), Debian-family (`apt` / `dpkg`) and Red Hat-family
-(`dnf` / `rpm`) are supported. Add-on scripts still filter by
-`package_manager`.
+(`dnf` / `rpm`) are supported. **The `dnf` support is an early beta — incomplete
+and not yet stable** (see [DNF_SYSTEM.md](DOCS/DNF_SYSTEM.md) for what works and
+what does not). Add-on scripts still filter by `package_manager`.
 
 ![platform](https://img.shields.io/badge/platform-Arch%20Linux-1793d1)
 ![language](https://img.shields.io/badge/language-Rust-dea584)
@@ -95,8 +96,14 @@ target/release/
 ├── libtux_search.so       catalog, search, details, installed and update lists
 ├── libtux_thumbnail.so    icons and cover images
 ├── libtux_apt.so          optional apt module (apt queries run in libtux_search.so via tux-apt)
-└── libtux_install.so      privileged pacman / apt transactions
+├── libtux_dnf.so          optional dnf module (dnf queries run in libtux_search.so via tux-dnf)
+└── libtux_install.so      privileged pacman / apt / dnf transactions
 ```
+
+`tux-search` and `tux-install` never branch on the backend: they call only the
+`PackageEngine` trait from `tux-prime-package-manager`, and `tux-backend`
+constructs the matching engine once at startup (see
+[ENGINE_TRAIT.md](DOCS/ENGINE_TRAIT.md)).
 
 Start at the [main documentation page](DOCS/README.md)
 (fully translated into Arabic at [DOCS_AR/README.md](DOCS_AR/README.md)).
@@ -112,7 +119,7 @@ Start at the [main documentation page](DOCS/README.md)
 - **Installed tab** — the packages you installed explicitly, with a filter.
 - **Updates tab** — pending upgrades (via `checkupdates` when available) and an **Update all** button.
 - **Five removal modes** — from a basic removal to a full clean-up.
-- **Add-ons and language packs** from `data/special_case_packages/*.json`, plus guided add-on packages that can appear in Categories through `"category"` and declare their package manager with `"package_manager"` (`pacman` / `apt` / `dnf` / `any`); package views are served by the apt adapter on Debian-family systems and by the dnf adapter on Fedora/RHEL-family systems.
+- **Add-ons and language packs** from `data/special_case_packages/*.json`, plus guided add-on packages that can appear in Categories through `"category"` and declare their package manager with `"package_manager"` (`pacman` / `apt` / `dnf` / `any`); package views are served by the apt adapter on Debian-family systems and by the dnf adapter (beta) on Fedora/RHEL-family systems.
 - **Smart icons** — cache first, then bundled icons, then your icon theme, then a single Papirus request, with a failure cache.
 - **A Back button** that walks through the packages you opened from suggestions and add-ons.
 - **Dark/light theme** saved between runs.
@@ -129,6 +136,10 @@ Start at the [main documentation page](DOCS/README.md)
 
 ```bash
 sudo pacman -U tux-store-<version>-1-x86_64.pkg.tar.zst
+# or .deb (Debian / Ubuntu):
+sudo apt install ./tux-store_<version>_amd64.deb
+# or .rpm (Fedora / RHEL family):
+sudo dnf install ./tux-store-<version>-1.x86_64.rpm
 # or the portable tarball, which runs in place:
 tar xzf tux-store-<version>-x86_64-linux.tar.gz
 ./tux-store-<version>/tux-store
@@ -169,7 +180,7 @@ The store only loads what is actually on screen: icons of visible cards, one sid
 
 ## Documentation
 
-Everything starts at the [main documentation page](DOCS/README.md): architecture, message bus, the pacman layer, installer, icons, UI, lazy loading, add-ons, releases and contributing — every page is linked from there. The complete Arabic translation starts at the [Arabic main page](DOCS_AR/README.md).
+Everything starts at the [main documentation page](DOCS/README.md): architecture, the package-engine trait, message bus, the pacman layer, installer, icons, UI, lazy loading, add-ons, releases and contributing — every page is linked from there. The complete Arabic translation starts at the [Arabic main page](DOCS_AR/README.md).
 
 ## Contributing
 

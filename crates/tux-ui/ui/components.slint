@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
-import { UiPackage, UiSection, UiPackageDependency, UiMetaMember, UiInstallState, OpPhase, OpKind, UiScriptView, UiDowngrade } from "types.slint";
+import { UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiMetaMember, UiInstallState, OpPhase, OpKind, UiScriptView, UiDowngrade } from "types.slint";
 
 // ── Buttons ────────────────────────────────────────────────────────────────
 
@@ -104,7 +104,10 @@ export component TopBar inherits Rectangle {
     // Main screen: the left slot is the side-menu button.
     in property <bool> menu-clickable: false;
     callback menu-clicked();
-    // Other screens keep the gear (unused when the menu button is shown).
+    // Details screen: the left slot is a back button.
+    in property <bool> back-clickable: false;
+    callback back-clicked();
+    // Other screens keep the gear (unused when the menu or back button is shown).
     in property <bool> settings-clickable: false;
     callback settings-clicked();
     // Optional centered search pill (used by MainWindow and DetailsView).
@@ -171,7 +174,31 @@ export component TopBar inherits Rectangle {
                         animate background { duration: 150ms; }
                     }
                 }
-                if root.settings-clickable && !root.menu-clickable : Rectangle {
+                if root.back-clickable && !root.menu-clickable : Rectangle {
+                    width: 40px;
+                    height: 38px;
+                    border-radius: 11px;
+                    background: back-ta.has-hover ? Theme.surface0 : transparent;
+                    border-color: back-ta.has-hover ? Theme.surface1 : transparent;
+                    border-width: 1px;
+                    animate background { duration: 150ms; }
+                    animate border-color { duration: 150ms; }
+
+                    back-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.back-clicked(); }
+                    }
+                    Text {
+                        text: "⟨";
+                        color: back-ta.has-hover ? Theme.blue : Theme.text;
+                        font-size: 20px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        animate color { duration: 150ms; }
+                    }
+                }
+                if root.settings-clickable && !root.menu-clickable && !root.back-clickable : Rectangle {
                     width: 32px;
                     height: 32px;
                     gear-ta := TouchArea {
@@ -199,23 +226,6 @@ export component TopBar inherits Rectangle {
 
         Rectangle { horizontal-stretch: 1; }
 
-        if root.show-search : VerticalLayout {
-            alignment: center;
-            SearchBox {
-                min-width: 200px;
-                preferred-width: 340px;
-                max-width: 380px;
-                pill: true;
-                centered: true;
-                text <=> root.search-query;
-                placeholder: Strings.search-placeholder;
-                edited(t) => { root.search-edited(t); }
-                accepted(t) => { root.search-submitted(t); }
-            }
-        }
-
-        Rectangle { horizontal-stretch: 1; }
-
         VerticalLayout {
             alignment: center;
             HorizontalLayout {
@@ -223,6 +233,18 @@ export component TopBar inherits Rectangle {
                 @children
             }
         }
+    }
+
+    if root.show-search : SearchBox {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(380px, max(200px, parent.width - 420px));
+        pill: true;
+        centered: true;
+        text <=> root.search-query;
+        placeholder: Strings.search-placeholder;
+        edited(t) => { root.search-edited(t); }
+        accepted(t) => { root.search-submitted(t); }
     }
 }
 
@@ -1037,31 +1059,81 @@ component FeaturedCard inherits Rectangle {
 }
 
 export component FeaturedRow inherits Rectangle {
-    in property <[UiSection]> sections;
-    in property <image> cover-image;
-    in property <int> cover-count: 0;
+    in property <[UiFeaturedItem]> items;
     callback app-clicked(UiPackage);
 
-    property <bool> has-items: root.sections.length > 0 && root.sections[0].packages.length > 0;
-    height: root.has-items ? 312px : 0px;
+    property <bool> has-items: root.items.length > 0;
+    property <length> card-w: max(340px, (root.width - 48px - 40px) / 3);
+    property <length> gap: 20px;
+    property <length> step: root.card-w + root.gap;
+    property <length> max-scroll: max(0px, strip.content-width - strip.width);
+
+    min-width: 0px;
+    height: root.has-items ? 328px : 0px;
     visible: root.has-items;
+    clip: true;
 
-    HorizontalLayout {
-        padding-left: 24px;
-        padding-right: 24px;
-        spacing: 20px;
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        visible: root.has-items;
+        spacing: 10px;
 
-        for idx in [0, 1, 2] : Rectangle {
-            property <bool> show-card: root.sections.length > 0 && idx < root.sections[0].packages.length;
-            horizontal-stretch: show-card ? 1 : 0;
-            visible: show-card;
-            if show-card : FeaturedCard {
+        Rectangle {
+            min-width: 0px;
+            height: 312px;
+            clip: true;
+
+            strip := Flickable {
                 width: parent.width;
-                pkg: root.sections[0].packages[idx];
-                category: root.sections[0].title;
-                banner: idx == 0 && root.cover-count > 0 ? root.cover-image : @image-url("");
-                accent-idx: idx;
-                clicked => { root.app-clicked(root.sections[0].packages[idx]); }
+                height: parent.height;
+                content-width: max(self.width, 48px + root.items.length * root.step - root.gap);
+                content-height: self.height;
+                interactive: true;
+
+                TouchArea {
+                    width: strip.content-width;
+                    height: parent.height;
+                    scroll-event(event) => {
+                        if (abs(event.delta-x) > 0px && root.max-scroll > 0px) {
+                            strip.content-x = clamp(strip.content-x + event.delta-x, -root.max-scroll, 0px);
+                            return EventResult.accept;
+                        }
+                        return EventResult.reject;
+                    }
+                }
+
+                for item[idx] in root.items : FeaturedCard {
+                    x: 24px + idx * root.step;
+                    y: 0px;
+                    width: root.card-w;
+                    pkg: item.pkg;
+                    banner: item.banner;
+                    accent-idx: idx;
+                    clicked => { root.app-clicked(item.pkg); }
+                }
+            }
+
+            if strip.content-x < -2px : GalleryArrow {
+                x: 12px;
+                y: (parent.height - self.height) / 2;
+                clicked => { strip.content-x = min(0px, strip.content-x + root.step); }
+            }
+            if root.max-scroll > 0px && strip.content-x > -root.max-scroll + 2px : GalleryArrow {
+                x: parent.width - self.width - 12px;
+                y: (parent.height - self.height) / 2;
+                points-right: true;
+                clicked => { strip.content-x = max(-root.max-scroll, strip.content-x - root.step); }
+            }
+        }
+
+        if root.max-scroll > 0px : HorizontalLayout {
+            padding-left: 24px;
+            padding-right: 24px;
+            HScrollBar {
+                content-width: strip.content-width;
+                visible-width: strip.width;
+                offset <=> strip.content-x;
             }
         }
     }
@@ -2418,11 +2490,11 @@ export component CompactAppCard inherits Rectangle {
     in property <bool> show-action-pill: true;
     callback clicked();
 
-    height: 76px;
+    height: 96px;
     background: ta.has-hover ? Theme.surface1 : Theme.surface0;
     border-color: ta.has-hover ? Theme.blue : Theme.surface1;
     border-width: 1px;
-    border-radius: 12px;
+    border-radius: 14px;
     animate background { duration: Theme.motion-fast; }
     animate border-color { duration: Theme.motion-fast; }
 
@@ -2432,41 +2504,30 @@ export component CompactAppCard inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 12px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 16px;
 
         VerticalLayout {
             alignment: center;
-            Rectangle {
-                width: 44px;
-                height: 44px;
-                border-radius: 10px;
-                background: Theme.mantle;
-                border-width: 1px;
-                border-color: Theme.surface1;
-                clip: true;
-
-                if root.pkg.icon.width > 0 : Image {
-                    source: root.pkg.icon;
-                    width: 36px;
-                    height: 36px;
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                }
-                if root.pkg.icon.width == 0 : Rectangle {
-                    width: 44px;
-                    height: 44px;
-                    border-radius: 10px;
-                    background: Theme.accents[mod(root.accent-idx, Theme.accents.length)].transparentize(0.75);
-                    Text {
-                        text: "↻";
-                        color: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
-                        font-size: 18px;
-                        font-weight: 700;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
+            if root.pkg.icon.width > 0 : Image {
+                source: root.pkg.icon;
+                width: 52px;
+                height: 52px;
+                image-fit: contain;
+            }
+            if root.pkg.icon.width == 0 : Rectangle {
+                width: 52px;
+                height: 52px;
+                border-radius: 13px;
+                background: Theme.accents[mod(root.accent-idx, Theme.accents.length)].transparentize(0.75);
+                Text {
+                    text: "↻";
+                    color: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+                    font-size: 20px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
                 }
             }
         }
@@ -2474,12 +2535,18 @@ export component CompactAppCard inherits Rectangle {
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
-            spacing: 2px;
+            spacing: 3px;
             Text {
                 text: root.pkg.pretty-name;
                 color: Theme.text;
-                font-size: 13px;
+                font-size: 15px;
                 font-weight: 700;
+                overflow: elide;
+            }
+            if root.pkg.description != "" : Text {
+                text: root.pkg.description;
+                color: Theme.subtext0;
+                font-size: 12px;
                 overflow: elide;
             }
             Text {
@@ -2492,38 +2559,50 @@ export component CompactAppCard inherits Rectangle {
 
         if root.show-action-pill : VerticalLayout {
             alignment: center;
-            spacing: 4px;
-            if root.pkg.repo == "script" : Rectangle {
-                height: 18px;
-                border-radius: 9px;
-                background: Theme.mauve.transparentize(0.84);
-                HorizontalLayout {
-                    padding-left: 7px;
-                    padding-right: 7px;
-                    Text {
-                        text: Strings.badge-addon;
-                        color: Theme.mauve;
-                        font-size: 10px;
-                        font-weight: 700;
-                        vertical-alignment: center;
+            spacing: 5px;
+
+            if root.pkg.repo == "script" : HorizontalLayout {
+                alignment: end;
+                Rectangle {
+                    height: 20px;
+                    horizontal-stretch: 0;
+                    border-radius: 10px;
+                    background: Theme.mauve.transparentize(0.84);
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        Text {
+                            text: Strings.badge-addon;
+                            color: Theme.mauve;
+                            font-size: 10px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
                     }
                 }
             }
-            Rectangle {
-                height: 24px;
-                border-radius: 12px;
-                background: root.pkg.installed ? Theme.green.transparentize(0.85) : Theme.surface1;
-                border-width: 1px;
-                border-color: root.pkg.installed ? Theme.green.transparentize(0.5) : Theme.surface2;
-                HorizontalLayout {
-                    padding-left: 10px;
-                    padding-right: 10px;
-                    Text {
-                        text: root.pkg.installed ? Strings.badge-installed : Strings.card-get;
-                        color: root.pkg.installed ? Theme.green : Theme.text;
-                        font-size: 11px;
-                        font-weight: 700;
-                        vertical-alignment: center;
+
+            HorizontalLayout {
+                alignment: end;
+                Rectangle {
+                    height: 28px;
+                    min-width: 64px;
+                    horizontal-stretch: 0;
+                    border-radius: 14px;
+                    background: root.pkg.installed ? Theme.green.transparentize(0.85) : Theme.surface1;
+                    border-width: 1px;
+                    border-color: root.pkg.installed ? Theme.green.transparentize(0.5) : Theme.surface2;
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        Text {
+                            text: root.pkg.installed ? Strings.badge-installed : Strings.card-get;
+                            color: root.pkg.installed ? Theme.green : Theme.text;
+                            font-size: 12px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
                     }
                 }
             }
@@ -2541,9 +2620,9 @@ export component CompactPackageGrid inherits Flickable {
     callback more-clicked();
     callback icons-needed(int, int);
 
-    property <length> card-w: 280px;
-    property <length> card-h: 76px;
-    property <length> gap: 12px;
+    property <length> card-w: 380px;
+    property <length> card-h: 96px;
+    property <length> gap: 16px;
     property <length> pad: 24px;
     property <int> cols: max(1, floor((self.width - pad * 2 + gap) / (card-w + gap)));
     property <length> actual-w: (self.width - pad * 2 - (cols - 1) * gap) / cols;

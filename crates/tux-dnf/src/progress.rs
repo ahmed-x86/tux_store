@@ -132,11 +132,11 @@ impl ProgressTracker {
         if let Some(n) = parse_total(&lower) {
             self.total = Some(n);
         }
-        if let Some(step) = parse_bracket_step(line) {
-            self.download_step = Some(step);
-        } else if let Some(step) = parse_transaction_step(&lower) {
+        if let Some(step) = parse_transaction_step(&lower) {
             self.step = Some(step);
             self.total = Some(step.1);
+        } else if let Some(step) = parse_bracket_step(line) {
+            self.download_step = Some(step);
         }
 
         let v = self.value();
@@ -188,9 +188,9 @@ fn parse_bracket_step(line: &str) -> Option<(u32, u32)> {
     Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
 }
 
-/// dnf4: `Installing : bash-…  1/2`, `Removing: foo.x86_64 1/1`.
-/// dnf5: `>>> Installing bash-…` plus a percentage bar; the `n/m` form is
-/// still emitted by the RPM transaction callback.
+/// dnf4: `  Installing       : bash-5.1.8-5.fc38.x86_64  1/2`, `  Removing : foo 1/1`.
+/// dnf5: `[1/2] Installing bash-0:5.2.32-1.fc41.x86_64 ...` or `>>> [1/2] Installing ...`.
+/// Never matches pacman's `(n/m) installing foo` syntax.
 fn parse_transaction_step(lower: &str) -> Option<(u32, u32)> {
     const VERBS: [&str; 7] = [
         "installing",
@@ -201,39 +201,26 @@ fn parse_transaction_step(lower: &str) -> Option<(u32, u32)> {
         "obsoleting",
         "cleaning up",
     ];
-    if !VERBS.iter().any(|v| lower.contains(v)) {
+    let trimmed = lower.trim_start().trim_start_matches(">>>").trim_start();
+    if let Some(step) = parse_bracket_step(trimmed) {
+        let after_bracket = trimmed
+            .find(']')
+            .map(|i| trimmed[i + 1..].trim_start())
+            .unwrap_or("");
+        if VERBS.iter().any(|v| after_bracket.starts_with(v)) {
+            return Some(step);
+        }
+    }
+    if !VERBS.iter().any(|v| trimmed.starts_with(v)) {
         return None;
     }
-    // Take the last `n/m` on the line; package versions contain digits and
-    // dashes but never a bare `n/m` pair after the verb.
-    let bytes = lower.as_bytes();
+    let after_colon = trimmed.split_once(':')?.1;
     let mut found = None;
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i].is_ascii_digit() {
-            let start = i;
-            while i < bytes.len() && bytes[i].is_ascii_digit() {
-                i += 1;
+    for tok in after_colon.split_whitespace() {
+        if let Some((a, b)) = tok.split_once('/') {
+            if let (Ok(a), Ok(b)) = (a.parse::<u32>(), b.parse::<u32>()) {
+                found = Some((a, b));
             }
-            if i < bytes.len() && bytes[i] == b'/' {
-                let mid = i;
-                i += 1;
-                let dstart = i;
-                while i < bytes.len() && bytes[i].is_ascii_digit() {
-                    i += 1;
-                }
-                if dstart == i {
-                    continue;
-                }
-                if let (Ok(a), Ok(b)) = (
-                    lower[start..mid].parse::<u32>(),
-                    lower[dstart..i].parse::<u32>(),
-                ) {
-                    found = Some((a, b));
-                }
-            }
-        } else {
-            i += 1;
         }
     }
     found
@@ -316,5 +303,43 @@ mod tests {
         let c = t.feed_line("Complete!").unwrap();
         assert!(a < b && b < c);
         assert!(c <= CEILING);
+    }
+
+    #[test]
+    fn dnf5_bracketed_transaction_steps_advance_install_band() {
+        let mut t = ProgressTracker::new(Kind::Upgrade, HashMap::new());
+        let resolved = t.feed_line("Dependencies resolved.").unwrap();
+        let dl = t
+            .feed_line("[1/2] bash-0:5.2.32-1.fc41.x86_64.rpm 100% | 1.8 MiB")
+            .unwrap();
+        let s1 = t
+            .feed_line("[1/2] Installing bash-0:5.2.32-1.fc41.x86_64 100% | 1.8 MiB")
+            .unwrap();
+        let s2 = t
+            .feed_line("[2/2] Upgrading coreutils-0:9.5-1.fc41.x86_64 100% | 2.1 MiB")
+            .unwrap();
+        assert!(resolved < dl);
+        assert!(dl < s1 && s1 >= INSTALL_BAND.0);
+        assert!(s2 > s1);
+    }
+
+    #[test]
+    fn pacman_phrases_do_not_drive_dnf_progress_tracker() {
+        let mut t = ProgressTracker::new(Kind::Install, HashMap::new());
+        for pacman_line in [
+            "resolving dependencies...",
+            "looking for conflicting packages...",
+            "Packages (2) foo-1.0-1  bar-1.0-1",
+            "checking keys in keyring",
+            "checking package integrity",
+            "(1/2) installing foo",
+            "(2/2) installing bar",
+            "running post-transaction hooks",
+        ] {
+            assert!(
+                t.feed_line(pacman_line).is_none(),
+                "dnf ProgressTracker unexpectedly matched pacman line: {pacman_line}"
+            );
+        }
     }
 }

@@ -24,8 +24,11 @@
 //! of crashing.
 
 pub mod direct;
+pub mod engine;
 #[cfg(feature = "libalpm")]
 pub mod libalpm;
+
+pub use engine::ArchEngine;
 
 #[cfg(feature = "libalpm")]
 use serde::{Deserialize, Serialize};

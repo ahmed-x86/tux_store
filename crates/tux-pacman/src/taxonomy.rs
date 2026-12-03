@@ -480,7 +480,7 @@ pub fn build_entries(groups: &BTreeSet<String>, cfg: &FamilyConfig) -> Vec<Entry
 /// Rows of the Groups page, families collapsed (member rows have depth 1 and
 /// `parent` = the family key).
 pub fn group_entries(groups: &[Group], index: &SyncIndex) -> Vec<TaxonomyEntry> {
-    let cfg = FamilyConfig::load_for(tux_backend::detect().kind);
+    let cfg = FamilyConfig::load_for(tux_abi::BackendKind::Pacman);
     let by_name: BTreeMap<&str, &Group> = groups.iter().map(|g| (g.name.as_str(), g)).collect();
     let names: BTreeSet<String> = groups.iter().map(|g| g.name.clone()).collect();
 

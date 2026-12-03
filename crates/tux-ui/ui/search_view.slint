@@ -10,9 +10,90 @@ component SearchResultRow inherits Rectangle {
     callback clicked();
 
     height: 76px;
-    border-radius: 12px;
-    background: root.selected ? Theme.surface0 : (ta.has-hover ? Theme.mantle : transparent);
-    animate background { duration: 120ms; }
+    z: root.selected ? 1 : 0;
+
+    // Background card: hovered pills stay slightly inset from the details pane,
+    // while the selected item turns Theme.mantle (#181825) and extends flush into it.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.selected ? parent.width - 12px : parent.width - 10px;
+        height: parent.height;
+        border-radius: 12px;
+        background: root.selected ? Theme.mantle : (ta.has-hover ? Theme.surface0.transparentize(0.45) : transparent);
+        border-width: root.selected ? 1px : 0px;
+        border-color: Theme.surface0;
+        animate background { duration: 120ms; }
+    }
+
+    // Seamless bridge covering the right-side rounded corners and the 1px pane border.
+    if root.selected : Rectangle {
+        x: parent.width - 24px;
+        y: 0px;
+        width: 24px;
+        height: parent.height;
+        background: Theme.mantle;
+        Rectangle { x: 0px; y: 0px; width: 12px; height: 1px; background: Theme.surface0; }
+        Rectangle { x: 0px; y: parent.height - 1px; width: 12px; height: 1px; background: Theme.surface0; }
+    }
+
+    // Top-right concave fillet curving smoothly up into the details pane border.
+    if root.selected : Path {
+        x: parent.width - 12px;
+        y: -12px;
+        width: 12px;
+        height: 13px;
+        viewbox-width: 12;
+        viewbox-height: 13;
+        fill: Theme.mantle;
+        MoveTo { x: 12; y: 0; }
+        ArcTo { x: 0; y: 12.5; radius-x: 11.5; radius-y: 12.5; sweep: true; }
+        LineTo { x: 0; y: 13; }
+        LineTo { x: 12; y: 13; }
+        Close {}
+    }
+    if root.selected : Path {
+        x: parent.width - 12px;
+        y: -12px;
+        width: 12px;
+        height: 13px;
+        viewbox-width: 12;
+        viewbox-height: 13;
+        fill: transparent;
+        stroke: Theme.surface0;
+        stroke-width: 1px;
+        MoveTo { x: 11.5; y: 0; }
+        ArcTo { x: 0; y: 12.5; radius-x: 11.5; radius-y: 12.5; sweep: true; }
+    }
+
+    // Bottom-right concave fillet curving smoothly down into the details pane border.
+    if root.selected : Path {
+        x: parent.width - 12px;
+        y: parent.height - 1px;
+        width: 12px;
+        height: 13px;
+        viewbox-width: 12;
+        viewbox-height: 13;
+        fill: Theme.mantle;
+        MoveTo { x: 0; y: 0.5; }
+        ArcTo { x: 12; y: 13; radius-x: 11.5; radius-y: 12.5; sweep: true; }
+        LineTo { x: 12; y: 0; }
+        LineTo { x: 0; y: 0; }
+        Close {}
+    }
+    if root.selected : Path {
+        x: parent.width - 12px;
+        y: parent.height - 1px;
+        width: 12px;
+        height: 13px;
+        viewbox-width: 12;
+        viewbox-height: 13;
+        fill: transparent;
+        stroke: Theme.surface0;
+        stroke-width: 1px;
+        MoveTo { x: 0; y: 0.5; }
+        ArcTo { x: 11.5; y: 13; radius-x: 11.5; radius-y: 12.5; sweep: true; }
+    }
 
     ta := TouchArea {
         mouse-cursor: MouseCursor.pointer;
@@ -21,7 +102,7 @@ component SearchResultRow inherits Rectangle {
 
     HorizontalLayout {
         padding-left: 14px;
-        padding-right: 14px;
+        padding-right: 18px;
         spacing: 14px;
 
         VerticalLayout {
@@ -49,7 +130,8 @@ component SearchResultRow inherits Rectangle {
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
-            spacing: 4px;
+            padding-bottom: 3px;
+            spacing: 2px;
 
             Text {
                 text: root.pkg.pretty-name;
@@ -66,6 +148,7 @@ component SearchResultRow inherits Rectangle {
             }
             HorizontalLayout {
                 alignment: start;
+                padding-top: 1px;
                 spacing: 6px;
 
                 Rectangle {
@@ -89,53 +172,30 @@ component SearchResultRow inherits Rectangle {
     }
 }
 
-component PreviewMetric inherits VerticalLayout {
-    in property <string> value;
-    in property <string> label;
-    in property <color> value-color: Theme.text;
-
-    horizontal-stretch: 1;
-    alignment: center;
-    spacing: 2px;
-    Text {
-        text: root.value;
-        color: root.value-color;
-        font-size: 14px;
-        font-weight: 700;
-        overflow: elide;
-    }
-    Text {
-        text: root.label;
-        color: Theme.overlay1;
-        font-size: 11px;
-        overflow: elide;
-    }
-}
-
 export component SearchView inherits Rectangle {
+    in property <string> query: "";
     in property <[UiPackage]> packages;
     in property <bool> has-more: false;
     in property <string> empty-text: "";
     in property <int> refresh-tick: 0;
-    in property <bool> can-install: true;
-    in property <bool> can-remove: true;
 
-    callback app-clicked(UiPackage);
-    callback open-url(string, string);
+    callback package-selected(UiPackage);
     callback more-clicked();
     callback icons-needed(int, int);
 
     property <int> selected-index: -1;
-    property <int> primary-count: min(2, root.packages.length);
     property <bool> has-selection: root.selected-index >= 0 && root.selected-index < root.packages.length;
 
     // Lazy icon reporting for visible rows.
-    property <int> first-visible: max(0, min(root.packages.length - 1, floor((0px - list.content-y) / 76px)));
-    property <int> last-visible: max(0, min(root.packages.length - 1, floor((0px - list.content-y + list.height) / 76px) + 2));
+    property <int> first-visible: max(0, min(root.packages.length - 1, floor((0px - list.content-y - 18px) / 82px)));
+    property <int> last-visible: max(0, min(root.packages.length - 1, floor((0px - list.content-y + list.height - 18px) / 82px) + 2));
     public function report-icons() {
         if (root.packages.length > 0 && root.last-visible >= root.first-visible) {
             root.icons-needed(root.first-visible, root.last-visible);
         }
+    }
+    changed query => {
+        root.selected-index = -1;
     }
     changed first-visible => { root.report-icons(); }
     changed last-visible => { root.report-icons(); }
@@ -153,22 +213,30 @@ export component SearchView inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding: 20px;
-        spacing: 20px;
+        padding-left: 12px;
+        padding-right: 20px;
+        padding-top: 20px;
+        padding-bottom: 20px;
+        spacing: 0px;
 
-        // ── Left column: results list ──────────────────────────────────────
+        // ── Left column: results list (scrollbar on left, selection bridges right) ──
         Rectangle {
-            horizontal-stretch: 1;
+            horizontal-stretch: 0.85;
+            z: 2;
 
             list := Flickable {
-                width: parent.width;
+                x: 0px;
+                y: 0px;
+                width: parent.width + 2px;
                 height: parent.height;
                 content-width: self.width;
                 content-height: max(self.height, list-col.preferred-height + 24px);
 
                 list-col := VerticalLayout {
                     width: list.width;
-                    padding-right: 12px;
+                    padding-left: 14px;
+                    padding-right: 0px;
+                    padding-top: 18px;
                     spacing: 12px;
                     alignment: start;
 
@@ -183,41 +251,16 @@ export component SearchView inherits Rectangle {
                         }
                     }
 
-                    // Primary matches
                     if root.packages.length > 0 : VerticalLayout {
                         spacing: 6px;
-                        for pkg[idx] in root.packages : Rectangle {
-                            visible: idx < root.primary-count;
-                            height: self.visible ? 76px : 0px;
-                            if idx < root.primary-count : SearchResultRow {
-                                width: parent.width;
-                                pkg: pkg;
-                                accent-idx: idx;
-                                selected: root.selected-index == idx;
-                                clicked => { root.selected-index = idx; }
-                            }
-                        }
-                    }
-
-                    // Secondary matches ("Other packages")
-                    if root.packages.length > root.primary-count : Text {
-                        text: Strings.other-packages;
-                        color: Theme.text;
-                        font-size: 14px;
-                        font-weight: 800;
-                    }
-
-                    if root.packages.length > root.primary-count : VerticalLayout {
-                        spacing: 6px;
-                        for pkg[idx] in root.packages : Rectangle {
-                            visible: idx >= root.primary-count;
-                            height: self.visible ? 76px : 0px;
-                            if idx >= root.primary-count : SearchResultRow {
-                                width: parent.width;
-                                pkg: pkg;
-                                accent-idx: idx;
-                                selected: root.selected-index == idx;
-                                clicked => { root.selected-index = idx; }
+                        for pkg[idx] in root.packages : SearchResultRow {
+                            width: parent.width;
+                            pkg: pkg;
+                            accent-idx: idx;
+                            selected: root.selected-index == idx;
+                            clicked => {
+                                root.selected-index = idx;
+                                root.package-selected(pkg);
                             }
                         }
                     }
@@ -226,6 +269,7 @@ export component SearchView inherits Rectangle {
                     if root.has-more : HorizontalLayout {
                         alignment: center;
                         padding-top: 8px;
+                        padding-right: 12px;
                         Rectangle {
                             width: 240px;
                             height: 40px;
@@ -261,7 +305,7 @@ export component SearchView inherits Rectangle {
             }
 
             VScrollBar {
-                x: parent.width - self.width;
+                x: 2px;
                 y: 4px;
                 height: parent.height - 8px;
                 content-height: list.content-height;
@@ -270,16 +314,15 @@ export component SearchView inherits Rectangle {
             }
         }
 
-        // ── Right column: preview / detail pane ────────────────────────────
+        // ── Right column: connected directly to DetailsView ────────────────
         Rectangle {
-            horizontal-stretch: 1.05;
+            horizontal-stretch: 1.25;
             background: Theme.mantle;
             border-radius: 16px;
             border-width: 1px;
             border-color: Theme.surface0;
             clip: true;
 
-            // Empty placeholder (14 Search results.png)
             if !root.has-selection : VerticalLayout {
                 alignment: center;
                 spacing: 16px;
@@ -308,202 +351,11 @@ export component SearchView inherits Rectangle {
                 }
             }
 
-            // Selected package preview (14b Search results - package selected.png)
-            if root.has-selection : Flickable {
-                property <UiPackage> sel: root.packages[root.selected-index];
+            VerticalLayout {
                 width: parent.width;
                 height: parent.height;
-                content-width: self.width;
-                content-height: max(self.height, prev-col.preferred-height + 32px);
-
-                prev-col := VerticalLayout {
-                    width: parent.width;
-                    padding: 24px;
-                    spacing: 18px;
-                    alignment: start;
-
-                    // Top bar: overflow menu (open URL) + close preview
-                    HorizontalLayout {
-                        alignment: space-between;
-                        Rectangle {
-                            width: 32px;
-                            height: 32px;
-                            border-radius: 8px;
-                            background: url-ta.has-hover ? Theme.surface0 : transparent;
-                            url-ta := TouchArea {
-                                mouse-cursor: MouseCursor.pointer;
-                                clicked => { root.open-url(sel.repo, sel.name); }
-                            }
-                            Text {
-                                text: "⋮";
-                                color: Theme.subtext1;
-                                font-size: 18px;
-                                font-weight: 700;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                        }
-                        Rectangle {
-                            width: 32px;
-                            height: 32px;
-                            border-radius: 8px;
-                            background: close-ta.has-hover ? Theme.surface0 : transparent;
-                            close-ta := TouchArea {
-                                mouse-cursor: MouseCursor.pointer;
-                                clicked => { root.selected-index = -1; }
-                            }
-                            Text {
-                                text: "×";
-                                color: close-ta.has-hover ? Theme.red : Theme.subtext1;
-                                font-size: 20px;
-                                font-weight: 600;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-
-                    // Repo eyebrow + Title
-                    VerticalLayout {
-                        spacing: 4px;
-                        Text {
-                            text: sel.repo;
-                            color: Theme.blue;
-                            font-size: 12px;
-                            font-weight: 600;
-                        }
-                        Text {
-                            text: sel.pretty-name;
-                            color: Theme.text;
-                            font-size: 28px;
-                            font-weight: 800;
-                            wrap: word-wrap;
-                        }
-                    }
-
-                    // Icon + 4-column metric strip
-                    HorizontalLayout {
-                        spacing: 16px;
-                        if sel.icon.width > 0 : Image {
-                            source: sel.icon;
-                            width: 56px;
-                            height: 56px;
-                        }
-                        if sel.icon.width == 0 : Rectangle {
-                            width: 56px;
-                            height: 56px;
-                            border-radius: 14px;
-                            background: Theme.blue;
-                        }
-
-                        PreviewMetric {
-                            value: sel.version;
-                            label: Strings.metric-version;
-                        }
-                        Rectangle { width: 1px; background: Theme.surface0; }
-                        PreviewMetric {
-                            value: sel.repo;
-                            label: Strings.metric-repository;
-                        }
-                        Rectangle { width: 1px; background: Theme.surface0; }
-                        PreviewMetric {
-                            value: sel.name;
-                            label: Strings.metric-package;
-                        }
-                        Rectangle { width: 1px; background: Theme.surface0; }
-                        PreviewMetric {
-                            value: sel.installed ? Strings.badge-installed : Strings.badge-not-installed;
-                            label: Strings.metric-status;
-                            value-color: sel.installed ? Theme.green : Theme.text;
-                        }
-                    }
-
-                    // Split primary CTA + chevron (opens full DetailsView)
-                    HorizontalLayout {
-                        alignment: start;
-                        spacing: 8px;
-                        if (sel.installed ? root.can-remove : root.can-install) : Rectangle {
-                            width: 126px;
-                            height: 40px;
-                            border-radius: 20px;
-                            background: sel.installed
-                                ? (inst-ta.has-hover ? Theme.surface1 : Theme.surface0)
-                                : (inst-ta.has-hover ? Theme.blue.brighter(0.12) : Theme.blue);
-                            border-width: sel.installed ? 1px : 0px;
-                            border-color: Theme.red;
-                            inst-ta := TouchArea {
-                                mouse-cursor: MouseCursor.pointer;
-                                clicked => { root.app-clicked(sel); }
-                            }
-                            Text {
-                                text: sel.installed ? Strings.remove : Strings.install;
-                                color: sel.installed ? Theme.red : Theme.crust;
-                                font-size: 13px;
-                                font-weight: 700;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                        }
-                        Rectangle {
-                            width: 40px;
-                            height: 40px;
-                            border-radius: 20px;
-                            background: chev-ta.has-hover ? Theme.blue.brighter(0.12) : Theme.blue;
-                            chev-ta := TouchArea {
-                                mouse-cursor: MouseCursor.pointer;
-                                clicked => { root.app-clicked(sel); }
-                            }
-                            Text {
-                                text: "⌄";
-                                color: Theme.crust;
-                                font-size: 16px;
-                                font-weight: 800;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-
-                    // About this package + open full details arrow
-                    VerticalLayout {
-                        spacing: 6px;
-                        HorizontalLayout {
-                            alignment: space-between;
-                            Text {
-                                text: Strings.about-package;
-                                color: Theme.text;
-                                font-size: 15px;
-                                font-weight: 800;
-                                vertical-alignment: center;
-                            }
-                            Rectangle {
-                                width: 34px;
-                                height: 34px;
-                                border-radius: 17px;
-                                background: open-ta.has-hover ? Theme.surface1 : Theme.surface0;
-                                animate background { duration: 120ms; }
-                                open-ta := TouchArea {
-                                    mouse-cursor: MouseCursor.pointer;
-                                    clicked => { root.app-clicked(sel); }
-                                }
-                                Text {
-                                    text: "→";
-                                    color: Theme.text;
-                                    font-size: 16px;
-                                    font-weight: 700;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
-                            }
-                        }
-                        Text {
-                            text: sel.description;
-                            color: Theme.subtext0;
-                            font-size: 13px;
-                            wrap: word-wrap;
-                        }
-                    }
-                }
+                visible: root.has-selection;
+                @children
             }
         }
     }

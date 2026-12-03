@@ -11,10 +11,11 @@
                           │ publish / deliver (JSON over a C ABI)          │
    ┌────────────────┬─────┴───────────┬────────────────────┬───────────────┴──────┐
    │ libtux_ui.so   │ libtux_search.so│ libtux_thumbnail.so│  libtux_install.so   │
-   │ Slint window   │ catalog, search,│ icons, covers,     │  pkexec + pacman,    │
-   │ + UI state     │ details, lists  │ cache, network     │  live progress       │
+   │ Slint window   │ catalog, search,│ icons, covers,     │  PackageEngine tx    │
+   │ + UI state     │ details, lists  │ cache, network     │  + live progress     │
    └────────────────┴─────────────────┴────────────────────┴──────────────────────┘
-        every module also links the rlibs  tux-abi (types, ABI)  and  tux-pacman (logic)
+        search / install call only the PackageEngine trait (tux-prime-package-manager),
+        constructed once at startup by tux-backend (tux-pacman / tux-libalpm / tux-apt / tux-dnf)
 ```
 
 ## لماذا المكتبات المشتركة؟
@@ -22,6 +23,17 @@
 - يُبنى كل جانب ويُختبر ويُستبدل على حدة.
 - يبقى المضيف بضع مئات من الأسطر؛ ولا يمكن لخطأ في أحد الوحدات أن يُسقط العملية لأن كل نقطة دخول في ABI مغلّفة بـ `catch_unwind` (لذلك يُعد `panic = "unwind"` إلزامياً في ملف تعريف الإصدار).
 - إن الـ ABI هو C + JSON بسيط، لذا لا يلزم بناء الوحدات بإصدار المُصرّف نفسه.
+
+## طبقة trait لمحرك الحزم (`tux-prime-package-manager`)
+
+يقع اختيار مدير الحزم خلف سمة واحدة فقط هي `PackageEngine`، في `crates/tux-prime-package-manager`:
+
+- تكتشف `tux-backend::detect_engine()` مدير الحزم المثبّت مرة واحدة عند بدء التشغيل وتُعيد `Box<dyn PackageEngine>` (إحدى `ArchEngine` أو `AptEngine` أو `DnfEngine` أو `AddonsOnlyEngine`).
+- تحمل `tux-search` و`tux-install` مرجع `Arc<dyn PackageEngine>` ولا تستدعيان سوى دوال `PackageEngine` — أي أنهما لا تحتويان أيّ فروع `if backend ==` / `match backend`، ولا تستوردان `tux-pacman` أو `tux-apt` أو `tux-dnf` أو `tux-libalpm`.
+- تبقى أوامر سطر الأوامر، وقارئات قاعدة البيانات المحلية، وتنسيق الأخطاء، ومحلّلات سطور `ProgressTracker` خاصةً داخل حزمة المحرك لكل خلفية (`tux-pacman`، `tux-apt`، `tux-dnf`).
+- يبقى بروتوكول JSON على الناقل (`tux-abi::Message`) و`Capabilities` و`tux-ui` و`*.slint` و`tux-script` دون تغيير.
+
+راجع [ENGINE_TRAIT.md](ENGINE_TRAIT.md) للسمة الكاملة وخريطة التنفيذ.
 
 ## الحزم (Crates)
 

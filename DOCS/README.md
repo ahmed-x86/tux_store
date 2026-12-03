@@ -9,6 +9,7 @@ what you are changing. A full Arabic translation of every page lives in
 | Document | What it covers |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | host executable, `.so` modules, message bus, threading, Rust↔Slint boundary |
+| [ENGINE_TRAIT.md](ENGINE_TRAIT.md) | `PackageEngine` trait (`tux-prime-package-manager`), shared boundary types, engine implementations |
 | [MESSAGE_BUS.md](MESSAGE_BUS.md) | every message, who sends it and who reacts |
 | [PACKAGE_MODEL.md](PACKAGE_MODEL.md) | shared types in `tux-abi` and text helpers |
 | [PACMAN_MANAGER.md](PACMAN_MANAGER.md) | pacman queries, search, details, installed and update lists |

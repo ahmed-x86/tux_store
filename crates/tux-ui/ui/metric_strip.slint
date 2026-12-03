@@ -1,0 +1,135 @@
+import { Theme } from "theme.slint";
+import { Strings } from "strings.slint";
+import { UiPackage, UiPackageDetails, UiScriptInfo } from "types.slint";
+
+component DetailMetric inherits VerticalLayout {
+    in property <string> value;
+    in property <string> label;
+    in property <color> value-color: Theme.text;
+
+    min-width: 88px;
+    alignment: center;
+    spacing: 3px;
+
+    Text {
+        text: root.value;
+        color: root.value-color;
+        font-size: 16px;
+        font-weight: 700;
+    }
+    Text {
+        text: root.label;
+        color: Theme.overlay1;
+        font-size: 12px;
+    }
+}
+
+export component PackageMetricStrip inherits Rectangle {
+    in property <UiPackage> pkg;
+    in property <UiPackageDetails> details;
+    in property <UiScriptInfo> script-info;
+    in property <bool> is-script: false;
+    in property <bool> is-local-package: false;
+
+    property <string> pkg-name: root.pkg.name;
+    changed pkg-name => {
+        strip.content-x = 0px;
+    }
+
+    property <length> max-scroll: max(0px, strip.content-width - strip.width);
+    property <bool> can-scroll: strip.content-width > strip.width + 2px;
+    property <bool> show-left-shadow: strip.content-x < -2px;
+    property <bool> show-right-shadow: root.can-scroll && strip.content-x > -root.max-scroll + 2px;
+
+    horizontal-stretch: 1;
+    height: 58px;
+    clip: true;
+
+    strip := Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-width: max(self.width, strip-row.preferred-width);
+        content-height: self.height;
+        interactive: true;
+
+        TouchArea {
+            width: max(parent.width, strip-row.preferred-width);
+            height: parent.height;
+            scroll-event(event) => {
+                if (!root.can-scroll) {
+                    return EventResult.reject;
+                }
+                strip.content-x = clamp(
+                    strip.content-x + (abs(event.delta-x) > abs(event.delta-y) ? event.delta-x : event.delta-y),
+                    -root.max-scroll,
+                    0px
+                );
+                return EventResult.accept;
+            }
+        }
+
+        strip-row := HorizontalLayout {
+            height: parent.height;
+            spacing: 20px;
+            alignment: start;
+
+            DetailMetric {
+                value: root.pkg.version;
+                label: Strings.metric-version;
+            }
+            Rectangle { width: 1px; background: Theme.surface0; }
+            DetailMetric {
+                value: root.is-script
+                    ? root.script-info.download
+                    : (root.details.is-loading ? "…" : root.details.total-download-str);
+                label: Strings.metric-download;
+            }
+            Rectangle { width: 1px; background: Theme.surface0; }
+            DetailMetric {
+                value: root.is-script
+                    ? root.script-info.installed-size
+                    : (root.details.is-loading ? "…" : root.details.total-installed-str);
+                label: Strings.metric-installed-size;
+            }
+            Rectangle { width: 1px; background: Theme.surface0; }
+            DetailMetric {
+                value: root.pkg.installed ? Strings.badge-installed : Strings.badge-not-installed;
+                label: Strings.metric-status;
+                value-color: root.pkg.installed ? Theme.green : Theme.text;
+            }
+            Rectangle { width: 1px; background: Theme.surface0; }
+            DetailMetric {
+                value: root.is-script ? Strings.badge-addon : (root.is-local-package ? Strings.badge-local-repo : root.pkg.repo);
+                label: Strings.metric-repository;
+                value-color: root.is-script ? Theme.mauve : Theme.blue;
+            }
+            if !root.is-script && !root.is-local-package : Rectangle { width: 1px; background: Theme.surface0; }
+            if !root.is-script && !root.is-local-package : DetailMetric {
+                value: root.details.is-loading ? "…" : (root.details.plan-ok ? "" + root.details.dependencies.length : "—");
+                label: Strings.dependencies-title;
+            }
+        }
+    }
+
+    // Left edge shadow when scrolled away from start
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 36px;
+        height: parent.height;
+        opacity: root.show-left-shadow ? 1.0 : 0.0;
+        animate opacity { duration: 150ms; }
+        background: @linear-gradient(90deg, Colors.black.transparentize(0.25), Colors.transparent);
+    }
+
+    // Right edge shadow while more metrics lie to the right
+    Rectangle {
+        x: parent.width - self.width;
+        y: 0px;
+        width: 36px;
+        height: parent.height;
+        opacity: root.show-right-shadow ? 1.0 : 0.0;
+        animate opacity { duration: 150ms; }
+        background: @linear-gradient(90deg, Colors.transparent, Colors.black.transparentize(0.25));
+    }
+}

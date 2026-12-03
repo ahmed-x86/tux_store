@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/tux-abi",
+    "crates/tux-prime-package-manager",
     "crates/tux-backend",
     "crates/tux-appstream",
     "crates/tux-taxonomy",
@@ -20,7 +21,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.17.0"
+version = "0.21.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 
@@ -37,9 +38,9 @@ quick-xml = "0.41"
 slint = "1"
 slint-build = "1"
 tux-abi = { path = "crates/tux-abi" }
+tux-prime-package-manager = { path = "crates/tux-prime-package-manager" }
 tux-backend = { path = "crates/tux-backend" }
 tux-appstream = { path = "crates/tux-appstream" }
-tux-taxonomy = { path = "crates/tux-taxonomy" }
 tux-pacman = { path = "crates/tux-pacman" }
 tux-apt = { path = "crates/tux-apt" }
 tux-dnf = { path = "crates/tux-dnf" }
