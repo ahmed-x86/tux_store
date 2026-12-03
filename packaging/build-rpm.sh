@@ -2,16 +2,15 @@
 # Build the Fedora/RHEL-family .rpm INSIDE a fedora container.
 #
 # Usage (inside the container, from the repository root):
-#   VERSION=0.17.0 OUT=/work/dist ./packaging/build-rpm.sh
+#   VERSION=0.20.0 OUT=/work/dist ./packaging/build-rpm.sh
 #
-# Mirrors what packaging/build-portable.sh does for the .deb/tarball:
-#   - cargo build --profile dist --no-default-features (no libalpm engine,
-#     glibc 2.35 baseline) — the smallest binary, same as the other jobs;
-#   - packs the source tree into an rpmbuild source tarball and runs
-#     rpmbuild on packaging/tux-store.spec with @VERSION@ substituted;
-#   - ships /usr/bin/tux-store, the libtux_*.so modules in /usr/lib/tux-store
-#     (the path the host loader probes as <exe>/../lib/tux-store) and the
-#     data/data_apt/data_dnf trees in /usr/share/tux-store.
+# Same build flags as the portable artifacts: --profile dist with
+# --no-default-features (no libalpm engine), so the RPM runs on Fedora and
+# the RHEL family with the dnf adapter built in.
+#
+# The compile and the file staging happen here, where the working directory
+# is known. rpmbuild only packages the staged payload, so the build does not
+# depend on rpm 4 vs rpm 6 build-directory layout.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,28 +23,44 @@ SPEC="packaging/tux-store.spec"
 echo "== building Fedora RPM for Tux Store $VERSION"
 echo "== glibc: $(ldd --version | head -1)"
 
-# ── 1. prepare an rpmbuild tree ──────────────────────────────────────────────
+# ── 1. compile ───────────────────────────────────────────────────────────────
+TARGET_DIR="${CARGO_TARGET_DIR:-target/fedora}"
+case "$TARGET_DIR" in
+  /*) ;;
+  *)  TARGET_DIR="$ROOT/$TARGET_DIR" ;;
+esac
+
+CARGO_TARGET_DIR="$TARGET_DIR" \
+  cargo build --profile dist --workspace --no-default-features
+
+BIN_DIR="$TARGET_DIR/dist"
+[[ -x "$BIN_DIR/tux-store" ]] || { echo "missing $BIN_DIR/tux-store" >&2; exit 1; }
+
+# ── 2. stage the payload ─────────────────────────────────────────────────────
 TOPDIR="$(mktemp -d)"
 trap 'rm -rf "$TOPDIR"' EXIT
-mkdir -p "$TOPDIR"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
+mkdir -p "$TOPDIR"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS} \
+         "$TOPDIR/payload/usr/bin" \
+         "$TOPDIR/payload/usr/lib/tux-store" \
+         "$TOPDIR/payload/usr/share/tux-store" \
+         "$TOPDIR/payload/usr/share/applications"
 
-SRC_NAME="tux-store-$VERSION"
-SRC_PKG="$TOPDIR/SOURCES/$SRC_NAME"
-mkdir -p "$SRC_PKG"
-# Everything the %build/%install stages need (same trees the other
-# packagers ship; rpmbuild extracts the tarball into BUILD/ and runs
-# both stages from there, so the relative target/dist/ paths line up).
-for item in Cargo.toml Cargo.lock build.sh Makefile README.md LICENSE \
-            packaging data data_apt data_dnf crates; do
-  cp -r "$item" "$SRC_PKG/"
-done
-tar -czf "$TOPDIR/SOURCES/$SRC_NAME.tar.gz" -C "$TOPDIR/SOURCES" "$SRC_NAME"
+install -m755 "$BIN_DIR/tux-store" "$TOPDIR/payload/usr/bin/tux-store"
+install -m755 "$BIN_DIR"/libtux_*.so "$TOPDIR/payload/usr/lib/tux-store/"
+cp -r data/. "$TOPDIR/payload/usr/share/tux-store/"
+cp -r data_apt "$TOPDIR/payload/usr/share/tux-store/data_apt"
+cp -r data_dnf "$TOPDIR/payload/usr/share/tux-store/data_dnf"
+install -m644 packaging/tux-store.desktop \
+  "$TOPDIR/payload/usr/share/applications/tux-store.desktop"
 
-# Substitute the version placeholder, then run rpmbuild.
+# ── 3. build the RPM from the staged payload ─────────────────────────────────
 sed "s/@VERSION@/$VERSION/g" "$SPEC" > "$TOPDIR/SPECS/tux-store.spec"
-rpmbuild -bb --define "_topdir $TOPDIR" "$TOPDIR/SPECS/tux-store.spec"
+rpmbuild -bb \
+  --define "_topdir $TOPDIR" \
+  --define "tux_payload $TOPDIR/payload" \
+  "$TOPDIR/SPECS/tux-store.spec"
 
-# ── 3. collect the result ───────────────────────────────────────────────────
+# ── 4. collect the result ────────────────────────────────────────────────────
 mkdir -p "$OUT"
-cp "$TOPDIR"/RPMS/x86_64/*tux-store*.rpm "$OUT/"
+cp "$TOPDIR"/RPMS/*/*.rpm "$OUT/"
 ls -la "$OUT"/*.rpm
