@@ -19,17 +19,12 @@ cd "$ROOT"
 
 VERSION="${VERSION:-$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)}"
 OUT="${OUT:-dist}"
-TARGET_DIR="${CARGO_TARGET_DIR:-target/fedora}"
 SPEC="packaging/tux-store.spec"
 
 echo "== building Fedora RPM for Tux Store $VERSION"
 echo "== glibc: $(ldd --version | head -1)"
 
-# ── 1. compile with the same flags as the portable build ────────────────────
-CARGO_TARGET_DIR="$TARGET_DIR" \
-  cargo build --profile dist --workspace --no-default-features
-
-# ── 2. prepare an rpmbuild tree ──────────────────────────────────────────────
+# ── 1. prepare an rpmbuild tree ──────────────────────────────────────────────
 TOPDIR="$(mktemp -d)"
 trap 'rm -rf "$TOPDIR"' EXIT
 mkdir -p "$TOPDIR"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
@@ -37,12 +32,14 @@ mkdir -p "$TOPDIR"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
 SRC_NAME="tux-store-$VERSION"
 SRC_PKG="$TOPDIR/SOURCES/$SRC_NAME"
 mkdir -p "$SRC_PKG"
-# Everything the %install stage needs (same trees the other packagers ship).
+# Everything the %build/%install stages need (same trees the other
+# packagers ship; rpmbuild extracts the tarball into BUILD/ and runs
+# both stages from there, so the relative target/dist/ paths line up).
 for item in Cargo.toml Cargo.lock build.sh Makefile README.md LICENSE \
             packaging data data_apt data_dnf crates; do
   cp -r "$item" "$SRC_PKG/"
 done
-tar -C "$TOPDIR/SOURCES" -czf "$TOPDIR/SOURCES/$SRC_PKG.tar.gz" "$SRC_NAME"
+tar -C "$TOPDIR/SOURCES" -czf "$SRC_NAME.tar.gz" "$SRC_NAME"
 
 # Substitute the version placeholder, then run rpmbuild.
 sed "s/@VERSION@/$VERSION/g" "$SPEC" > "$TOPDIR/SPECS/tux-store.spec"
