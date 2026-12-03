@@ -9,12 +9,23 @@ third job:
 |---|---|---|
 | `arch` | `archlinux:latest` | `tux-store-<version>-1-x86_64.pkg.tar.zst` only — unchanged `makepkg` + `packaging/PKGBUILD` behaviour |
 | `ubuntu` | `ubuntu:22.04` | `tux-store-<version>-x86_64-linux.tar.gz` (same name/pattern as before) and `tux-store_<version>_amd64.deb` |
-| `release` | `ubuntu-latest` | downloads both, writes `SHA256SUMS`, publishes the GitHub Release |
+| `fedora` | `fedora:latest` | `tux-store-<version>-1.x86_64.rpm` — built by `rpmbuild` from `packaging/tux-store.spec` via `packaging/build-rpm.sh` |
+| `release` | `ubuntu-latest` | downloads all three, writes `SHA256SUMS`, publishes the GitHub Release |
 
-Both archives include every `libtux_*.so`, including the optional
+All three build artifacts include every `libtux_*.so`, including the optional
 `libtux_apt.so` (the apt bus module from `crates/tux-apt-module`) and
 `libtux_dnf.so` (the dnf bus module from `crates/tux-dnf-module`); a
 pacman-only install can simply omit either file.
+
+The `.rpm` is built in the `fedora` container the same way the Arch job is
+built in `archlinux:latest` (a native, in-distro build with the full toolchain
+available), but using the same `--no-default-features` flags as the portable
+build: no `libalpm` engine, and nothing links `libdnf` or `librpm` (the dnf
+adapter shells out to `dnf`/`rpm`), so the RPM runs on the RHEL-family
+systems (Fedora, RHEL, CentOS Stream, Rocky, AlmaLinux) with `dnf` and `rpm`
+already present. Its layout matches the module loader:
+`/usr/bin/tux-store` finds the modules in `/usr/lib/tux-store` (the
+`<exe>/../lib/tux-store` probe) and the data trees in `/usr/share/tux-store`.
 
 The portable tarball and the `.deb` both come from the **Ubuntu 22.04** build
 (`glibc 2.35` baseline). That build uses
@@ -55,7 +66,14 @@ The version is the tag without the leading `v`; for manual runs it is the
    `rustup`, then runs `packaging/build-portable.sh`. That script compiles with
    `--no-default-features`, assembles the tar.gz and the `.deb` (including
    `DEBIAN/control`), and runs `packaging/check-portable.sh`.
-3. **release** merges the two artifacts, writes `SHA256SUMS` and publishes.
+3. **fedora** installs the build toolchain (`cargo`, `rust`, the xcb/x11/wayland
+   development packages Slint links against, plus `dnf` and `rpm-build`) and
+   runs `packaging/build-rpm.sh`: it compiles the workspace with
+   `--profile dist --no-default-features`, packs the source tree into an
+   rpmbuild source tarball with the version substituted into
+   `packaging/tux-store.spec`, runs `rpmbuild -bb` and collects
+   `tux-store-<version>-1.x86_64.rpm` into `dist/`.
+4. **release** merges the three artifacts, writes `SHA256SUMS` and publishes.
 
 ## Cutting a release
 

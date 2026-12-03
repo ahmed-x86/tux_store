@@ -118,6 +118,67 @@ jobs:
           if-no-files-found: error
 
   # ─────────────────────────────────────────────────────────────────────────
+  # Fedora container: builds ONLY the .rpm, next to the arch job.
+  # Same flags as the portable build (--no-default-features: no libalpm);
+  # packaging/tux-store.spec produces tux-store-<version>-1.x86_64.rpm.
+  # ─────────────────────────────────────────────────────────────────────────
+  fedora:
+    name: Build Fedora RPM in fedora container
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: fedora:latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          # dnf + rpm are the runtime of the dnf adapter and the build tool
+          # chain (rpmbuild); the xcb/x11/wayland devel packages are what
+          # the Slint build script links against.
+          dnf install -y --nodocs \
+            git make pkgconf tar coreutils \
+            cargo rust \
+            fontconfig-devel libxkbcommon-devel libX11-devel \
+            libXrandr-devel libXi-devel libXcursor-devel \
+            wayland-devel mesa-libGL-devel curl ca-certificates
+          # The host binary expects curl at runtime too for icon downloads.
+
+      - name: Check out sources
+        uses: actions/checkout@v4
+
+      - name: Prepare version
+        run: |
+          git config --global --add safe.directory '*'
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Building Fedora RPM for version $VERSION"
+          # Make the binary report the tag's version too (same sed as the
+          # other jobs: first `version =` line in Cargo.toml).
+          sed -i "0,/^version = \".*\"/s//version = \"$VERSION\"/" Cargo.toml
+          grep -m1 '^version' Cargo.toml
+
+      - name: Build and package with rpmbuild (compiles the whole workspace once, with the "dist" profile for the smallest binary)
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          VERSION="$VERSION" OUT="$GITHUB_WORKSPACE/dist" \
+            ./packaging/build-rpm.sh
+          ls -la dist
+
+      - name: Upload Fedora RPM
+        uses: actions/upload-artifact@v4
+        with:
+          name: tux-store-${{ env.VERSION }}-fedora
+          path: dist/*.rpm
+          if-no-files-found: error
+
+  # ─────────────────────────────────────────────────────────────────────────
   # Ubuntu 22.04 container: builds ONLY portable artifacts:
   #   - tux-store-<version>-x86_64-linux.tar.gz  (same name/pattern as before)
   #   - tux-store_<version>_amd64.deb
@@ -189,7 +250,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────────
   release:
     name: Publish release artifacts
-    needs: [arch, ubuntu]
+    needs: [arch, ubuntu, fedora]
     runs-on: ubuntu-latest
     steps:
       - name: Download artifacts

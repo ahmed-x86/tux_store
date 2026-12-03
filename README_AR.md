@@ -18,12 +18,14 @@
 - `data/screenshots/` — لقطات شاشة لكل حزمة أو إضافة، من ملفات محلية أو روابط موثوقة أو Flathub.
 
 كل ملف بيانات يُعلن مدى انطباقه عبر `package_manager` (`pacman` / `apt` /
-`dnf` / `any`) أو يعيش في شجرة apt المستقلة `data_apt/`
-(`data_apt/categories.json` و `data_apt/hidden_packages.json` …)؛ وبيانات اللقطات تربط اسمًا لكل خلفية في
-`"packages": {"pacman": …, "apt": …}`.
+`dnf` / `any`) أو يعيش في شجرة الخلفية المستقلة (`data_apt/` أو `data_dnf/`: `categories.json`,
+`hidden_packages.json` …)؛ وبيانات اللقطات تربط اسمًا لكل خلفية في
+`"packages": {"pacman": …, "apt": …, "dnf": …}`.
 
-دعم Arch (`pacman` / `libalpm`) وعائلة Debian (`apt` / `dpkg`) كامل اليوم،
-و**دعم `dnf` قريبًا**. ولا تزال سكربتات الإضافات تُصفَّى حسب `package_manager`.
+دعم Arch (`pacman` / `libalpm`) وعائلة Debian (`apt` / `dpkg`) وعائلة
+Red Hat (`dnf` / `rpm`) مدعوم اليوم، مع العلم أن **دعم `dnf` ما زال أوليًا (beta) — ناقصًا
+وغير مستقر بعد** (تفاصيل ما يعمل وما لا يعمل في [DOCS_AR/DNF_SYSTEM.md](DOCS_AR/DNF_SYSTEM.md)).
+ولا تزال سكربتات الإضافات تُصفَّى حسب `package_manager`.
 
 ![platform](https://img.shields.io/badge/platform-Arch%20Linux-1793d1)
 ![language](https://img.shields.io/badge/language-Rust-dea584)
@@ -94,7 +96,8 @@ target/release/
 ├── libtux_search.so       الكتالوج والبحث والتفاصيل وقوائم المثبّت والتحديثات
 ├── libtux_thumbnail.so    الأيقونات وصور الأغلفة
 ├── libtux_apt.so          وحدة apt اختيارية (استعلامات apt تعمل داخل libtux_search.so عبر tux-apt)
-└── libtux_install.so      عمليات pacman / apt بصلاحيات root
+├── libtux_dnf.so          وحدة dnf اختيارية (استعلامات dnf تعمل داخل libtux_search.so عبر tux-dnf)
+└── libtux_install.so      عمليات pacman / apt / dnf بصلاحيات root
 ```
 
 <div dir="rtl">
@@ -112,7 +115,7 @@ target/release/
 - **تبويب المثبّتة** — الحزم التي ثبّتّها صراحةً، مع فلتر.
 - **تبويب التحديثات** — قائمة الترقيات المعلّقة (عبر `checkupdates` إن وُجد) وزر **Update all**.
 - **خمسة أنماط للحذف** — من الحذف البسيط إلى التنظيف الكامل.
-- **إضافات وحزم لغات** من ملفات `data/special_case_packages/*.json`، وإضافات تفاعلية تظهر في التصنيفات عبر `"category"` وتُحدَّد مدير الحزم الذي تعمل معه عبر `"package_manager"` (`pacman` / `apt` / `dnf` / `any`)؛ ومع `TUX_BACKEND=apt` تقدّم وحدة apt عروض الحزم، أمّا `dnf` فلا تظهر معه إلا الإضافات.
+- **إضافات وحزم لغات** من ملفات `data/special_case_packages/*.json`، وإضافات تفاعلية تظهر في التصنيفات عبر `"category"` وتُحدَّد مدير الحزم الذي تعمل معه عبر `"package_manager"` (`pacman` / `apt` / `dnf` / `any`)؛ وتقدّم وحدة apt عروض الحزم على عائلة Debian، ووحدة dnf (beta) عروض الحزم على عائلة Fedora/RHEL.
 - **أيقونات ذكية** — الكاش ثم الأيقونات المضمّنة ثم ثيم النظام ثم طلب واحد من Papirus، مع كاش للفشل.
 - **زر رجوع** يعيدك عبر الحزم التي فتحتها من الاقتراحات والإضافات.
 - **ثيم داكن/فاتح** يُحفظ بين التشغيلات.
@@ -131,6 +134,10 @@ target/release/
 
 ```bash
 sudo pacman -U tux-store-<version>-1-x86_64.pkg.tar.zst
+# أو .deb (Debian / Ubuntu):
+sudo apt install ./tux-store_<version>_amd64.deb
+# أو .rpm (Fedora / عائلة RHEL):
+sudo dnf install ./tux-store-<version>-1.x86_64.rpm
 # أو النسخة المحمولة، تعمل من مكانها:
 tar xzf tux-store-<version>-x86_64-linux.tar.gz
 ./tux-store-<version>/tux-store
