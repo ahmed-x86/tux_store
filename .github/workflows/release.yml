@@ -139,7 +139,7 @@ jobs:
           # chain (rpmbuild); the xcb/x11/wayland devel packages are what
           # the Slint build script links against.
           dnf install -y --nodocs \
-            git make pkgconf tar coreutils \
+            git make pkgconf tar coreutils rpm-build \
             cargo rust \
             fontconfig-devel libxkbcommon-devel libX11-devel \
             libXrandr-devel libXi-devel libXcursor-devel \
