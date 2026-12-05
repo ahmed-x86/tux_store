@@ -1,6 +1,6 @@
 # Hiding Packages
 
-Files: `data/hidden_packages.json`, `crates/tux-abi/src/hidden.rs`
+Files: `data/pacman/hidden_packages.json`, `crates/tux-abi/src/hidden.rs`
 
 Tux Store can hide packages from the store without touching the system. A
 hidden package is still installed, upgraded and managed by pacman normally; it
@@ -10,7 +10,7 @@ simply does not appear in the store's browsing, search and category lists.
 
 | File | Who owns it |
 |---|---|
-| `data/hidden_packages.json` (installed as `/usr/share/tux-store/hidden_packages.json`) | shipped with the store |
+| `data/pacman/hidden_packages.json` (installed as `/usr/share/tux-store/pacman/hidden_packages.json`) | shipped with the store |
 | `~/.config/tux-store/hidden_packages.json` (`$XDG_CONFIG_HOME` respected) | the user |
 
 Both files are read at start-up and their lists are **added together**. The

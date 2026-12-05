@@ -1,6 +1,6 @@
 # Addons & Language Packs
 
-Files: `data/special_case_packages/*.json`, `crates/tux-search/src/catalog.rs`
+Files: `data/pacman/special_case_packages/*.json`, `crates/tux-search/src/catalog.rs`
 
 This page covers add-ons that belong to a **parent package** (LibreOffice
 language packs, VLC plugins, Tesseract data…). They appear on the parent's page
@@ -37,4 +37,4 @@ Invalid files are logged as warnings and skipped. Missing data never stops start
 4. Clicking any add-on/parent link publishes `ExactRequested{name}`; search answers `ExactReady{package}` and the UI opens that page — exactly the path used by `tux-store openpackage <name>`.
 5. *View more* switches to the add-ons view and publishes `AddonsRequested{package}`; search answers `AddonsReady` using **one `pacman -Si`** for the whole list (so every add-on gets its real repo, version and description).
 
-Icons for add-ons are requested like any other (names such as `libreoffice-fresh-ar` are bundled under `data/images/icons/libreoffice-fresh/`).
+Icons for add-ons are requested like any other (names such as `libreoffice-fresh-ar` are bundled under `data/pacman/images/icons/libreoffice-fresh/`).

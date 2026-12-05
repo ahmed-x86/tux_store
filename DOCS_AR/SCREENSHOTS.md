@@ -2,7 +2,7 @@
 
 # لقطات الشاشة (منذ 0.9.0)
 
-الملفات: `data/screenshots/`, `crates/tux-thumbnail/src/screenshots.rs`, `ScreenshotGallery` في `crates/tux-ui/ui/components.slint`, `tools/fetch_screenshots.py`
+الملفات: `data/pacman/screenshots/`, `crates/tux-thumbnail/src/screenshots.rs`, `ScreenshotGallery` في `crates/tux-ui/ui/components.slint`, `tools/fetch_screenshots.py`
 
 تعرض صفحة الحزمة منزلق **لقطات الشاشة** بين بطاقة «ما الذي ستنزّله» وبطاقة التبعيات. له سهمان دائريان (كما في Google Play)، وشريط قابل للسحب، ومنزلق أفقي أسفله. يُخفى القسم عندما لا تملك الحزمة لقطات شاشة.
 
@@ -20,7 +20,7 @@
 ## تخطيط المجلد
 
 ```
-data/screenshots/
+data/pacman/screenshots/
 └── <package-name>/              exactly the pacman package name
     ├── <package-name>.json      manifest (always)
     ├── <package-name>-1.png     numbered pictures (optional)
@@ -80,7 +80,7 @@ UI opens a package page ─ ScreenshotsRequested{name} ─► thumbnail module (
 
 ## إضافة حزمة
 
-1. `mkdir data/screenshots/<package>`
+1. `mkdir data/pacman/screenshots/<package>`
 2. أنشئ `<package>.json` بالمفتاح `"package"`، ولوضع Flathub المفتاح `"flathub"` (ابحث عن المعرّف في رابط التطبيق على flathub.org).
 3. أو ضع `<package>-1.png`… بجانبه.
 4. **لا حاجة** لإعادة البناء من أجل البيانات؛ فـ `make install` ينسخ `data/` إلى `/usr/share/tux-store/`.
@@ -91,7 +91,7 @@ UI opens a package page ─ ScreenshotsRequested{name} ─► thumbnail module (
 
 تستخدم الإضافات **الكود نفسه** الذي تستخدمه الحزم. اختر إحدى الطرق:
 
-1. **ملفات في مجلد لقطات الشاشة** — ضع `data/screenshots/<script-id>/…png` (أو في `~/.local/share/tux-store/screenshots/<script-id>/`). تُكتشف `<script-id>-1.png` و`-2.png`… تلقائيًا؛ أو اذكر أي أسماء في JSON (الطريقة 2).
+1. **ملفات في مجلد لقطات الشاشة** — ضع `data/pacman/screenshots/<script-id>/…png` (أو في `~/.local/share/tux-store/screenshots/<script-id>/`). تُكتشف `<script-id>-1.png` و`-2.png`… تلقائيًا؛ أو اذكر أي أسماء في JSON (الطريقة 2).
 2. **أسماء في JSON** — قائمة `screenshots`؛ كل `file` مجرد اسم ملف، يُبحث عنه **بجانب JSON**، ثم في `screenshots/<script-id>/`:
 
 ```json

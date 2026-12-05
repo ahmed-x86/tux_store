@@ -11,20 +11,20 @@ follows pacman's actual phases.
 This is **not just a pacman GUI** — and not only a collection of add-on
 scripts. Almost everything you see is driven by files in `data/`:
 
-- `data/categories.json` — curated Home shelves, in the order you choose.
-- `data/group-families.json` — merges related pacman groups (GNOME, KDE, Xorg…) into one family instead of many rows.
-- `data/hidden_packages.json` — hides packages across Home, search, categories, groups, repositories and (optionally) Installed.
-- `data/special_case_packages/` — add-ons and language packs attached to a parent package (LibreOffice, VLC, Wine, Vim…).
-- `data/addon_categories/` — custom add-on categories with their own titles, icons and keywords, alongside AppStream categories.
+- `data/pacman/categories.json` — curated Home shelves, in the order you choose.
+- `data/pacman/group-families.json` — merges related pacman groups (GNOME, KDE, Xorg…) into one family instead of many rows.
+- `data/pacman/hidden_packages.json` — hides packages across Home, search, categories, groups, repositories and (optionally) Installed.
+- `data/pacman/special_case_packages/` — add-ons and language packs attached to a parent package (LibreOffice, VLC, Wine, Vim…).
+- `data/pacman/addon_categories/` — custom add-on categories with their own titles, icons and keywords, alongside AppStream categories.
 - `data/scripts/` — interactive add-on packages: one JSON file describes a guided install / uninstall flow, with variables, checks, choices, progress, screenshots and install records. Every script declares its package manager through `"package_manager"`, and official scripts ship their own helper files and icons here.
-- `data/images/` — bundled icons, per-package icon aliases, remote icon links and the Home cover carousel.
-- `data/screenshots/` — screenshots per package or add-on, from local files, trusted links or Flathub.
+- `data/pacman/images/` — bundled icons, per-package icon aliases, remote icon links and the Home cover carousel.
+- `data/pacman/screenshots/` — screenshots per package or add-on, from local files, trusted links or Flathub.
 
 Every data JSON declares where it applies with `package_manager` (`pacman` /
-`apt` / `dnf` / `any`) or lives in a separate backend tree (`data_apt/`,
-`data_dnf/`: `categories.json`, `hidden_packages.json`, …); screenshot
-manifests map one name per backend in `"packages": {"pacman": …, "apt": …,
-"dnf": …}`.
+`apt` / `dnf` / `any`), or lives in its backend's own subfolder of `data/`
+(`data/pacman/`, `data/apt/`, `data/dnf/`: `categories.json`,
+`hidden_packages.json`, …); screenshot manifests map one name per backend in
+`"packages": {"pacman": …, "apt": …, "dnf": …}`.
 
 Arch (`pacman` / `libalpm`), Debian-family (`apt` / `dpkg`) and Red Hat-family
 (`dnf` / `rpm`) are supported. **The `dnf` support is an early beta — incomplete
@@ -110,7 +110,7 @@ Start at the [main documentation page](DOCS/README.md)
 
 ## Features
 
-- **An organised Home page** — shelves read from `data/categories.json`, with a cover carousel at the top.
+- **An organised Home page** — shelves read from `data/pacman/categories.json`, with a cover carousel at the top.
 - **Categories, groups and repositories** — discovered from AppStream and your own `pacman`, with related groups merged into families.
 - **Hiding packages** — put names in `hidden_packages.json` to remove them from search, Home, categories, groups, repositories and the Installed tab.
 - **Instant search** as you type, with ranked and paginated results.
@@ -119,7 +119,7 @@ Start at the [main documentation page](DOCS/README.md)
 - **Installed tab** — the packages you installed explicitly, with a filter.
 - **Updates tab** — pending upgrades (via `checkupdates` when available) and an **Update all** button.
 - **Five removal modes** — from a basic removal to a full clean-up.
-- **Add-ons and language packs** from `data/special_case_packages/*.json`, plus guided add-on packages that can appear in Categories through `"category"` and declare their package manager with `"package_manager"` (`pacman` / `apt` / `dnf` / `any`); package views are served by the apt adapter on Debian-family systems and by the dnf adapter (beta) on Fedora/RHEL-family systems.
+- **Add-ons and language packs** from `data/pacman/special_case_packages/*.json`, plus guided add-on packages that can appear in Categories through `"category"` and declare their package manager with `"package_manager"` (`pacman` / `apt` / `dnf` / `any`); package views are served by the apt adapter on Debian-family systems and by the dnf adapter (beta) on Fedora/RHEL-family systems.
 - **Smart icons** — cache first, then bundled icons, then your icon theme, then a single Papirus request, with a failure cache.
 - **A Back button** that walks through the packages you opened from suggestions and add-ons.
 - **Dark/light theme** saved between runs.

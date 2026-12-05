@@ -2,7 +2,7 @@
 
 # إخفاء الحزم
 
-الملفات: `data/hidden_packages.json`, `crates/tux-abi/src/hidden.rs`
+الملفات: `data/pacman/hidden_packages.json`, `crates/tux-abi/src/hidden.rs`
 
 يستطيع Tux Store إخفاء الحزم عن المتجر دون مسّ النظام. والحزمة المخفية
 تظل مثبّتة ومُحدَّثة ومُدارة بواسطة pacman بشكل طبيعي؛ فهي ببساطة لا تظهر
@@ -12,7 +12,7 @@
 
 | الملف | مَن يملكه |
 |---|---|
-| `data/hidden_packages.json` (يُثبَّت كـ `/usr/share/tux-store/hidden_packages.json`) | مُرسَل مع المتجر |
+| `data/pacman/hidden_packages.json` (يُثبَّت كـ `/usr/share/tux-store/pacman/hidden_packages.json`) | مُرسَل مع المتجر |
 | `~/.config/tux-store/hidden_packages.json` (`$XDG_CONFIG_HOME` مُحترَم) | المستخدم |
 
 يُقرأ الملفان كلاهما عند بدء التشغيل وتُجمع قوائمهما **معًا**. ولا يحلّ ملف

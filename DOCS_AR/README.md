@@ -31,7 +31,7 @@
 | [LAZY_LOADING.md](LAZY_LOADING.md) | ما الذي يُحمَّل ومتى: أيقونات منطقة العرض، القوائم المقسّمة، ولقطات الشاشة/الأغلفة/التصنيف عند الطلب |
 | [Tab_Navigation.md](Tab_Navigation.md) | تبويبات Home / Updates / Installed |
 | [Home_Page_Categorization.md](Home_Page_Categorization.md) | أرفف الصفحة الرئيسية المدفوعة بالبيانات |
-| [SCREENSHOTS.md](SCREENSHOTS.md) | شريط لقطات الشاشة و`data/screenshots/` |
+| [SCREENSHOTS.md](SCREENSHOTS.md) | شريط لقطات الشاشة و`data/pacman/screenshots/` |
 | [ICON_FETCHER.md](ICON_FETCHER.md) | مسار الأيقونات والأغلفة |
 | [INSTALL_MANAGER.md](INSTALL_MANAGER.md) | معاملات التثبيت والتقدّم |
 | [SMART_DOWNGRADES.md](SMART_DOWNGRADES.md) | الفحص قبل التحديث، والحوار ثلاثي الخيارات، ومعاملات الرجع للإصدار الأقدم |

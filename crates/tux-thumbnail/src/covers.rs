@@ -1,4 +1,4 @@
-//! Home covers: `data/images/cover/<app>/*.{png,jpg,jpeg}` plus, since 0.10.0,
+//! Home covers: `<data root>/images/cover/<app>/*.{png,jpg,jpeg}` plus, since 0.10.0,
 //! covers downloaded from the trusted links of `remote_images.json`.
 //!
 //! Lazy loading: [`serve`] only scans what is already on disk (local folders
@@ -43,7 +43,7 @@ fn images_in(dir: &Path) -> Vec<String> {
     v
 }
 
-/// `data/images/cover/<app>/` → one [`Cover`] per app, sorted by name.
+/// `<data root>/images/cover/<app>/` → one [`Cover`] per app, sorted by name.
 pub fn scan_local() -> Vec<Cover> {
     let mut covers: Vec<Cover> = Vec::new();
     let Ok(rd) = fs::read_dir(paths::data_dir().join("images/cover")) else {

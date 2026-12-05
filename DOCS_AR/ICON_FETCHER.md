@@ -48,7 +48,7 @@ IconRequested ──► coalesce (one job per name) ──► stage 1: "thumb-lo
 ## المصادر، بالترتيب
 
 1. **سمة أيقونات النظام النشطة** — السمة التي يستخدمها سطح المكتب فعلًا، وكل ما ترثه عبر `Inherits=` (انظر أدناه).
-2. **الأيقونات المرفقة** — يربط `data/images/icons/custom_icons.json` بادئة اسم بدليل فرعي (يُستخدم لحزم لغات LibreOffice).
+2. **الأيقونات المرفقة** — يربط `data/pacman/images/icons/custom_icons.json` بادئة اسم بدليل فرعي (يُستخدم لحزم لغات LibreOffice).
 3. **طبقة الاحتياط** — `hicolor` و`/usr/share/pixmaps`.
 4. **مخزن القرص** — الأيقونات النزَّلة سابقًا، `~/.cache/tux-store/icons/<name>.svg`. لا يُراجَع إلا إذا لم تكن السمة تملك شيئًا، كي لا تحجب نسخة قديمة السمة الحالية.
 5. **الشبكة** — طلب واحد إلى أيقونة Papirus بحجم 64×64 SVG على `raw.githubusercontent.com` (عبر `curl`).
@@ -71,7 +71,7 @@ IconRequested ──► coalesce (one job per name) ──► stage 1: "thumb-lo
 
 ## الأغلفة
 
-يسرد `scan_covers()` الملفات `data/images/cover/<app>/*.png|jpg|jpeg`، مُرتَّبة، ويعيد `Cover { name, images }` واحدًا لكل مجلد له صور. لا تفكّ الواجهة ترميز إلا الغلاف المعروض حاليًا.
+يسرد `scan_covers()` الملفات `data/pacman/images/cover/<app>/*.png|jpg|jpeg`، مُرتَّبة، ويعيد `Cover { name, images }` واحدًا لكل مجلد له صور. لا تفكّ الواجهة ترميز إلا الغلاف المعروض حاليًا.
 
 ## تصحيح الأخطاء
 
@@ -79,13 +79,13 @@ IconRequested ──► coalesce (one job per name) ──► stage 1: "thumb-lo
 
 ## روابط الأيقونات والأغلفة البعيدة (0.10.0)
 
-الملف `data/images/remote_images.json` (مرفقة) و`~/.config/tux-store/remote_images.json` (خاص بك؛ ويتقدّم لكل حزمة):
+الملف `data/pacman/images/remote_images.json` (مرفقة) و`~/.config/tux-store/remote_images.json` (خاص بك؛ ويتقدّم لكل حزمة):
 
 ```json
 { "images": { "gcc": { "icon": "https://raw.githubusercontent.com/devicons/devicon/master/icons/gcc/gcc-original.svg" },
               "alacritty": { "icon": "https://…/Alacritty.svg", "covers": ["https://…/shot.png"] } } }
 ```
 
-قد يكون لكل إدخال أيضًا `"theme": ["icon-name", …]` (يُبحث عنه في سمة أيقوناتك) و`"file": "icon.svg"` (اسم الملف فقط: الصورة تقع **بجانب JSON** الذي ذكرها، وإلا يُبحث عنها في `data/images/icons/`). تُجرَّب المصادر: سمة ← ملف ← رابط.
+قد يكون لكل إدخال أيضًا `"theme": ["icon-name", …]` (يُبحث عنه في سمة أيقوناتك) و`"file": "icon.svg"` (اسم الملف فقط: الصورة تقع **بجانب JSON** الذي ذكرها، وإلا يُبحث عنها في `data/pacman/images/icons/`). تُجرَّب المصادر: سمة ← ملف ← رابط.
 
-ترتيب الأيقونات: إعلان سكربت الإضافة ← أيقونة فئة إضافة مخصّصة (`addon-category-<id>`، من `data/addon_categories/`) ← أيقونة مرفقة مطابقة ← سمة أيقوناتك (الاسم الدقيق للحزمة عند وجود رابط مُعلَن) ← الملفات المرفقة في `data/images/icons` ← hicolor/pixmaps ← تنزيل سابق ← **الرابط المُعلَن**. لا تُستخدم إلا روابط `https://` على مضيفات موثوقة؛ وتُقبل PNG وSVG وJPEG. ومصدر `flathub` للفئة هو معرّف التطبيق فقط؛ ويحوّله المتجر إلى `https://dl.flathub.org/media/icons/128x128/<id>.png`. أما الأغلفة: فمجلد `data/images/cover/<name>/` المحلي يفوز دائمًا؛ وتُخزَّن الأغلفة البعيدة في `~/.cache/tux-store/covers/<name>/`. تُتخطى الروابط الخاطئة أو غير القابلة للوصول وتُسجَّل؛ والرابط الذي يعيد 404 لا تُعاد محاولته مدة 7 أيام.
+ترتيب الأيقونات: إعلان سكربت الإضافة ← أيقونة فئة إضافة مخصّصة (`addon-category-<id>`، من `data/pacman/addon_categories/`) ← أيقونة مرفقة مطابقة ← سمة أيقوناتك (الاسم الدقيق للحزمة عند وجود رابط مُعلَن) ← الملفات المرفقة في `data/pacman/images/icons` ← hicolor/pixmaps ← تنزيل سابق ← **الرابط المُعلَن**. لا تُستخدم إلا روابط `https://` على مضيفات موثوقة؛ وتُقبل PNG وSVG وJPEG. ومصدر `flathub` للفئة هو معرّف التطبيق فقط؛ ويحوّله المتجر إلى `https://dl.flathub.org/media/icons/128x128/<id>.png`. أما الأغلفة: فمجلد `data/pacman/images/cover/<name>/` المحلي يفوز دائمًا؛ وتُخزَّن الأغلفة البعيدة في `~/.cache/tux-store/covers/<name>/`. تُتخطى الروابط الخاطئة أو غير القابلة للوصول وتُسجَّل؛ والرابط الذي يعيد 404 لا تُعاد محاولته مدة 7 أيام.

@@ -1,7 +1,7 @@
 //! Package screenshots (`ScreenshotsRequested` → `ScreenshotsReady`).
 //!
-//! A package `foo` has a folder `data/screenshots/foo/` (the user's own
-//! `~/.config/tux-store/screenshots/foo/` is looked at first) holding a
+//! A package `foo` has a folder `<data root>/screenshots/foo/` (the user's
+//! own `~/.config/tux-store/screenshots/foo/` is looked at first) holding a
 //! manifest `foo.json` and, optionally, numbered pictures `foo-1.png`,
 //! `foo-2.png`, … Two ways to provide the pictures:
 //!

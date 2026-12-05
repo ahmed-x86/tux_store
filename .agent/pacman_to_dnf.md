@@ -59,8 +59,8 @@ bus.
 ## What must be written new
 
 - `tux-dnf` crate: queries, info-parsing, a progress-string table, `rpmvercmp`.
-- `data_dnf/` tree (categories, hidden_packages, group-families, images)
-  exactly like `data_apt/`, selected by `paths.rs::for_backend`.
+- `data/dnf/` tree (categories, hidden_packages, group-families, images)
+  exactly like `data/apt/`, selected by `paths.rs::for_backend`.
 - `Capabilities::DNF` in `tux-abi` — closer to pacman's full set than to
   apt's, because groups and downgrade are both real on dnf.
 - A `DNF_SYSTEM.md` doc mirroring `APT_SYSTEM.md`'s structure, including an

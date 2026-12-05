@@ -47,9 +47,9 @@ mkdir -p "$TOPDIR"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS} \
 
 install -m755 "$BIN_DIR/tux-store" "$TOPDIR/payload/usr/bin/tux-store"
 install -m755 "$BIN_DIR"/libtux_*.so "$TOPDIR/payload/usr/lib/tux-store/"
+# data/ already contains all backend trees (pacman/, apt/, dnf/) plus the
+# shared scripts/.
 cp -r data/. "$TOPDIR/payload/usr/share/tux-store/"
-cp -r data_apt "$TOPDIR/payload/usr/share/tux-store/data_apt"
-cp -r data_dnf "$TOPDIR/payload/usr/share/tux-store/data_dnf"
 install -m644 packaging/tux-store.desktop \
   "$TOPDIR/payload/usr/share/applications/tux-store.desktop"
 

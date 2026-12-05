@@ -1,9 +1,10 @@
 //! Custom **add-on categories** (since 0.15.0): a folder per category below
-//! `data/addon_categories/` (shipped) or `~/.config/tux-store/addon_categories/`
-//! (the user's, which wins):
+//! `<data root>/addon_categories/` (shipped — `data/pacman/addon_categories/`
+//! for pacman) or `~/.config/tux-store/addon_categories/` (the user's, which
+//! wins):
 //!
 //! ```text
-//! data/addon_categories/artcraft/
+//! data/pacman/addon_categories/artcraft/
 //! ├── artcraft.json      ← the metadata (this file's name = folder name = id)
 //! └── artcraft.svg       ← the thumbnail, when "file" is used
 //! ```
@@ -273,6 +274,10 @@ mod tests {
         .unwrap()
     }
 
+    fn for_dir(paths: &[&str], base: &Path) -> PathBuf {
+        paths.iter().map(|p| base.join(p)).find(|p| p.is_dir()).unwrap_or_else(|| base.join(paths[0]))
+    }
+
     #[test]
     fn valid_category_loads() {
         let c = sample();
@@ -317,7 +322,9 @@ mod tests {
 
     #[test]
     fn shipped_categories_are_valid() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/addon_categories");
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../");
+        // Works whether or not the tree has subfolders (data/pacman vs data).
+        let dir = for_dir(&["data/pacman/addon_categories", "data/addon_categories"], &base);
         if !dir.is_dir() {
             return;
         }

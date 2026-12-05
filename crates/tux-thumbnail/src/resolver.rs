@@ -169,7 +169,7 @@ impl Resolver {
                     }
                 }
             }
-            // Custom add-on categories (`data/addon_categories/…`) show their
+            // Custom add-on categories (`<data root>/addon_categories/…`) show their
             // own thumbnail under `addon-category-<id>`.
             for l in tux_abi::addon_category::load_all_for(tux_backend::detect().kind) {
                 let Some(icon) = &l.category.icon else {
@@ -316,7 +316,7 @@ impl Resolver {
                 }
             }
             if let Some(f) = &e.file {
-                // next to the JSON that declared it first, then `data/images/icons/`
+                // next to the JSON that declared it first, then `<data root>/images/icons/`
                 let beside = e.dir.as_ref().map(|d| d.join(f));
                 if let Some(p) = beside
                     .into_iter()

@@ -53,13 +53,13 @@ optional at load time.
 
 `package_manager` (`pacman` / `apt` / `dnf` / `any`) is shared by all data
 files, not just scripts; a missing field still means `pacman`. Files that need
-different content lives in a separate tree chosen by
+different content live in the backend's own subfolder of `data/`, chosen by
 `crates/tux-abi/src/paths.rs::for_backend`:
 
-- `data_apt/categories.json`, `data_apt/hidden_packages.json`,
-  `data_apt/group-families.json`;
-- `data_apt/images/remote_images.json` and
-  `data_apt/images/icons/custom_icons.json`;
+- `data/apt/categories.json`, `data/apt/hidden_packages.json`,
+  `data/apt/group-families.json`;
+- `data/apt/images/remote_images.json` and
+  `data/apt/images/icons/custom_icons.json`;
 - screenshot manifests, e.g.
   `"packages": {"pacman": "kdenlive", "apt": null}` (`null` = no apt name yet);
 - add-on categories and special-case packages, which carry `package_manager`.

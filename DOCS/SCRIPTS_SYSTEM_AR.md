@@ -19,7 +19,7 @@
   "id": "my-tool-id-1", "title": "My Tool",
   "description": "وصف قصير", "version": "1.0", "author": "me",
   "keywords": ["tool", "أداة"], "show_on_home": true,
-  "categories": ["graphics", "artcraft"],  // تصنيفات AppStream و/أو تصنيفات إضافية من data/addon_categories/
+  "categories": ["graphics", "artcraft"],  // تصنيفات AppStream و/أو تصنيفات إضافية من data/pacman/addon_categories/
   "start": "welcome",          // أول خطوة في التثبيت
   "uninstall": "un_confirm",   // أول خطوة في الإزالة (بدونها لا يظهر زر Uninstall)
   "steps": { ... }
@@ -28,7 +28,7 @@
 
 أنواع الخطوات (`type`): `dialog` رسالة وأزرار · `choice` اختيار · `check` أمر صامت (لا يعمل بصلاحيات root أبدًا) · `run` أوامر ظاهرة مع شريط تقدم (`"root": true` تشغّله عبر pkexec) · `branch` تفرّع حسب شرط · `set` تعيين متغيرات · `print` طباعة في الترمنال · `record` حفظ البصمة · `finish` إنهاء.
 
-`show_on_home` والتصنيفات مستقلة: الأول يضع الإضافة في رفّ الصفحة الرئيسية، والتصنيفات تضعها في صفحة التصنيفات حتى لو كان `show_on_home` مساويًا `false`. يقبل `categories` قائمة أسماء، كل اسم إما معرّف AppStream (`utilities`, `developer-tools`, `games` …) أو عنوانه (`Utilities`)، أو معرّف تصنيف إضافي من `data/addon_categories/` (`artcraft`) أو عنوانه (`ArtCraft`). يتجاهل حالة الأحرف والفراغات و `& _ -`، ويمكن الجمع بين `category` المفرد و`categories` في نفس الملف. التصنيف الإضافي يُعرض قبل تصنيفات AppStream. إذا لم يوجد اسم على الجهاز يُسجَّل تحذير وتبقى الإضافة في بقية تصنيفاتها وفي البحث والرئيسية.
+`show_on_home` والتصنيفات مستقلة: الأول يضع الإضافة في رفّ الصفحة الرئيسية، والتصنيفات تضعها في صفحة التصنيفات حتى لو كان `show_on_home` مساويًا `false`. يقبل `categories` قائمة أسماء، كل اسم إما معرّف AppStream (`utilities`, `developer-tools`, `games` …) أو عنوانه (`Utilities`)، أو معرّف تصنيف إضافي من `data/pacman/addon_categories/` (`artcraft`) أو عنوانه (`ArtCraft`). يتجاهل حالة الأحرف والفراغات و `& _ -`، ويمكن الجمع بين `category` المفرد و`categories` في نفس الملف. التصنيف الإضافي يُعرض قبل تصنيفات AppStream. إذا لم يوجد اسم على الجهاز يُسجَّل تحذير وتبقى الإضافة في بقية تصنيفاتها وفي البحث والرئيسية.
 
 ### مدير الحزم (package_manager)
 
@@ -40,11 +40,11 @@
 
 ### تصنيفات إضافية (Add-on categories)
 
-مجلد باسم التصنيف داخل `data/addon_categories/` (أو `~/.config/tux-store/addon_categories/`)، بداخله JSON بنفس الاسم وصورة اختيارية:
+مجلد باسم التصنيف داخل `data/pacman/addon_categories/` (أو `~/.config/tux-store/addon_categories/`)، بداخله JSON بنفس الاسم وصورة اختيارية:
 
 ```
-data/addon_categories/artcraft/artcraft.json
-data/addon_categories/artcraft/artcraft.svg
+data/pacman/addon_categories/artcraft/artcraft.json
+data/pacman/addon_categories/artcraft/artcraft.svg
 ```
 
 ```json

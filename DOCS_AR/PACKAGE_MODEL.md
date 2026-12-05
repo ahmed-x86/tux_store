@@ -10,9 +10,10 @@
 `crates/tux-abi/src/package_manager.rs` وهما **مشتركان بين كل ملفات البيانات**،
 لا السكربتات وحدها: القيم `pacman` و `apt` و `dnf` و `any`؛ والحقل إما قيمة
 واحدة أو قائمة من 1..=3 مديرين (`any` لا يُدمج مع غيره)، وغياب الحقل يعني
-`pacman`. وتختار الدالة `crates/tux-abi/src/paths.rs::for_backend` نسخة
-شجرة `data_apt/` المستقلة؛ أمّا pacman فيحتفظ بـ `data/` كما هي.
-راجع [APT_SYSTEM.md](APT_SYSTEM.md).
+`pacman`. وكل أشجار الخلفيات تعيش تحت مجلد `data/` واحد
+(`data/pacman/`، `data/apt/`، `data/dnf/`، مع `data/scripts/` المشتركة)؛
+والدالة `crates/tux-abi/src/paths.rs::for_backend` تُحوّل مسار الخلفية الافتراضية
+إلى شجرة الخلفية المطلوب. راجع [APT_SYSTEM.md](APT_SYSTEM.md).
 
 ## البُنى
 

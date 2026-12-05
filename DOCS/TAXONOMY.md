@@ -1,17 +1,17 @@
 # Side Menu: Repositories, Groups and Categories
 
 Files: `crates/tux-taxonomy/src/lib.rs`, `crates/tux-pacman/src/taxonomy.rs`,
-`crates/tux-appstream/`, `data/group-families.json`, `data/addon_categories/`
+`crates/tux-appstream/`, `data/pacman/group-families.json`, `data/pacman/addon_categories/`
 
 The side menu has three browse sections. Repositories, groups and AppStream
 categories are discovered from the machine at runtime; the only shipped
-configuration is `data/group-families.json` plus the optional custom add-on
-categories in `data/addon_categories/`. Nothing is a hand-written list of
+configuration is `data/pacman/group-families.json` plus the optional custom add-on
+categories in `data/pacman/addon_categories/`. Nothing is a hand-written list of
 packages.
 
 ```
 Side menu
-├── Categories     AppStream catalogs + the system category tree + data/addon_categories/
+├── Categories     AppStream catalogs + the system category tree + data/pacman/addon_categories/
 ├── Groups         pacman -Sgg ∪ pacman -Qg, related names collapsed
 └── Repositories   pacman.conf + pacman -Sl
 ```
@@ -63,7 +63,7 @@ letter/digit boundary: `xfce4-goodies` → `xfce` + `4` + `goodies`. A family is
 created only when it has at least `min_family_size` members and its key is at
 least `min_key_len` characters long and is not in `never`.
 
-`data/group-families.json` tunes the algorithm:
+`data/pacman/group-families.json` tunes the algorithm:
 
 ```json
 {
@@ -168,13 +168,13 @@ components. They opt into one or more categories with the top-level keys
 
 ### Custom add-on categories
 
-A custom category is a folder below `data/addon_categories/` (shipped) or
+A custom category is a folder below `data/pacman/addon_categories/` (shipped) or
 `~/.config/tux-store/addon_categories/` (the user's; the first one with a given
 id wins). The folder name is the id, and it holds a JSON file of the same name
 plus, optionally, its picture:
 
 ```text
-data/addon_categories/artcraft/
+data/pacman/addon_categories/artcraft/
 ├── artcraft.json
 └── artcraft.svg
 ```
@@ -227,12 +227,12 @@ How a custom category behaves:
   are removed, installed entries come first, then A-Z.
 
 See [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md) for how an add-on joins a category,
-and `data/addon_categories/artcraft/` for a complete example.
+and `data/pacman/addon_categories/artcraft/` for a complete example.
 
 ### Hidden packages
 
 All three sections remove packages listed in
-`data/hidden_packages.json` or `~/.config/tux-store/hidden_packages.json`,
+`data/pacman/hidden_packages.json` or `~/.config/tux-store/hidden_packages.json`,
 before counts are calculated. For categories the display title from AppStream is
 checked as well as the package name. See
 [HIDDEN_PACKAGES.md](HIDDEN_PACKAGES.md).

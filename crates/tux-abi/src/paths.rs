@@ -1,5 +1,19 @@
 //! Where things live. Works from a cargo build tree and from an installed
 //! prefix such as `/usr`.
+//!
+//! The shipped data is organised as:
+//!
+//! ```text
+//! data/
+//! ├── scripts/   (shared by every backend — add-on scripts)
+//! ├── pacman/    (pacman & libalpm)
+//! ├── apt/       (apt/dpkg)
+//! └── dnf/       (dnf/rpm)
+//! ```
+//!
+//! [`data_dir`] points at the *default backend's* tree (`data/pacman/`); the
+//! apt and dnf trees are its siblings. [`for_backend`] remaps a
+//! default-backend path onto the requested backend's tree.
 
 use std::ffi::{c_char, CStr, OsStr};
 use std::os::unix::ffi::OsStrExt;
@@ -41,10 +55,12 @@ fn passwd_home() -> Option<PathBuf> {
     }
 }
 
-/// Read-only application data (`categories.json`, bundled icons, covers…).
+/// Data trees of the default (pacman) backend: `data/pacman/` in a source
+/// checkout or a `$TUX_DATA_DIR` override, `/usr/share/tux-store/pacman/`
+/// when installed by `make install`.
 ///
-/// Order: `$TUX_DATA_DIR`, `<exe>/../share/tux-store` (installed),
-/// `<exe>/../../data` (cargo `target/<profile>/`), `<exe>/data`, `./data`.
+/// [`data_root`] derives the apt/dnf trees from this: they are siblings of
+/// the returned path (`data/apt/`, `data/dnf/`).
 pub fn data_dir() -> &'static Path {
     static DIR: OnceLock<PathBuf> = OnceLock::new();
     DIR.get_or_init(|| {
@@ -63,11 +79,18 @@ pub fn data_dir() -> &'static Path {
         candidates.push(exe.join("../../data"));
         candidates.push(exe.join("data"));
         candidates.push(PathBuf::from("data"));
-        candidates
-            .into_iter()
-            .find(|c| c.join("categories.json").is_file())
+        // Current layout: per-backend subfolders under one `data/` tree.
+        let found = candidates
+            .iter()
+            .find(|c| c.join("pacman/categories.json").is_file())
+            .map(|c| c.join("pacman"));
+        found
+            .or_else(|| {
+                // Fallback for a plain `data/` without a `pacman/` subfolder.
+                candidates.iter().find(|c| c.join("categories.json").is_file()).cloned()
+            })
             .map(|p| p.canonicalize().unwrap_or(p))
-            .unwrap_or_else(|| PathBuf::from("data"))
+            .unwrap_or_else(|| PathBuf::from("data/pacman"))
     })
 }
 
@@ -90,9 +113,25 @@ pub fn config_dir() -> PathBuf {
     xdg("XDG_CONFIG_HOME", ".config")
 }
 
+/// The shared top-level `data/` tree that [`data_dir`] lives in
+/// (e.g. the repository `data/` or `/usr/share/tux-store/`).
+///
+/// Normally the parent of the default backend's tree — the two are told
+/// apart by the shared `scripts/` folder at the top level.
+fn data_base_dir() -> PathBuf {
+    let d = data_dir();
+    if let Some(parent) = d.parent() {
+        if parent.join("scripts").is_dir() {
+            return parent.to_path_buf();
+        }
+    }
+    d.to_path_buf()
+}
+
 /// Scripts shipped with the store (`<data>/scripts/*.json`, root-owned).
+/// `data/scripts/` is shared by every backend and stays at the top level.
 pub fn system_scripts_dir() -> PathBuf {
-    data_dir().join("scripts")
+    data_base_dir().join("scripts")
 }
 
 /// Scripts written by the user (`~/.config/tux-store/scripts/*.json`).
@@ -100,8 +139,23 @@ pub fn user_scripts_dir() -> PathBuf {
     config_dir().join("scripts")
 }
 
+/// The per-backend data root.
+///
+/// `data/` itself is the shared root (`data/scripts/` belongs to every
+/// backend); each package manager has its own subfolder directly below it:
+/// `data/pacman/` (pacman & libalpm), `data/apt/` (apt/dpkg) and
+/// `data/dnf/` (dnf/rpm).
+pub fn data_root(kind: crate::backend::BackendKind) -> PathBuf {
+    let base = data_base_dir();
+    match kind {
+        crate::backend::BackendKind::Apt => base.join("apt"),
+        crate::backend::BackendKind::Dnf => base.join("dnf"),
+        _ => data_dir().to_path_buf(),
+    }
+}
+
 /// Custom add-on categories shipped with the store
-/// (`<data>/addon_categories/<id>/<id>.json`).
+/// (`<backend data root>/addon_categories/<id>/<id>.json`). Default backend.
 pub fn system_addon_categories_dir() -> PathBuf {
     data_dir().join("addon_categories")
 }
@@ -112,7 +166,8 @@ pub fn user_addon_categories_dir() -> PathBuf {
     config_dir().join("addon_categories")
 }
 
-/// Screenshots shipped with the store (`<data>/screenshots/<package>/…`).
+/// Screenshots shipped with the store (`<backend data root>/screenshots/<package>/…`).
+/// Default backend.
 pub fn system_screenshots_dir() -> PathBuf {
     data_dir().join("screenshots")
 }
@@ -122,7 +177,8 @@ pub fn user_screenshots_dir() -> PathBuf {
     config_dir().join("screenshots")
 }
 
-/// Remote image links shipped with the store (`<data>/images/remote_images.json`).
+/// Remote image links shipped with the store
+/// (`<backend data root>/images/remote_images.json`). Default backend.
 pub fn system_remote_images_file() -> PathBuf {
     data_dir().join("images/remote_images.json")
 }
@@ -132,45 +188,27 @@ pub fn user_remote_images_file() -> PathBuf {
     config_dir().join("remote_images.json")
 }
 
-/// Packages to hide: shipped list and the user's own list.
+/// Packages to hide: the default backend's shipped list and the user's own
+/// list. `for_backend` remaps the shipped list per backend.
 pub fn hidden_packages_files() -> Vec<PathBuf> {
     vec![data_dir().join("hidden_packages.json"), config_dir().join("hidden_packages.json")]
 }
 
-/// The apt data tree: a sibling of `data/` in a source checkout, installed
-/// as either `<share>/data_apt` or `<share>/tux-store/data_apt`.
-pub fn data_apt_dir() -> PathBuf {
-    let data = data_dir();
-    let sibling = data.parent().unwrap_or(Path::new(".")).join("data_apt");
-    if sibling.is_dir() {
-        sibling
-    } else {
-        data.join("data_apt")
-    }
-}
-
-/// The dnf data tree: same layout rule as `data_apt/`.
-pub fn data_dnf_dir() -> PathBuf {
-    let data = data_dir();
-    let sibling = data.parent().unwrap_or(Path::new(".")).join("data_dnf");
-    if sibling.is_dir() {
-        sibling
-    } else {
-        data.join("data_dnf")
-    }
-}
-
-/// Per-backend data root. Pacman keeps `data/` untouched; apt and dnf use
-/// independent sibling trees. User files stay where they are.
+/// Re-root a default-backend path onto the requested backend's tree.
+///
+/// `paths::data_dir()` is the pacman data tree, so
+/// `data/pacman/hidden_packages.json` becomes
+/// `data/apt/hidden_packages.json` (or `data/dnf/…`). Paths outside the
+/// default data tree (e.g. the user's config files) are returned unchanged,
+/// and pacman/libalpm keep their path as-is.
 pub fn for_backend(path: &Path, kind: crate::backend::BackendKind) -> PathBuf {
-    let target = match kind {
-        crate::backend::BackendKind::Apt => data_apt_dir(),
-        crate::backend::BackendKind::Dnf => data_dnf_dir(),
-        _ => return path.to_path_buf(),
-    };
+    if !matches!(kind, crate::backend::BackendKind::Apt | crate::backend::BackendKind::Dnf) {
+        return path.to_path_buf();
+    }
+    let target = data_root(kind);
     let abs = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    let data = data_dir().canonicalize().unwrap_or_else(|_| data_dir().to_path_buf());
-    if let Ok(rel) = abs.strip_prefix(&data) {
+    let root = data_dir().canonicalize().unwrap_or_else(|_| data_dir().to_path_buf());
+    if let Ok(rel) = abs.strip_prefix(&root) {
         return target.join(rel);
     }
     path.to_path_buf()

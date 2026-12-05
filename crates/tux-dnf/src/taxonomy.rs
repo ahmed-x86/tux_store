@@ -4,7 +4,7 @@
 //!
 //! Unlike apt, dnf has real comps groups, so Groups is a first-class section
 //! (`Capabilities::DNF.taxonomy_groups = true`). Nothing is hardcoded; the
-//! only shipped tuning is `data_dnf/group-families.json`.
+//! only shipped tuning is `data/dnf/group-families.json`.
 
 use crate::queries;
 use crate::runner::{run_dnf, T_GROUP};
@@ -468,7 +468,7 @@ pub fn discover_groups() -> Vec<Group> {
     out
 }
 
-// ───────────────────── group families (data_dnf/group-families.json) ─────
+// ──────────────────── group families (data/dnf/group-families.json) ────────
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]

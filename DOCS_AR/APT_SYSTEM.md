@@ -50,13 +50,13 @@
 
 الحقل `package_manager` (`pacman` / `apt` / `dnf` / `any`) مشترك بين كل ملفات
 البيانات، لا السكربتات وحدها؛ وغياب الحقل يعني `pacman` كما كان. والملفات التي
-تحتاج محتوى مختلفًا تعيش في شجرة `data_apt/` المستقلة يختارها
+تحتاج محتوى مختلفًا تعيش في مجلد `data/apt/` الخاص بالخلفية تختاره
 `crates/tux-abi/src/paths.rs::for_backend`:
 
-- `data_apt/categories.json` و `data_apt/hidden_packages.json` و
-  `data_apt/group-families.json`؛
-- `data_apt/images/remote_images.json` و
-  `data_apt/images/icons/custom_icons.json`؛
+- `data/apt/categories.json` و `data/apt/hidden_packages.json` و
+  `data/apt/group-families.json`؛
+- `data/apt/images/remote_images.json` و
+  `data/apt/images/icons/custom_icons.json`؛
 - بيانات لقطات الشاشة، مثل
   `"packages": {"pacman": "kdenlive", "apt": null}` (`null` = لا يوجد اسم apt
   بعد)؛

@@ -29,7 +29,7 @@ reads now that it exists.
 | Capabilities | `crates/tux-abi/src/backend.rs:155` | `Capabilities::APT` — what apt can and cannot do |
 | Dispatch | `crates/tux-search/src/lib.rs`, `crates/tux-install/src/lib.rs:157` | on `BackendKind::Apt`, answer through `tux_apt::*` instead of `tux_libalpm::*` |
 | Optional module | `crates/tux-apt-module/src/lib.rs:26` | cdylib `libtux_apt.so`, exports the bus module `"apt"` |
-| Data metadata | `data/*.json`, `data/special_case_packages/`, `data/screenshots/` | `package_manager` fields and a separate `data_apt/` tree |
+| Data metadata | `data/pacman/*.json`, `data/pacman/special_case_packages/`, `data/pacman/screenshots/` | `package_manager` fields and the `data/apt/` subfolder of `data/` |
 | Packaging | `packaging/build-portable.sh:33`, `:50` | ships every `libtux_*.so`, including the optional `libtux_apt.so`, in the tarball and the `.deb` |
 
 ---
@@ -130,16 +130,17 @@ pacman, then apt, then dnf / zypper / nix. The UI only reads `Backend` /
   not only scripts: `PackageManager` is `pacman`, `apt`, `dnf` or `any`, and
   `PackageManagers` accepts one string or a list of 1..=3 values (`any` must
   stand alone). A missing field still means `pacman`, so old files keep working.
-- `crates/tux-abi/src/paths.rs` (`for_backend`) redirects apt lookups into the
-  sibling `data_apt/` tree; `data/` itself stays exactly as it was. Shipped examples:
-  `data_apt/categories.json`, `data_apt/hidden_packages.json`,
-  `data_apt/group-families.json`, `data_apt/images/remote_images.json` and
-  `data_apt/images/icons/custom_icons.json`.
+- `crates/tux-abi/src/paths.rs` (`for_backend`) redirects apt lookups
+  `data/`'s own `apt/` subfolder; the shared `data/scripts/` and the pacman
+  tree under `data/pacman/` stay as they were. Shipped examples:
+  `data/apt/categories.json`, `data/apt/hidden_packages.json`,
+  `data/apt/group-families.json`, `data/apt/images/remote_images.json` and
+  `data/apt/images/icons/custom_icons.json`.
 - Screenshot manifests carry a backend map, e.g.
   `"packages": {"pacman": null, "apt": "kdenlive"}` in the apt tree; names are
   approximate Debian/Ubuntu package names, not null placeholders.
-- Add-on categories (`data/addon_categories/`) and special-case packages
-  (`data/special_case_packages/`) carry `package_manager`, so they only appear
+- Add-on categories (`data/pacman/addon_categories/`) and special-case packages
+  (`data/pacman/special_case_packages/`) carry `package_manager`, so they only appear
   for the matching backend. Scripts use the same field through
   `load_all_for(backend.kind)`.
 

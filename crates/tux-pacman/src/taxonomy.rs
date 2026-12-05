@@ -360,8 +360,8 @@ impl Default for FamilyConfig {
 }
 
 impl FamilyConfig {
-    /// `data/group-families.json`, overridden by the user's own copy in
-    /// `~/.config/tux-store/group-families.json` when it exists.
+    /// `data/pacman/group-families.json`, overridden by the user's own copy
+    /// in `~/.config/tux-store/group-families.json` when it exists.
     pub fn load() -> Self {
         Self::load_for(tux_abi::BackendKind::Pacman)
     }

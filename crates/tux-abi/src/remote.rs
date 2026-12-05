@@ -1,7 +1,7 @@
 //! Remote image links (since 0.10.0): icons and Home covers that are not
 //! shipped as files but downloaded once from a **trusted host** and cached.
 //!
-//! Mappings live in `data/images/remote_images.json` (shipped) and
+//! Mappings live in `<data root>/images/remote_images.json` (shipped) and
 //! `~/.config/tux-store/remote_images.json` (the user's; its entries win):
 //!
 //! ```json
@@ -224,6 +224,7 @@ pub fn load_for(kind: crate::backend::BackendKind) -> RemoteMap {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
 
     #[test]
     fn trusted_urls() {
@@ -266,9 +267,20 @@ mod tests {
         assert!(!m.contains_key("b") && !m.contains_key("c"), "unsafe file paths are dropped");
     }
 
+    fn shipped_pacman_tree() -> PathBuf {
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        // Works whether or not the tree has subfolders (data/pacman vs data).
+        for cand in [base.join("data").join("pacman"), base.join("data")] {
+            if cand.join("images/remote_images.json").is_file() {
+                return cand;
+            }
+        }
+        base.join("data").join("pacman")
+    }
+
     #[test]
     fn shipped_mapping_is_valid() {
-        let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/images/remote_images.json");
+        let p = shipped_pacman_tree().join("images/remote_images.json");
         let text = fs::read_to_string(&p).unwrap();
         let raw: RawFile = serde_json::from_str(&text).unwrap();
         let parsed = parse(&text, "shipped").unwrap();

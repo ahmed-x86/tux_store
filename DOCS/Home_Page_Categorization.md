@@ -6,7 +6,7 @@ These are **Home shelves**, defined by hand in `categories.json`. They are not
 the **Categories** page of the side menu, which is discovered from AppStream;
 see [TAXONOMY.md](TAXONOMY.md).
 
-## Data: `data/categories.json`
+## Data: `data/pacman/categories.json`
 
 ```json
 { "sections": [
@@ -33,4 +33,4 @@ While the search box has text, the shelves are replaced by the paginated search 
 
 On a recognised manager with no package adapter (`TUX_BACKEND=zypper` or `nix`), the curated shelves and the pacman query are skipped: Home only builds the **Add-on packages** shelf from scripts whose `package_manager` matches the backend, and search returns those scripts only. See [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md#package-managers).
 
-The banner above the shelves is the cover carousel (`data/images/cover/<app>/*`): a random cover first, auto-advance every 8 s (paused on hover), arrows to step, click to open that app's page (`codium` maps to `vscodium`). Only the visible image is decoded; a remote cover's pictures are downloaded only when that cover is displayed.
+The banner above the shelves is the cover carousel (`data/pacman/images/cover/<app>/*`): a random cover first, auto-advance every 8 s (paused on hover), arrows to step, click to open that app's page (`codium` maps to `vscodium`). Only the visible image is decoded; a remote cover's pictures are downloaded only when that cover is displayed.

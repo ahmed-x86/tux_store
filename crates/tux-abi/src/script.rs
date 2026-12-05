@@ -652,7 +652,7 @@ pub struct Script {
     #[serde(default)]
     pub category: String,
     /// Every category this add-on belongs to (since 0.15.0): AppStream ids or
-    /// titles and custom add-on category ids (`data/addon_categories/`), in
+    /// titles and custom add-on category ids (`<data root>/addon_categories/`), in
     /// any number and any mix. `category` above is not required when this is
     /// used.
     #[serde(default)]

@@ -27,7 +27,7 @@
 | القدرات | `crates/tux-abi/src/backend.rs:155` | `Capabilities::APT` — ما يستطيع apt فعله وما لا يستطيع |
 | التوجيه | `crates/tux-search/src/lib.rs`، `crates/tux-install/src/lib.rs:157` | عند `BackendKind::Apt` تُجابة الطلبات عبر `tux_apt::*` بدل `tux_libalpm::*` |
 | الوحدة الاختيارية | `crates/tux-apt-module/src/lib.rs:26` | cdylib باسم `libtux_apt.so`، يُصدّر وحدة الناقل `"apt"` |
-| بيانات البيانات (metadata) | `data/*.json`، `data/special_case_packages/`، `data/screenshots/` | حقول `package_manager` وشجرة منفصلة `data_apt/` |
+| بيانات البيانات (metadata) | `data/pacman/*.json`، `data/pacman/special_case_packages/`، `data/pacman/screenshots/` | حقول `package_manager` ومجلد `data/apt/` تحت `data/` |
 | التغليف | `packaging/build-portable.sh:33`، `:50` | يشحن كل `libtux_*.so`، بما فيها `libtux_apt.so` الاختيارية، في الأرشيف و `.deb` |
 
 ---
@@ -128,16 +128,17 @@ nix. الواجهة تقرأ `Backend` / `Capabilities` فقط ولا تشغّل
   `dnf` أو `any`، و `PackageManagers` يقبل قيمة واحدة أو قائمة من 1..=3
   (`any` لا يُدمج مع غيره). وغياب الحقل يعني `pacman` كما كان، فالملفات
   القديمة تعمل بلا تغيير.
-- `crates/tux-abi/src/paths.rs` (`for_backend`) يوجّه طلبات apt إلى شجرة
-  `data_apt/` الشقيقة؛ أمّا `data/` فتبقى كما هي. ومن الأمثلة المُرسَلة:
-  `data_apt/categories.json` و `data_apt/hidden_packages.json` و
-  `data_apt/group-families.json` و `data_apt/images/remote_images.json` و
-  `data_apt/images/icons/custom_icons.json`.
+- `crates/tux-abi/src/paths.rs` (`for_backend`) يوجّه طلبات apt إلى مجلد
+  `data/apt/` تحت `data/`؛ أمّا `data/pacman/` و`data/scripts/` المشتركة
+  فتبقى كما هي. ومن الأمثلة المُرسَلة:
+  `data/apt/categories.json` و `data/apt/hidden_packages.json` و
+  `data/apt/group-families.json` و `data/apt/images/remote_images.json` و
+  `data/apt/images/icons/custom_icons.json`.
 - تحمل بيانات لقطات الشاشة خريطة لكل خلفية، مثل:
   `"packages": {"pacman": null, "apt": "kdenlive"}` في شجرة apt؛ الأسماء تقريبية
   من عالم Debian/Ubuntu وليست قيمًا فارغة.
-- تحمل فئات الإضافات (`data/addon_categories/`) والحزم ذات الحالات الخاصة
-  (`data/special_case_packages/`) الحقل `package_manager`، فلا تظهر إلا مع
+- تحمل فئات الإضافات (`data/pacman/addon_categories/`) والحزم ذات الحالات الخاصة
+  (`data/pacman/special_case_packages/`) الحقل `package_manager`، فلا تظهر إلا مع
   الخلفية المطابقة. والسكربتات تستخدم الحقل نفسه عبر
   `load_all_for(backend.kind)`.
 

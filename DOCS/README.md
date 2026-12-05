@@ -29,7 +29,7 @@ what you are changing. A full Arabic translation of every page lives in
 | [LAZY_LOADING.md](LAZY_LOADING.md) | what loads when: viewport icons, paged lists, on-demand screenshots/covers/taxonomy |
 | [Tab_Navigation.md](Tab_Navigation.md) | Home / Updates / Installed tabs |
 | [Home_Page_Categorization.md](Home_Page_Categorization.md) | data-driven Home shelves |
-| [SCREENSHOTS.md](SCREENSHOTS.md) | screenshot slider and `data/screenshots/` |
+| [SCREENSHOTS.md](SCREENSHOTS.md) | screenshot slider and `data/pacman/screenshots/` |
 | [ICON_FETCHER.md](ICON_FETCHER.md) | icon pipeline and covers |
 | [INSTALL_MANAGER.md](INSTALL_MANAGER.md) | install transactions and progress |
 | [SMART_DOWNGRADES.md](SMART_DOWNGRADES.md) | pre-update check, three-choice dialog and downgrade transactions |

@@ -26,8 +26,9 @@ state and the rest of this skill as the plan / reference:
   `tux-install` (`tux_apt::transaction::run_transaction`) instead of touching
   shared pacman code paths.
 - **Data metadata**: `PackageManagers` (`pacman`/`apt`/`dnf`/`any`) is shared
-  from `tux-abi`, every data JSON carries `package_manager` or a per-backend
-  separate `data_apt/` tree, and screenshot manifests have
+  from `tux-abi`, every data JSON carries `package_manager` or lives in a
+  per-backend subfolder of `data/` (`data/pacman/`, `data/apt/`), and
+  screenshot manifests have
   `"packages": {"pacman": …, "apt": …}`.
 - **Optional `libtux_apt.so`** from `crates/tux-apt-module` (cdylib exporting
   the bus module `"apt"`); it is optional at load time like every `libtux_*.so`.

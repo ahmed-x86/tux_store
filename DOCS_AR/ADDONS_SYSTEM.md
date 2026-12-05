@@ -2,7 +2,7 @@
 
 # الإضافات وحزم اللغات
 
-الملفات: `data/special_case_packages/*.json`, `crates/tux-search/src/catalog.rs`
+الملفات: `data/pacman/special_case_packages/*.json`, `crates/tux-search/src/catalog.rs`
 
 تتناول هذه الصفحة الإضافات التي تنتمي إلى **حزمة أم** (حزم لغات LibreOffice، وإضافات VLC، وبيانات Tesseract…). تظهر هذه في صفحة الحزمة الأم وفي عرض "الإضافات"، لا كمداخل تصنيف مستقلة. أما **حزم الإضافات التفاعلية** (سكربت بصفحته الخاصة وزر تثبيت و`category` اختياري) فموثّقة في [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md).
 
@@ -36,4 +36,4 @@
 4. الضغط على أي رابط إضافة/أم يَنشر `ExactRequested{name}`؛ ويجيب البحث بـ `ExactReady{package}` وتفتح الواجهة تلك الصفحة — وهي تمامًا المسار الذي تستخدمه `tux-store openpackage <name>`.
 5. "View more" تنتقل إلى عرض الإضافات وتَنشر `AddonsRequested{package}`؛ ويجيب البحث بـ `AddonsReady` باستخدام **`pacman -Si` واحد** للقائمة كلها (بحيث تحصل كل إضافة على مستودعها وإصدارها ووصفها الحقيقيين).
 
-تُطلب أيقونات الإضافات كما أي أيقونة أخرى (أسماء مثل `libreoffice-fresh-ar` مجمّعة تحت `data/images/icons/libreoffice-fresh/`).
+تُطلب أيقونات الإضافات كما أي أيقونة أخرى (أسماء مثل `libreoffice-fresh-ar` مجمّعة تحت `data/pacman/images/icons/libreoffice-fresh/`).

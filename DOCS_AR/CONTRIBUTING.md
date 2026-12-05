@@ -35,14 +35,14 @@ cargo test --workspace      # parsers, progress model, catalog helpers — no UI
 | نوعًا جديدًا من المعاملات | متغيّر `Operation`، و`pacman_args()` في `tux-install`، وجدول المحطات في `progress.rs` |
 | مطابقة أيقونة أفضل لتطبيق واحد | `alias_for()` / `fallback_hints()` في `tux-thumbnail/src/names.rs` |
 | حقلًا جديدًا في صفحة التفاصيل | `PackageDetails` → `convert::details` → `UiPackageDetails` في `types.slint` → `details_view.slint` |
-| لقطات شاشة لحزمة | مجلد في `data/screenshots/` ([SCREENSHOTS.md](SCREENSHOTS.md)) |
+| لقطات شاشة لحزمة | مجلد في `data/pacman/screenshots/` ([SCREENSHOTS.md](SCREENSHOTS.md)) |
 | حزمة إضافة تفاعلية (دليل تثبيت / إزالة) | ملف JSON في `data/scripts/` ([SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md)) |
 | حزمة إضافة في صفحة تصنيفات | `"category"` / `"categories"` في ملف `data/scripts/*.json` الخاص بها ([TAXONOMY.md](TAXONOMY.md)) |
-| فئة إضافة مخصّصة جديدة | مجلد في `data/addon_categories/` ([TAXONOMY.md](TAXONOMY.md#custom-add-on-categories)) |
-| حزمة تخفيها عن المتجر | `data/hidden_packages.json` أو `~/.config/tux-store/hidden_packages.json` ([HIDDEN_PACKAGES.md](HIDDEN_PACKAGES.md)) |
-| فئة أو تطبيقًا في الصفحة الرئيسية | `data/categories.json` |
-| المجموعات التي تُطوى في عائلة واحدة | `data/group-families.json` ([TAXONOMY.md](TAXONOMY.md)) |
-| مجموعة إضافات / حزم لغات مرتبطة بحزمة أم | ملف JSON في `data/special_case_packages/` ([ADDONS_SYSTEM.md](ADDONS_SYSTEM.md)) |
+| فئة إضافة مخصّصة جديدة | مجلد في `data/pacman/addon_categories/` ([TAXONOMY.md](TAXONOMY.md#custom-add-on-categories)) |
+| حزمة تخفيها عن المتجر | `data/pacman/hidden_packages.json` أو `~/.config/tux-store/hidden_packages.json` ([HIDDEN_PACKAGES.md](HIDDEN_PACKAGES.md)) |
+| فئة أو تطبيقًا في الصفحة الرئيسية | `data/pacman/categories.json` |
+| المجموعات التي تُطوى في عائلة واحدة | `data/pacman/group-families.json` ([TAXONOMY.md](TAXONOMY.md)) |
+| مجموعة إضافات / حزم لغات مرتبطة بحزمة أم | ملف JSON في `data/pacman/special_case_packages/` ([ADDONS_SYSTEM.md](ADDONS_SYSTEM.md)) |
 | تغييرًا في الثيم | `ui/theme.slint` |
 | قدرة جديدة تمامًا | crate وحدة جديدة (انظر [ARCHITECTURE.md](ARCHITECTURE.md#adding-a-module)) |
 

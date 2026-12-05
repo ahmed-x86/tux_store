@@ -8,9 +8,10 @@ Pure data and pure helpers — no I/O, shared by every module.
 `crates/tux-abi/src/package_manager.rs` and are shared by **every data file**,
 not only scripts: values are `pacman`, `apt`, `dnf`, `any`; a field is one string
 or a list of 1..=3 managers (`any` stands alone), and a missing field means
-`pacman`. `crates/tux-abi/src/paths.rs::for_backend` redirects apt lookups into
-the sibling `data_apt/` tree; `data/` itself keeps the pacman files. See
-[APT_SYSTEM.md](APT_SYSTEM.md).
+`pacman`. All backend trees live under one `data/` folder
+(`data/pacman/`, `data/apt/`, `data/dnf/`, plus the shared `data/scripts/`);
+`crates/tux-abi/src/paths.rs::for_backend` maps a default-backend path onto
+the requesting backend's tree. See [APT_SYSTEM.md](APT_SYSTEM.md).
 
 ## Structs
 

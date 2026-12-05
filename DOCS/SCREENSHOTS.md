@@ -1,6 +1,6 @@
 # Screenshots (since 0.9.0)
 
-Files: `data/screenshots/`, `crates/tux-thumbnail/src/screenshots.rs`, `ScreenshotGallery` in `crates/tux-ui/ui/components.slint`, `tools/fetch_screenshots.py`
+Files: `data/pacman/screenshots/`, `crates/tux-thumbnail/src/screenshots.rs`, `ScreenshotGallery` in `crates/tux-ui/ui/components.slint`, `tools/fetch_screenshots.py`
 
 A package's page shows a **Screenshots** slider between the “What you'll download” card and the Dependencies card. It has two round arrows (like Google Play), a draggable strip and a horizontal slider underneath. The section is hidden when a package has no screenshots.
 
@@ -18,7 +18,7 @@ While zoomed, going to another picture is disabled (the arrows disappear and the
 ## Folder layout
 
 ```
-data/screenshots/
+data/pacman/screenshots/
 └── <package-name>/              exactly the pacman package name
     ├── <package-name>.json      manifest (always)
     ├── <package-name>-1.png     numbered pictures (optional)
@@ -81,7 +81,7 @@ See [LAZY_LOADING.md](LAZY_LOADING.md).
 
 ## Adding a package
 
-1. `mkdir data/screenshots/<package>`
+1. `mkdir data/pacman/screenshots/<package>`
 2. Create `<package>.json` with `"package"` and, for Flathub mode, `"flathub"` (find the id in the app's flathub.org URL).
 3. Or drop `<package>-1.png`… next to it.
 4. Rebuild is **not** needed for data; `make install` copies `data/` to `/usr/share/tux-store/`.
@@ -92,7 +92,7 @@ Shipped examples: ~26 packages in Flathub mode (all browsers of the Home page an
 
 Add-ons use the **same code** as packages. Pick one way:
 
-1. **Files in the screenshots folder** — put `data/screenshots/<script-id>/…png` (or in `~/.local/share/tux-store/screenshots/<script-id>/`). `<script-id>-1.png`, `-2.png`… are found automatically; or list any names in the JSON (way 2).
+1. **Files in the screenshots folder** — put `data/pacman/screenshots/<script-id>/…png` (or in `~/.local/share/tux-store/screenshots/<script-id>/`). `<script-id>-1.png`, `-2.png`… are found automatically; or list any names in the JSON (way 2).
 2. **Names in the JSON** — a `screenshots` list; each `file` is just a file name, found **next to the JSON**, then in `screenshots/<script-id>/`:
 
 ```json

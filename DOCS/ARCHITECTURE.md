@@ -110,7 +110,10 @@ and for `TUX_LAZY_STATS=1`.
 | data | `$TUX_DATA_DIR`, `<exe>/../share/tux-store`, `<exe>/../../data`, `<exe>/data`, `./data` |
 | cache / config | `~/.cache/tux-store`, `~/.config/tux-store` (honours `XDG_*`) |
 
-The first data candidate that contains `categories.json` wins. This is what lets the portable tarball run in place and `cargo build` output run from the source tree.
+The first data candidate that contains `pacman/categories.json` wins
+(a flat legacy `categories.json` is still accepted as a fallback). This is
+what lets the portable tarball run in place and `cargo build` output run from
+the source tree.
 
 ## Adding a module
 

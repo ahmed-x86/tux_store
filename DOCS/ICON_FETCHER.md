@@ -46,7 +46,7 @@ Only candidate **[0]** is requested over the network; stage 1 tries every candid
 ## Sources, in order
 
 1. **Active system icon theme** — the theme the desktop really uses plus everything it `Inherits=` (see below).
-2. **Bundled icons** — `data/images/icons/custom_icons.json` maps a name prefix to a sub-directory (used for the LibreOffice language packs).
+2. **Bundled icons** — `data/pacman/images/icons/custom_icons.json` maps a name prefix to a sub-directory (used for the LibreOffice language packs).
 3. **Fallback tier** — `hicolor` and `/usr/share/pixmaps`.
 4. **Disk cache** — icons downloaded earlier, `~/.cache/tux-store/icons/<name>.svg`. Consulted only when the theme has nothing, so a stale download can never shadow the current theme.
 5. **Network** — one request to the Papirus 64×64 SVG on `raw.githubusercontent.com` (via `curl`).
@@ -69,7 +69,7 @@ No per-file index and no GUI toolkit linked into the module: the `…/apps` dire
 
 ## Covers
 
-`scan_covers()` lists `data/images/cover/<app>/*.png|jpg|jpeg`, sorted, one `Cover { name, images }` per folder that has images. The UI decodes only the cover currently shown.
+`scan_covers()` lists `data/pacman/images/cover/<app>/*.png|jpg|jpeg`, sorted, one `Cover { name, images }` per folder that has images. The UI decodes only the cover currently shown.
 
 ## Debugging
 
@@ -77,13 +77,13 @@ No per-file index and no GUI toolkit linked into the module: the `…/apps` dire
 
 ## Remote icon and cover links (0.10.0)
 
-`data/images/remote_images.json` (shipped) and `~/.config/tux-store/remote_images.json` (yours; wins per package):
+`data/pacman/images/remote_images.json` (shipped) and `~/.config/tux-store/remote_images.json` (yours; wins per package):
 
 ```json
 { "images": { "gcc": { "icon": "https://raw.githubusercontent.com/devicons/devicon/master/icons/gcc/gcc-original.svg" },
               "alacritty": { "icon": "https://…/Alacritty.svg", "covers": ["https://…/shot.png"] } } }
 ```
 
-Each entry may also have `"theme": ["icon-name", …]` (looked up in your icon theme) and `"file": "icon.svg"` (only the file name: the picture sits **next to the JSON** that names it, otherwise it is looked up in `data/images/icons/`). Sources are tried theme → file → link.
+Each entry may also have `"theme": ["icon-name", …]` (looked up in your icon theme) and `"file": "icon.svg"` (only the file name: the picture sits **next to the JSON** that names it, otherwise it is looked up in `data/pacman/images/icons/`). Sources are tried theme → file → link.
 
-Order for icons: add-on script declaration → custom add-on category icon (`addon-category-<id>`, from `data/addon_categories/`) → exact bundled icon → your icon theme (exact package name when a link is declared) → files shipped in `data/images/icons` → hicolor/pixmaps → earlier download → **the declared link**. Only `https://` links on trusted hosts are used; PNG, SVG and JPEG are accepted. A category's `flathub` source is the app id only; the store turns it into `https://dl.flathub.org/media/icons/128x128/<id>.png`. Covers: a local `data/images/cover/<name>/` folder always wins; remote covers are cached in `~/.cache/tux-store/covers/<name>/`. Wrong or unreachable links are skipped and logged; a link that returns 404 is not retried for 7 days.
+Order for icons: add-on script declaration → custom add-on category icon (`addon-category-<id>`, from `data/pacman/addon_categories/`) → exact bundled icon → your icon theme (exact package name when a link is declared) → files shipped in `data/pacman/images/icons` → hicolor/pixmaps → earlier download → **the declared link**. Only `https://` links on trusted hosts are used; PNG, SVG and JPEG are accepted. A category's `flathub` source is the app id only; the store turns it into `https://dl.flathub.org/media/icons/128x128/<id>.png`. Covers: a local `data/pacman/images/cover/<name>/` folder always wins; remote covers are cached in `~/.cache/tux-store/covers/<name>/`. Wrong or unreachable links are skipped and logged; a link that returns 404 is not retried for 7 days.

@@ -20,7 +20,7 @@
   --userinstalled` مدموجًا مع `rpm -qa`).
 - المستودعات، المقروءة من `/etc/yum.repos.d/*.repo`، وفئات AppStream.
 - **المجموعات (Groups)** من بيانات comps الخاصة بـ dnf (`dnf group list
-  --ids` + `dnf group info`)، مدموجة في عائلات عبر `data_dnf/group-families.json`.
+  --ids` + `dnf group info`)، مدموجة في عائلات عبر `data/dnf/group-families.json`.
 - **تخفيض الإصدار**: الحزم المثبّتة التي نسختها المحلية أحدث من نسخة المستودع
   المفعّل (`dnf repoquery` + `rpmvercmp` يفهم epoch/tilde/caret، منقولة
   بلغة Rust خالصة). `downgrade` مفعّلة في `Capabilities::DNF`.
@@ -51,7 +51,7 @@
   «تجاهل التبعيات». `RemoveMode::Force` يحاول `dnf remove --skip-broken`
   ثم `rpm -e --nodeps`، الذي يمحو الحزمة حتى إن كانت الحزم المثبّتة
   المعتمدة عليها ما زالت تحتاجها. تحذِي واجهة المستخدم هي الحماية الوحيدة.
-- **بيانات dnf خاصة هي موضع مؤقت.** `data_dnf/` تشغّل مجموعة صغيرة من أسماء
+- **بيانات dnf خاصة هي موضع مؤقت.** `data/dnf/` تشغّل مجموعة صغيرة من أسماء
   حزم Fedora، وقائمة إخفاء فارغة، وتسميات عائلات. الأرفف الرئيسية المنسّقة
   ولقطات الشاشة وفئات الإضافات لا تزال تحتاج عملًا لكل توزيعة.
 - **سكربتات الإضافات** ما زالت في الشجرة المشتركة `data/scripts/`؛ وتظهر
@@ -98,13 +98,13 @@
 
 الحقل `package_manager` (`pacman` / `apt` / `dnf` / `any`) مشترك بين كل ملفات
 البيانات، لا السكربتات وحدها؛ وغياب الحقل يعني `pacman` كما كان. والملفات التي
-تحتاج محتوى مختلفًا تعيش في شجرة مستقلة يختارها
+تحتاج محتوى مختلفًا تعيش في مجلد الخلفية الخاص بها تحت `data/` يختاره
 `crates/tux-abi/src/paths.rs::for_backend`:
 
-- `data_dnf/categories.json` و `data_dnf/hidden_packages.json` و
-  `data_dnf/group-families.json`؛
-- `data_dnf/images/remote_images.json` و
-  `data_dnf/images/icons/custom_icons.json`؛
+- `data/dnf/categories.json` و `data/dnf/hidden_packages.json` و
+  `data/dnf/group-families.json`؛
+- `data/dnf/images/remote_images.json` و
+  `data/dnf/images/icons/custom_icons.json`؛
 - بيانات لقطات الشاشة، مثل
   `"packages": {"pacman": "kdenlive", "apt": "kdenlive", "dnf": "kdenlive"}`
   (`null` = لا اسم dnf بعد)؛

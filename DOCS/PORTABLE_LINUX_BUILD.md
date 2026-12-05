@@ -56,8 +56,8 @@ baseline.
 
 | File | Contents |
 |---|---|
-| `tux-store-<version>-x86_64-linux.tar.gz` | `tux-store`, `libtux_*.so`, `data/`, `data_apt/`, `data_dnf/`, `LICENSE`, `README.md` — run in place |
-| `tux-store_<version>_amd64.deb` | `/usr/bin`, `/usr/lib/tux-store`, `/usr/share/tux-store` (including `data_apt/` and `data_dnf/`), desktop file, `DEBIAN/control` |
+| `tux-store-<version>-x86_64-linux.tar.gz` | `tux-store`, `libtux_*.so`, `data/` (with the `pacman/`, `apt/` and `dnf/` trees plus the shared `scripts/`), `LICENSE`, `README.md` — run in place |
+| `tux-store_<version>_amd64.deb` | `/usr/bin`, `/usr/lib/tux-store`, `/usr/share/tux-store` (with `pacman/`, `apt/`, `dnf/`, `scripts/`), desktop file, `DEBIAN/control` |
 
 `packaging/check-portable.sh` fails the job if any file:
 

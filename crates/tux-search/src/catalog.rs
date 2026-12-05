@@ -228,8 +228,17 @@ impl Catalog {
 mod tests {
     use super::*;
 
+    /// The default backend's data tree (`data/pacman/`). `for_backend` inside
+    /// [`Catalog::load`] remaps it onto `data/apt/` or `data/dnf/`.
     fn data() -> std::path::PathBuf {
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")
+        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../");
+        for sub in ["data/pacman", "data"] {
+            let p = base.join(sub);
+            if p.join("categories.json").is_file() {
+                return p;
+            }
+        }
+        base.join("data/pacman")
     }
 
     #[test]

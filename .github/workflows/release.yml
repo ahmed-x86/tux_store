@@ -187,7 +187,8 @@ jobs:
   # Optional backend bus modules are shipped in the same libtux_*.so glob:
   # libtux_apt.so (apt) and libtux_dnf.so (dnf); leaving either out only
   # removes its announcement module, not the adapter compiled into search.
-  # Both data_apt/ and data_dnf/ are copied next to data/.
+  # All backend data trees live under data/ (data/pacman, data/apt, data/dnf,
+  # shared data/scripts).
   # ─────────────────────────────────────────────────────────────────────────
   ubuntu:
     name: Build portable tar.gz + .deb in ubuntu:22.04

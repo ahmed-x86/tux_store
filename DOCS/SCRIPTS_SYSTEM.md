@@ -178,7 +178,7 @@ other key added after their release.
 ```
 
 The example above lists the add-on in **Graphics & Photography** (AppStream) and
-in **ArtCraft** (the custom category in `data/addon_categories/artcraft/`). The
+in **ArtCraft** (the custom category in `data/pacman/addon_categories/artcraft/`). The
 order of the names is kept, repeated names are ignored, at most 16 are allowed.
 
 `category` / `categories` accept:
@@ -186,7 +186,7 @@ order of the names is kept, repeated names are ignored, at most 16 are allowed.
 - an AppStream category **id** or display **title** — case, spaces, `&`, `_`
   and `-` are ignored (`graphics`, `Graphics & Photography`, `raw:Graphics`);
 - a **custom add-on category id or title** — the folder name below
-  `data/addon_categories/` or its `title` (`artcraft`, `ArtCraft`).
+  `data/pacman/addon_categories/` or its `title` (`artcraft`, `ArtCraft`).
 
 Common AppStream ids:
 

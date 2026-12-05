@@ -3,16 +3,16 @@
 # القائمة الجانبية: المستودعات والمجموعات والتصنيفات
 
 الملفات: `crates/tux-taxonomy/src/lib.rs`, `crates/tux-pacman/src/taxonomy.rs`,
-`crates/tux-appstream/`, `data/group-families.json`, `data/addon_categories/`
+`crates/tux-appstream/`, `data/pacman/group-families.json`, `data/pacman/addon_categories/`
 
 للقائمة الجانبية ثلاثة أقسام للتصفح. تُكتشف المستودعات والمجموعات وتصنيفات
 AppStream من الجهاز في وقت التشغيل؛ والتكوين الوحيد المُرسَل مع التطبيق هو
-`data/group-families.json` إضافةً إلى تصنيفات الإضافات المخصصة الاختيارية في
-`data/addon_categories/`. لا شيء منها قائمة مكتوبة يدويًا بالحزم.
+`data/pacman/group-families.json` إضافةً إلى تصنيفات الإضافات المخصصة الاختيارية في
+`data/pacman/addon_categories/`. لا شيء منها قائمة مكتوبة يدويًا بالحزم.
 
 ```
 Side menu
-├── Categories     AppStream catalogs + the system category tree + data/addon_categories/
+├── Categories     AppStream catalogs + the system category tree + data/pacman/addon_categories/
 ├── Groups         pacman -Sgg ∪ pacman -Qg, related names collapsed
 └── Repositories   pacman.conf + pacman -Sl
 ```
@@ -63,7 +63,7 @@ Side menu
 على الأقل `min_family_size` عضوًا، وكان مفتاحها بطول `min_key_len` أحرف على
 الأقل، ولم يكن في `never`.
 
-يضبط `data/group-families.json` الخوارزمية:
+يضبط `data/pacman/group-families.json` الخوارزمية:
 
 ```json
 {
@@ -167,13 +167,13 @@ AppStream هو المصدر الوحيد لتصنيفات التطبيقات؛ �
 
 ### تصنيفات الإضافات المخصصة
 
-التصنيف المخصص هو مجلد تحت `data/addon_categories/` (مُرسَل مع التطبيق) أو
+التصنيف المخصص هو مجلد تحت `data/pacman/addon_categories/` (مُرسَل مع التطبيق) أو
 `~/.config/tux-store/addon_categories/` (خاص بالمستخدم؛ والأول الذي يحمل
 المعرّف نفسه يفوز). اسم المجلد هو المعرّف، ويحتوي ملف JSON بالاسم نفسه
 واختياريًا صورته:
 
 ```text
-data/addon_categories/artcraft/
+data/pacman/addon_categories/artcraft/
 ├── artcraft.json
 └── artcraft.svg
 ```
@@ -225,11 +225,11 @@ data/addon_categories/artcraft/
   وتُعرض الإدخالات المثبّتة أولًا ثم بترتيب A-Z.
 
 راجع [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md) لمعرفة كيف تنضم إضافة إلى
-تصنيف، و`data/addon_categories/artcraft/` لمثال كامل.
+تصنيف، و`data/pacman/addon_categories/artcraft/` لمثال كامل.
 
 ### الحزم المخفية
 
-الأقسام الثلاثة كلها تحذف الحزم المدرجة في `data/hidden_packages.json` أو
+الأقسام الثلاثة كلها تحذف الحزم المدرجة في `data/pacman/hidden_packages.json` أو
 `~/.config/tux-store/hidden_packages.json` قبل حساب الأعداد. وبالنسبة
 للتصنيفات، يُفحص عنوان العرض من AppStream إضافةً إلى اسم الحزمة. انظر
 [HIDDEN_PACKAGES.md](HIDDEN_PACKAGES.md).

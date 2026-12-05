@@ -401,7 +401,7 @@ pub enum Message {
         size: u32,
     },
     ClearIconCache,
-    /// Ask for the screenshots of a package (`data/screenshots/<name>/`).
+    /// Ask for the screenshots of a package (`<data root>/screenshots/<name>/`).
     ScreenshotsRequested {
         name: String,
     },

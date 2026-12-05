@@ -161,12 +161,12 @@
 }
 ```
 
-يُدرج المثال أعلاه الإضافة في **الرسوم والتصوير** (AppStream) وفي **ArtCraft** (الفئة المخصّصة في `data/addon_categories/artcraft/`). يُحافظ على ترتيب الأسماء، وتُتجاهل الأسماء المكررة، والحد الأقصى 16.
+يُدرج المثال أعلاه الإضافة في **الرسوم والتصوير** (AppStream) وفي **ArtCraft** (الفئة المخصّصة في `data/pacman/addon_categories/artcraft/`). يُحافظ على ترتيب الأسماء، وتُتجاهل الأسماء المكررة، والحد الأقصى 16.
 
 يقبل `category` / `categories`:
 
 - **معرّف** فئة AppStream أو **عنوانها** المعروض — تُتجاهل حالة الأحرف والمسافات و`&` و`_` و`-` (`graphics`, `Graphics & Photography`, `raw:Graphics`);
-- **معرّف أو عنوان فئة إضافة مخصّصة** — اسم المجلد تحت `data/addon_categories/` أو `title` الخاص به (`artcraft`, `ArtCraft`).
+- **معرّف أو عنوان فئة إضافة مخصّصة** — اسم المجلد تحت `data/pacman/addon_categories/` أو `title` الخاص به (`artcraft`, `ArtCraft`).
 
 معرّفات AppStream الشائعة:
 

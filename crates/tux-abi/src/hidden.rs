@@ -1,6 +1,7 @@
 //! Shipped and user-configured hidden packages.
 //!
-//! Packages listed in `data/hidden_packages.json` (and optionally
+//! Packages listed in `<data root>/hidden_packages.json` (i.e.
+//! `data/pacman/hidden_packages.json` and friends; and optionally
 //! `~/.config/tux-store/hidden_packages.json`) are hidden across Tux Store:
 //! search, Home, add-ons, categories, groups, and repositories.
 

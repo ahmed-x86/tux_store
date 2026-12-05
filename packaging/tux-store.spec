@@ -10,7 +10,7 @@
 # <exe>/../lib/tux-store):
 #   /usr/bin/tux-store
 #   /usr/lib/tux-store/libtux_*.so
-#   /usr/share/tux-store/{data,data_apt,data_dnf}
+#   /usr/share/tux-store/{scripts,pacman,apt,dnf}  (data trees under /usr/share/tux-store)
 
 Name:           tux-store
 Version:        @VERSION@

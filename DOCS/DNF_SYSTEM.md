@@ -16,7 +16,7 @@ and `Capabilities` and dispatches to the `tux-dnf` adapter.
 - Repositories, read from `/etc/yum.repos.d/*.repo`, and AppStream
   categories.
 - **Groups** from dnf's comps data (`dnf group list --ids` + `dnf group
-  info`), collapsed into families with `data_dnf/group-families.json`.
+  info`), collapsed into families with `data/dnf/group-families.json`.
 - Downgrades: installed packages whose local version is newer than the
   enabled-repository version (`dnf repoquery` + epoch/tilde/caret-aware
   `rpmvercmp`). `downgrade` is on in `Capabilities::DNF`.
@@ -47,7 +47,7 @@ and `Capabilities` and dispatches to the `tux-dnf` adapter.
   dependencies" switch. `RemoveMode::Force` tries `dnf remove --skip-broken`
   and then `rpm -e --nodeps`, which erases the package even if installed
   dependents still need it. The UI's warning is the only safeguard.
-- **dnf-specific data is a placeholder.** `data_dnf/` ships a small set of
+- **dnf-specific data is a placeholder.** `data/dnf/` ships a small set of
   Fedora package names, an empty hidden list and family labels. Curated Home
   shelves, screenshots and add-on categories still need per-distribution work.
 - **Add-on scripts** still live in the shared `data/scripts/` tree; only
@@ -95,12 +95,12 @@ time.
 
 `package_manager` (`pacman` / `apt` / `dnf` / `any`) is shared by all data
 files, not just scripts; a missing field still means `pacman`. Files that need
-different content live in a separate tree chosen by
+different content live in the backend's own subfolder of `data/`, chosen by
 `crates/tux-abi/src/paths.rs::for_backend`:
 
-- `data_dnf/categories.json`, `data_dnf/hidden_packages.json`,
-  `data_dnf/group-families.json`;
-- `data_dnf/images/remote_images.json` and `data_dnf/images/icons/custom_icons.json`;
+- `data/dnf/categories.json`, `data/dnf/hidden_packages.json`,
+  `data/dnf/group-families.json`;
+- `data/dnf/images/remote_images.json` and `data/dnf/images/icons/custom_icons.json`;
 - screenshot manifests, e.g.
   `"packages": {"pacman": "kdenlive", "apt": "kdenlive", "dnf": "kdenlive"}`
   (`null` = no dnf name yet);
