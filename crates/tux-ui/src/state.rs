@@ -455,6 +455,8 @@ pub struct State {
 
     /// Counters for `TUX_LAZY_STATS`; no behavioural effect.
     stats: LazyStats,
+    /// RSS (kB) at the first governor tick; the budget is growth above it.
+    mem_baseline_kb: u64,
 }
 
 impl Drop for State {
@@ -561,6 +563,7 @@ impl State {
             script_page: None,
             script_options: None,
             stats: LazyStats::default(),
+            mem_baseline_kb: 0,
         }
     }
 
@@ -1918,14 +1921,20 @@ impl State {
 
     /// Memory governor tick (called by a timer): read the process RSS, log it
     /// when `TUX_MEM_STATS=1`, and publish a `MemoryTick` so the modules can
-    /// shed caches under pressure. Under budget, no module reacts and
-    /// behaviour is byte-for-byte identical to before the governor existed.
+    /// shed caches under pressure. The budget is *growth above the baseline*
+    /// RSS sampled at the first tick (default 50 MB), not an absolute RSS —
+    /// a store that idles at 90 MB must not evict forever. Under budget, no
+    /// module reacts and behaviour is byte-for-byte identical to before the
+    /// governor existed.
     pub fn mem_tick(&mut self) {
         let Some(rss_kb) = read_rss_kb() else {
             return; // not Linux, or /proc is unreadable: governor idles
         };
+        if self.mem_baseline_kb == 0 {
+            self.mem_baseline_kb = rss_kb;
+        }
         let budget_mb = mem_budget_mb();
-        let budget_kb = budget_mb * 1024;
+        let budget_kb = self.mem_baseline_kb + budget_mb * 1024;
         if std::env::var_os("TUX_MEM_STATS").is_some() {
             log::info!(
                 "[mem] rss={} budget={} ratio={:.2}",

@@ -17,6 +17,7 @@ A single enum, `Message`, is the whole vocabulary. On the wire it is JSON with a
 | Message | Sent by | Handled by | Meaning |
 |---|---|---|---|
 | `UiReady` | ui | — | window exists (lifecycle signal; no backend warms up eagerly any more) |
+| `MemoryTick{rss_kb, budget_kb}` | ui | ui, search | memory-governor report every 4 s; over budget, modules shed re-fetchable caches (never what is on screen) — see [MEMORY_GOVERNOR](MEMORY_GOVERNOR.md) |
 | `Unsupported{backend, feature}` | search, install, thumbnail | ui | typed answer: the active backend cannot serve this request; no other answer follows |
 | `HomeRequested` | ui | search | build the curated sections |
 | `HomeReady{sections}` | search | ui | one `Section` per catalog section |
