@@ -31,6 +31,8 @@ const SUGGESTION_COUNT: usize = 8;
 const DEFAULT_MEM_BUDGET_MB: u64 = 50;
 /// Hard cap for the icon LRU: at most this many decoded images are held.
 const ICON_CACHE_MAX: usize = 300;
+/// Absolute cap on retained rows per paged model when a view is left behind.
+const MODEL_HARD_CAP: usize = 300;
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
@@ -101,6 +103,22 @@ impl Paged {
             p.installed = installed;
         }
     }
+}
+
+/// Release model rows beyond `keep` (capped at [`MODEL_HARD_CAP`]): the model
+/// keeps only its first page, `paged.cursor` is rewound to match, and
+/// `paged.all` is untouched so "Show more" continues without gaps.
+fn trim_to(paged: &mut Paged, model: &Rc<VecModel<UiPackage>>, keep: usize) {
+    let keep = keep.min(MODEL_HARD_CAP);
+    if model.row_count() <= keep {
+        return;
+    }
+    let mut kept: Vec<UiPackage> = (0..keep)
+        .filter_map(|i| model.row_data(i))
+        .collect();
+    kept.truncate(keep);
+    model.set_vec(kept);
+    paged.cursor = keep.min(paged.all.len());
 }
 
 fn normalize(s: &str) -> String {
@@ -1227,8 +1245,12 @@ impl State {
             ui.set_browse_loading(false);
             ui.set_browse_has_more(false);
             self.browse_packages.set_vec(Vec::new());
-        } else if let Some(ui) = self.ui.upgrade() {
-            ui.set_view(AppView::Main);
+        } else {
+            // Leaving the browse page for good: shrink its retained rows.
+            trim_to(&mut self.browse_paged, &self.browse_packages, FIRST_PAGE + 25);
+            if let Some(ui) = self.ui.upgrade() {
+                ui.set_view(AppView::Main);
+            }
         }
     }
 
@@ -1928,6 +1950,8 @@ impl State {
             _ => return,              // under budget: nothing to free
         };
         let target = (self.icons.len() as f64 * keep).floor() as usize;
+        // Rows of lists nobody is looking at are cheap to release first.
+        self.trim_inactive_models();
         let protect = self.visible_icon_names();
         let mut evicted = Vec::new();
         while self.icons.len() > target {
@@ -2252,10 +2276,43 @@ impl State {
     }
 
     pub fn tab_changed(&mut self, tab: i32) {
+        // Leaving a tab: its list shrinks back to the first page (the data
+        // stays in `Paged.all`; "Show more" re-materializes on demand).
+        self.trim_paged_models();
         match tab {
             1 => self.request_updates(),
             2 => self.refresh_installed(),
             _ => {}
+        }
+    }
+
+    /// Shrink every paged model left behind to its first-page size, so its
+    /// rows (and the icon copies they hold) are released. The underlying
+    /// package lists are kept; the cursor is rewound to match.
+    fn trim_paged_models(&mut self) {
+        trim_to(&mut self.search_paged, &self.search, FIRST_PAGE);
+        trim_to(&mut self.installed_paged, &self.installed, FIRST_PAGE + 25);
+        trim_to(&mut self.browse_paged, &self.browse_packages, FIRST_PAGE + 25);
+    }
+
+    /// Like [`Self::trim_paged_models`] but spares the grid on screen (its
+    /// rows are visible; the governor must never pull them away).
+    fn trim_inactive_models(&mut self) {
+        let active = self.active_grid();
+        if active != Some("search") {
+            trim_to(&mut self.search_paged, &self.search, FIRST_PAGE);
+        }
+        if active != Some("installed") {
+            trim_to(&mut self.installed_paged, &self.installed, FIRST_PAGE + 25);
+        }
+        if active != Some("browse") {
+            trim_to(&mut self.browse_paged, &self.browse_packages, FIRST_PAGE + 25);
+        }
+        if self.current.is_some() {
+            // A package page is open: every list is behind it.
+            trim_to(&mut self.search_paged, &self.search, FIRST_PAGE);
+            trim_to(&mut self.installed_paged, &self.installed, FIRST_PAGE + 25);
+            trim_to(&mut self.browse_paged, &self.browse_packages, FIRST_PAGE + 25);
         }
     }
 
@@ -2321,6 +2378,9 @@ impl State {
             });
         }
         if switch_view {
+            // Opening a package page: the list left behind shrinks to its
+            // first page (data kept in `Paged.all`).
+            self.trim_paged_models();
             ui.set_view(AppView::Details);
         }
 
@@ -2360,6 +2420,8 @@ impl State {
         if let Some(prev) = self.history.pop() {
             self.open_package(prev, true);
         } else {
+            // Back to a list: leave only first pages behind in the models.
+            self.trim_paged_models();
             let back_to = self.return_view.take().unwrap_or(AppView::Main);
             self.current = None;
             if let Some(ui) = self.ui.upgrade() {
