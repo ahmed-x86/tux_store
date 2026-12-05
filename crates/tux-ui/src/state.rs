@@ -27,6 +27,8 @@ use tux_abi::{
 const FIRST_PAGE: usize = 35;
 const PAGE: usize = 20;
 const SUGGESTION_COUNT: usize = 8;
+/// RAM budget for the process by default; `TUX_MEM_BUDGET_MB` overrides it.
+const DEFAULT_MEM_BUDGET_MB: u64 = 50;
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
@@ -104,6 +106,30 @@ fn normalize(s: &str) -> String {
         .filter(|c| !matches!(c, ' ' | '-' | '_' | '.'))
         .flat_map(char::to_lowercase)
         .collect()
+}
+
+/// Resident set size of the whole process in kB, from `/proc/self/status`.
+/// `None` on non-Linux systems or when the file is unreadable (the governor
+/// then simply never fires).
+fn read_rss_kb() -> Option<u64> {
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    for line in status.lines() {
+        if let Some(value) = line.strip_prefix("VmRSS:") {
+            let kb = value.trim().trim_end_matches("kB");
+            return kb.parse().ok();
+        }
+    }
+    None
+}
+
+/// RAM budget for the whole process (MB); `TUX_MEM_BUDGET_MB` overrides the
+/// default of 50.
+fn mem_budget_mb() -> u64 {
+    std::env::var("TUX_MEM_BUDGET_MB")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(DEFAULT_MEM_BUDGET_MB)
+        .max(1)
 }
 
 /// Move the next page of `paged` into `model`. Icons are *not* requested here:
@@ -1658,6 +1684,30 @@ impl State {
                 ui.set_console_text(self.console.text().into());
             }
         }
+    }
+
+    /// Memory governor tick (called by a timer): read the process RSS, log it
+    /// when `TUX_MEM_STATS=1`, and publish a `MemoryTick` so the modules can
+    /// shed caches under pressure. Under budget, no module reacts and
+    /// behaviour is byte-for-byte identical to before the governor existed.
+    pub fn mem_tick(&mut self) {
+        let Some(rss_kb) = read_rss_kb() else {
+            return; // not Linux, or /proc is unreadable: governor idles
+        };
+        let budget_mb = mem_budget_mb();
+        let budget_kb = budget_mb * 1024;
+        if std::env::var_os("TUX_MEM_STATS").is_some() {
+            log::info!(
+                "[mem] rss={} budget={} ratio={:.2}",
+                rss_kb,
+                budget_kb,
+                rss_kb as f64 / budget_kb.max(1) as f64
+            );
+        }
+        self.bus.publish(&Message::MemoryTick {
+            rss_kb,
+            budget_kb,
+        });
     }
 
     // ───────────────────────── UI → bus ─────────────────────────

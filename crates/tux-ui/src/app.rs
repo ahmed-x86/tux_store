@@ -11,6 +11,10 @@ use tux_abi::Bus;
 const SEARCH_DEBOUNCE: Duration = Duration::from_millis(250);
 const CONSOLE_FLUSH: Duration = Duration::from_millis(100);
 const COVER_ROTATE: Duration = Duration::from_secs(7);
+/// How often the memory governor samples the process's RSS. Only the budget
+/// check happens here; the reactions (icon LRU, cache eviction…) run on the
+/// modules that receive the `MemoryTick`.
+const MEM_TICK: Duration = Duration::from_secs(4);
 
 pub fn run(bus: Bus) -> Result<(), PlatformError> {
     let ui = MainWindow::new()?;
@@ -40,6 +44,13 @@ pub fn run(bus: Bus) -> Result<(), PlatformError> {
         with_state(|st| st.tick_featured_covers());
     });
 
+    // Memory governor: every few seconds, read the process RSS and publish a
+    // `MemoryTick`; the modules react only when over budget (see DOCS/MEMORY_GOVERNOR.md).
+    let mem_timer = Timer::default();
+    mem_timer.start(TimerMode::Repeated, MEM_TICK, || {
+        with_state(|st| st.mem_tick());
+    });
+
     with_state(|st| {
         st.startup();
         // Deep links: `openpackage NAME`, `openpkgfile PATH`, and a bare
@@ -64,6 +75,7 @@ pub fn run(bus: Bus) -> Result<(), PlatformError> {
     let result = ui.run();
     drop(cover_timer);
     drop(flush_timer);
+    drop(mem_timer);
     state::clear();
     result
 }

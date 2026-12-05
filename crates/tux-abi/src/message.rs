@@ -353,6 +353,14 @@ pub enum Message {
     Notice {
         text: String,
     },
+    /// Periodic memory report from the UI: the process's resident set size
+    /// in kB and the configured budget in kB. Modules treat this as pressure:
+    /// when `rss_kb` exceeds `budget_kb` they may shed caches safely
+    /// (re-fetchable, never what is on screen).
+    MemoryTick {
+        rss_kb: u64,
+        budget_kb: u64,
+    },
 
     // ── requests (UI → backends) ──
     HomeRequested,
