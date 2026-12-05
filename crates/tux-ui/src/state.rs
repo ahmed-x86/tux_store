@@ -29,6 +29,8 @@ const PAGE: usize = 20;
 const SUGGESTION_COUNT: usize = 8;
 /// RAM budget for the process by default; `TUX_MEM_BUDGET_MB` overrides it.
 const DEFAULT_MEM_BUDGET_MB: u64 = 50;
+/// Hard cap for the icon LRU: at most this many decoded images are held.
+const ICON_CACHE_MAX: usize = 300;
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
@@ -132,13 +134,99 @@ fn mem_budget_mb() -> u64 {
         .max(1)
 }
 
+/// Icon cache with a hard cap and most-recently-used order.
+///
+/// `cache` maps an icon name (package name, side-menu icon-theme key, script
+/// option id) to its decoded image; `order` keeps the same names in
+/// least-recently-used order (front = oldest). The memory governor sheds the
+/// oldest entries first, and *never* an icon that is on screen (the visible
+/// set is computed by [`State::visible_icon_names`]). Rows of models hold
+/// their own copy of the image, so evicting also blanks the rows
+/// ([`State::discard_icon`]); cards that scroll back into view re-report their
+/// range and the icon is fetched again (a cheap decode from the thumbnail
+/// module's disk cache).
+#[derive(Default)]
+struct IconLru {
+    cache: HashMap<String, Image>,
+    order: Vec<String>,
+}
+
+impl IconLru {
+    fn len(&self) -> usize {
+        self.cache.len()
+    }
+    fn get(&self, name: &str) -> Option<&Image> {
+        self.cache.get(name)
+    }
+    fn contains_key(&self, name: &str) -> bool {
+        self.cache.contains_key(name)
+    }
+
+    /// Mark `name` as just used. A no-op for names that are not cached.
+    fn touch(&mut self, name: &str) {
+        if !self.cache.contains_key(name) {
+            return;
+        }
+        if let Some(pos) = self.order.iter().position(|n| n == name) {
+            self.order.remove(pos);
+        }
+        self.order.push(name.to_string());
+    }
+
+    /// Mark every name in `names` as just used. The grids call this for the
+    /// rows on screen (their icons are the ones being drawn).
+    fn touch_many(&mut self, names: &[String]) {
+        for n in names {
+            self.touch(n);
+        }
+    }
+
+    fn insert(&mut self, name: String, image: Image, protected: &HashSet<String>) {
+        if self.cache.len() >= ICON_CACHE_MAX {
+            if let Some(victim) = self.oldest_unprotected(protected) {
+                self.remove(&victim);
+            }
+        }
+        if self.cache.insert(name.clone(), image).is_some() {
+            self.touch(&name);
+        } else {
+            self.order.push(name);
+        }
+    }
+
+    fn remove(&mut self, name: &str) -> Option<Image> {
+        let image = self.cache.remove(name);
+        if image.is_some() {
+            if let Some(pos) = self.order.iter().position(|n| n == name) {
+                self.order.remove(pos);
+            }
+        }
+        image
+    }
+
+    fn clear(&mut self) {
+        self.cache.clear();
+        self.order.clear();
+    }
+
+    /// The oldest cached name that is not in `protected` (`None` when
+    /// everything left is protected, or the cache is empty).
+    fn oldest_unprotected(&self, protected: &HashSet<String>) -> Option<String> {
+        self.order
+            .iter()
+            .find(|n| !protected.contains(*n) && self.cache.contains_key(*n))
+            .cloned()
+    }
+}
+
 /// Move the next page of `paged` into `model`. Icons are *not* requested here:
-/// the grid tells the UI which cards are on screen (see `visible_icons`).
+/// the grid tells the UI which cards are on screen (see the `*-icons-needed`
+/// callbacks).
 /// Returns how many cards were materialized (for the lazy stats).
 fn push_page(
     paged: &mut Paged,
     model: &VecModel<UiPackage>,
-    icons: &HashMap<String, Image>,
+    icons: &IconLru,
     n: usize,
 ) -> usize {
     let page = paged.next(n);
@@ -258,8 +346,18 @@ pub struct State {
     /// manager without a package adapter).
     notices: Vec<String>,
 
-    icons: HashMap<String, Image>,
+    icons: IconLru,
     icon_requested: HashSet<String>,
+    /// Row ranges the grids reported as on screen (keyed by the view, see
+    /// [`State::active_grid`]). Icons of these rows are never evicted.
+    visible_ranges: HashMap<&'static str, (i32, i32)>,
+    /// Same, for the Home shelves (keyed by shelf index).
+    home_shelf_ranges: HashMap<usize, (i32, i32)>,
+    /// Icon-theme keys of the side-menu rows shown (their pictures are
+    /// cached under the icon name, not a package name).
+    browse_visible_icon_keys: HashSet<String>,
+    /// Icon-theme keys requested by the script screen on display.
+    script_visible_icon_keys: HashSet<String>,
 
     sections: Rc<VecModel<UiSection>>,
     section_models: Vec<Rc<VecModel<UiPackage>>>,
@@ -390,8 +488,12 @@ impl State {
             engine,
             backend,
             notices,
-            icons: HashMap::new(),
+            icons: IconLru::default(),
             icon_requested: HashSet::new(),
+            visible_ranges: HashMap::new(),
+            home_shelf_ranges: HashMap::new(),
+            browse_visible_icon_keys: HashSet::new(),
+            script_visible_icon_keys: HashSet::new(),
             sections: Rc::new(VecModel::default()),
             section_models: Vec::new(),
             search: Rc::new(VecModel::default()),
@@ -639,7 +741,9 @@ impl State {
         let Some(model) = self.section_models.get(row.max(0) as usize) else {
             return;
         };
+        self.home_shelf_ranges.insert(row.max(0) as usize, (first.max(0), last.max(0)));
         let names = names_in_range(model, first, last);
+        self.icons.touch_many(&names);
         self.request_icons(names);
     }
 
@@ -1192,7 +1296,11 @@ impl State {
                 ui.set_current_package(cur);
             }
         }
-        self.icons.insert(name, img);
+        // Cap-preserving insert: at 300 pictures, the least recently used
+        // icon that is not on screen yields its place (a cheap re-fetch when
+        // it becomes visible again).
+        let protect = self.visible_icon_names();
+        self.icons.insert(name, img, &protect);
     }
 
     fn on_finished(&mut self, op: Operation, success: bool) {
@@ -1242,10 +1350,17 @@ impl State {
         let Some(ui) = self.ui.upgrade() else { return };
         ui.set_script_selected(view.preselected.map_or(-1, |i| i as i32));
         ui.set_script_checked_count(view.options.iter().filter(|o| o.checked).count() as i32);
-        let (ui_view, options) = convert::script_view(&view, &self.icons);
+        let (ui_view, options) = convert::script_view(&view, |k| self.icons.get(k).cloned());
         self.script_options = Some(options);
         ui.set_script_view(ui_view);
         let missing: Vec<String> = view
+            .options
+            .iter()
+            .filter(|o| !o.icon.is_empty())
+            .map(|o| o.icon.clone())
+            .collect();
+        // A script screen is modal: its option pictures are always on screen.
+        self.script_visible_icon_keys = view
             .options
             .iter()
             .filter(|o| !o.icon.is_empty())
@@ -1558,6 +1673,83 @@ impl State {
         }
     }
 
+    /// Which card grid, if any, is on screen right now (nothing else shows
+    /// package cards: the shelves and the side-menu rows report their own
+    /// icons). The grids' `icons-needed` callbacks fire only for the one that
+    /// can actually display cards.
+    fn active_grid(&self) -> Option<&'static str> {
+        let ui = self.ui.upgrade()?;
+        match (ui.get_view(), ui.get_active_tab()) {
+            (AppView::Main, 0) => {
+                if ui.get_search_query().as_str().is_empty() {
+                    Some("home")
+                } else {
+                    Some("search")
+                }
+            }
+            (AppView::Main, 2) => Some("installed"),
+            (AppView::Browse, _) => Some("browse"),
+            (AppView::Addons, _) => Some("addons"),
+            _ => None,
+        }
+    }
+
+    /// Remember the row range a grid reported as on screen, so the memory
+    /// governor knows which icons may not be evicted. The grids re-report when
+    /// they scroll, when their model changes, and on every icon refresh, so the
+    /// stored range is always the one currently in the viewport (a stale range
+    /// can only over-protect, never under-protect).
+    fn set_visible_range(&mut self, view: &'static str, first: i32, last: i32) {
+        self.visible_ranges.insert(view, (first.max(0), last.max(0)));
+    }
+
+    /// Every icon name on screen right now. The memory governor never evicts
+    /// one of these; anything else is fair game under pressure.
+    fn visible_icon_names(&self) -> HashSet<String> {
+        let mut set = HashSet::new();
+        match self.active_grid() {
+            Some("home") => {
+                for (i, m) in self.section_models.iter().enumerate() {
+                    if let Some((first, last)) = self.home_shelf_ranges.get(&i) {
+                        for name in names_in_range(m, *first, *last) {
+                            set.insert(name);
+                        }
+                    }
+                }
+            }
+            Some(view) => {
+                let model = match view {
+                    "search" => &self.search,
+                    "installed" => &self.installed,
+                    "browse" => &self.browse_packages,
+                    _ => &self.addons,
+                };
+                if let Some((first, last)) = self.visible_ranges.get(view) {
+                    for name in names_in_range(model, *first, *last) {
+                        set.insert(name);
+                    }
+                }
+            }
+            None => {}
+        }
+        // The open package page shows its own icon (and, while one is open,
+        // the "apps you might like" strip shows up to 8 cards).
+        if let Some(c) = self.current.as_ref() {
+            set.insert(c.name.clone());
+            for name in names_in_range(&self.suggestions, 0, self.suggestions.row_count() as i32 - 1) {
+                set.insert(name);
+            }
+        }
+        // Icon-theme pictures are cached under the icon name, not a package
+        // name; what has been requested for the rows on screen is exactly
+        // what is visible there.
+        set.extend(self.browse_visible_icon_keys.iter().cloned());
+        if self.script_page.is_some() {
+            set.extend(self.script_visible_icon_keys.iter().cloned());
+        }
+        set
+    }
+
     /// Forget every loaded icon and ask the thumbnail module again for the ones
     /// on screen (after the cache was cleared / the icon theme changed).
     fn reload_icons(&mut self) {
@@ -1614,31 +1806,41 @@ impl State {
 
     /// Visible rows of the search grid.
     pub fn search_icons_needed(&mut self, first: i32, last: i32) {
+        self.set_visible_range("search", first, last);
         let names = names_in_range(&self.search, first, last);
+        self.icons.touch_many(&names);
         self.request_icons(names);
     }
 
     /// Visible rows of the Installed grid.
     pub fn installed_icons_needed(&mut self, first: i32, last: i32) {
+        self.set_visible_range("installed", first, last);
         let names = names_in_range(&self.installed, first, last);
+        self.icons.touch_many(&names);
         self.request_icons(names);
     }
 
     /// Visible cards of the packages of one side-menu entry.
     pub fn browse_icons_needed(&mut self, first: i32, last: i32) {
+        self.set_visible_range("browse", first, last);
         let names = names_in_range(&self.browse_packages, first, last);
+        self.icons.touch_many(&names);
         self.request_icons(names);
     }
 
     /// Visible cards of the add-ons list.
     pub fn addons_icons_needed(&mut self, first: i32, last: i32) {
+        self.set_visible_range("addons", first, last);
         let names = names_in_range(&self.addons, first, last);
+        self.icons.touch_many(&names);
         self.request_icons(names);
     }
 
     /// One visible side-menu row asked for its icon-theme picture.
     pub fn browse_icon_needed(&mut self, key: String) {
         if !key.is_empty() {
+            self.browse_visible_icon_keys.insert(key.clone());
+            self.icons.touch(&key);
             self.request_icons(vec![key]);
         }
     }
@@ -1708,6 +1910,95 @@ impl State {
             rss_kb,
             budget_kb,
         });
+        // The UI is the heaviest module (every icon it decodes is a second
+        // copy of the pixels), so it sheds its own cache under pressure.
+        self.mem_pressure(rss_kb, budget_kb);
+    }
+
+    /// Shed cached icons under memory pressure: at 50% over budget drop a
+    /// quarter of the cache, above 150% drop half. Only icons that are not on
+    /// screen ever go; each one is re-requested immediately, which is a cheap
+    /// decode from the thumbnail module's disk cache if it becomes visible
+    /// again.
+    fn mem_pressure(&mut self, rss_kb: u64, budget_kb: u64) {
+        let ratio = rss_kb as f64 / budget_kb.max(1) as f64;
+        let keep = match ratio {
+            _ if ratio >= 1.5 => 0.5, // evict 50%
+            _ if ratio >= 1.0 => 0.8, // evict 25%
+            _ => return,              // under budget: nothing to free
+        };
+        let target = (self.icons.len() as f64 * keep).floor() as usize;
+        let protect = self.visible_icon_names();
+        let mut evicted = Vec::new();
+        while self.icons.len() > target {
+            // Everything left is on screen: stop.
+            let Some(victim) = self.icons.oldest_unprotected(&protect) else {
+                break;
+            };
+            self.discard_icon(&victim);
+            evicted.push(victim);
+        }
+        if evicted.is_empty() {
+            return;
+        }
+        log::info!(
+            "[mem] evicted {} icon{} over budget (ratio {:.2}, cache now {})",
+            evicted.len(),
+            if evicted.len() == 1 { "" } else { "s" },
+            ratio,
+            self.icons.len()
+        );
+        // Rows already on screen do not re-report their range, so ask for
+        // each evicted icon directly; the grids bump their refresh tick so
+        // any newly visible card reports again on the next frame.
+        self.request_icons(evicted);
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_icon_refresh_tick(ui.get_icon_refresh_tick().wrapping_add(1));
+        }
+    }
+
+    /// Drop one icon from the LRU and blank every row that holds a copy of
+    /// the pixels (a row holds its own copy; the LRU entry alone is only a
+    /// second, ref-counted reference).
+    fn discard_icon(&mut self, name: &str) {
+        self.icons.remove(name);
+        self.icon_requested.remove(name); // allowed to be requested again
+        self.each_model(|m| patch_rows(m, name, |r| r.icon = Image::default()));
+        for i in 0..self.featured.row_count() {
+            if let Some(mut row) = self
+                .featured
+                .row_data(i)
+                .filter(|r| r.pkg.name.as_str() == name)
+            {
+                row.pkg.icon = Image::default();
+                self.featured.set_row_data(i, row);
+            }
+        }
+        for i in 0..self.browse_entries.row_count() {
+            if let Some(mut row) = self
+                .browse_entries
+                .row_data(i)
+                .filter(|r| r.icon_key.as_str() == name)
+            {
+                row.icon = Image::default();
+                self.browse_entries.set_row_data(i, row);
+            }
+        }
+        if let Some(m) = self.script_options.as_ref() {
+            for i in 0..m.row_count() {
+                if let Some(mut row) = m.row_data(i).filter(|r| r.icon_key.as_str() == name) {
+                    row.icon = Image::default();
+                    m.set_row_data(i, row);
+                }
+            }
+        }
+        if let Some(ui) = self.ui.upgrade() {
+            let mut cur = ui.get_current_package();
+            if cur.name.as_str() == name {
+                cur.icon = Image::default();
+                ui.set_current_package(cur);
+            }
+        }
     }
 
     // ───────────────────────── UI → bus ─────────────────────────

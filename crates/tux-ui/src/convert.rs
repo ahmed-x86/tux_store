@@ -5,7 +5,6 @@ use crate::{
     UiScriptButton, UiScriptOption, UiScriptView, UiSpecialCase, UiTaxonomyEntry, UiUpdate,
 };
 use slint::{Image, ModelRc, VecModel};
-use std::collections::HashMap;
 use std::rc::Rc;
 use tux_abi::text::{format_size, prettify_name};
 use tux_abi::script::{ButtonStyle, Tone};
@@ -185,15 +184,19 @@ pub fn taxonomy(e: &TaxonomyEntry, icon: Option<&Image>, expanded: bool) -> UiTa
 }
 
 /// The screen plus its options model, which the caller keeps to tick boxes and
-/// to fill in pictures as they arrive. `icons` holds the pictures loaded so far.
-pub fn script_view(v: &ScriptViewData, icons: &HashMap<String, Image>) -> (UiScriptView, Rc<VecModel<UiScriptOption>>) {
+/// to fill in pictures as they arrive. `icon` looks up pictures loaded so far
+/// by name.
+pub fn script_view(
+    v: &ScriptViewData,
+    icon: impl Fn(&str) -> Option<Image>,
+) -> (UiScriptView, Rc<VecModel<UiScriptOption>>) {
     let options: Vec<UiScriptOption> = v
         .options
         .iter()
         .map(|o| UiScriptOption {
             label: o.label.as_str().into(),
             hint: o.hint.as_str().into(),
-            icon: icons.get(&o.icon).cloned().unwrap_or_default(),
+            icon: icon(&o.icon).unwrap_or_default(),
             has_icon: !o.icon.is_empty(),
             icon_key: o.icon.as_str().into(),
             checked: o.checked,
