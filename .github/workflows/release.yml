@@ -37,7 +37,7 @@ jobs:
           pacman -Syu --noconfirm --needed \
             base-devel git rust pkgconf \
             fontconfig libxkbcommon libglvnd \
-            polkit util-linux xdg-utils curl python
+            polkit util-linux xdg-utils curl python mold
 
       - name: Check out sources
         uses: actions/checkout@v4
@@ -67,6 +67,22 @@ jobs:
           sed -i "0,/^version = \".*\"/s//version = \"$VERSION\"/" Cargo.toml
           grep -m1 '^version' Cargo.toml
 
+      - name: Cache cargo registry and target (incremental builds)
+        uses: actions/cache@v4
+        with:
+          path: |
+            /home/builder/.cargo/registry
+            /home/builder/.cargo/git
+            ${{ github.workspace }}/target
+          key: cargo-arch-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            cargo-arch-${{ hashFiles('**/Cargo.lock') }}-
+            cargo-arch-
+
+      - name: Hand the restored cache to the builder user
+        run: |
+          chown -R builder:builder /home/builder/.cargo "${{ github.workspace }}/target" 2>/dev/null || true
+
       - name: Build and package with makepkg (compiles the whole workspace once, with the "dist" profile for the smallest binary)
         run: |
           mkdir -p "$GITHUB_WORKSPACE/dist"
@@ -77,7 +93,7 @@ jobs:
           # `cargo build --profile dist` (fat LTO, codegen-units=1), which is
           # slow on purpose — see the timeout above.
           su builder -c "cd '$GITHUB_WORKSPACE/packaging' && \
-            PKGDEST='$GITHUB_WORKSPACE/dist' makepkg --force --nodeps --noconfirm"
+            RUSTFLAGS='-C link-arg=-fuse-ld=mold' PKGDEST='$GITHUB_WORKSPACE/dist' makepkg --force --nodeps --noconfirm"
           ls -la dist
 
       - name: Verify every module library is loadable
@@ -143,11 +159,26 @@ jobs:
             cargo rust \
             fontconfig-devel libxkbcommon-devel libX11-devel \
             libXrandr-devel libXi-devel libXcursor-devel \
-            wayland-devel mesa-libGL-devel curl ca-certificates
+            wayland-devel mesa-libGL-devel curl ca-certificates mold
+          # -fuse-ld=mold looks for ld.mold on PATH; Fedora's mold package
+          # provides mold, so make sure the linker name exists too.
+          command -v ld.mold >/dev/null || ln -sf "$(command -v mold)" /usr/local/bin/ld.mold
           # The host binary expects curl at runtime too for icon downloads.
 
       - name: Check out sources
         uses: actions/checkout@v4
+
+      - name: Cache cargo registry and target (incremental builds)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ github.workspace }}/target
+          key: cargo-fedora-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            cargo-fedora-${{ hashFiles('**/Cargo.lock') }}-
+            cargo-fedora-
 
       - name: Prepare version
         run: |
@@ -167,7 +198,7 @@ jobs:
       - name: Build and package with rpmbuild (compiles the whole workspace once, with the "dist" profile for the smallest binary)
         run: |
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          VERSION="$VERSION" OUT="$GITHUB_WORKSPACE/dist" \
+          RUSTFLAGS="-C link-arg=-fuse-ld=mold" VERSION="$VERSION" OUT="$GITHUB_WORKSPACE/dist" \
             ./packaging/build-rpm.sh
           ls -la dist
 
@@ -216,8 +247,32 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           "$HOME/.cargo/bin/rustc" --version
 
+      - name: Install mold (static official binary)
+        run: |
+          # ubuntu:22.04 apt ships no mold; use the official static release.
+          MOLD_VERSION=3.0.0
+          curl -fsSL -o /tmp/mold.tar.gz \
+            "https://github.com/rui314/mold/releases/download/v${MOLD_VERSION}/mold-${MOLD_VERSION}-x86_64-linux.tar.gz"
+          echo "6c90d4a474c7c0409dfb575be03a5345878ac14fdba18de8b40fa58c60121189  /tmp/mold.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/mold.tar.gz -C /usr/local --strip-components=1
+          ln -sf /usr/local/bin/mold /usr/local/bin/ld.mold
+          mold --version
+
+
       - name: Check out sources
         uses: actions/checkout@v4
+
+      - name: Cache cargo registry and target (incremental builds)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ github.workspace }}/target
+          key: cargo-ubuntu-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            cargo-ubuntu-${{ hashFiles('**/Cargo.lock') }}-
+            cargo-ubuntu-
 
       - name: Prepare version
         run: |
@@ -234,6 +289,7 @@ jobs:
       - name: Build portable artifacts
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"
+          export RUSTFLAGS="-C link-arg=-fuse-ld=mold"
           VERSION="$VERSION" OUT="$GITHUB_WORKSPACE/dist" \
             ./packaging/build-portable.sh
 

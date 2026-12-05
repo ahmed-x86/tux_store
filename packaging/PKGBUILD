@@ -15,6 +15,15 @@ optdepends=('pacman-contrib: checkupdates, for a safe "Updates" tab')
 
 build() {
   cd "$startdir/.."
+  # Faster linker when available: mold only changes how fast the link step
+  # runs — same code, same speed at runtime, same binary size. Machines
+  # without mold installed build exactly as before.
+  if command -v mold >/dev/null 2>&1; then
+    case " ${RUSTFLAGS:-} " in
+      *" -fuse-ld=mold "*) ;;
+      *) export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-fuse-ld=mold" ;;
+    esac
+  fi
   # "dist" is the slow, size-optimized profile (fat LTO, codegen-units=1)
   # defined in the workspace Cargo.toml; it outputs to target/dist/.
   cargo build --profile dist
