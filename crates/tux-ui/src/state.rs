@@ -33,6 +33,8 @@ const DEFAULT_MEM_BUDGET_MB: u64 = 50;
 const ICON_CACHE_MAX: usize = 300;
 /// Absolute cap on retained rows per paged model when a view is left behind.
 const MODEL_HARD_CAP: usize = 300;
+/// Cap on the Back history stack (oldest entries are dropped).
+const HISTORY_CAP: usize = 20;
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
@@ -2335,7 +2337,7 @@ impl State {
             self.forward.clear();
             if in_package_view {
                 if let Some(cur) = self.current.clone().filter(|c| c.name != pkg.name) {
-                    self.history.push(cur);
+                    self.push_history(cur);
                 }
             } else {
                 self.history.clear();
@@ -2414,6 +2416,15 @@ impl State {
         }
     }
 
+    /// Push onto Back history, dropping the oldest beyond [`HISTORY_CAP`]
+    /// (the Forward stack keeps its own 50 cap in `back()`).
+    fn push_history(&mut self, pkg: Package) {
+        self.history.push(pkg);
+        while self.history.len() > HISTORY_CAP {
+            self.history.remove(0);
+        }
+    }
+
     pub fn back(&mut self) {
         if let Some(cur) = self.current.clone() {
             self.forward.push(cur);
@@ -2441,7 +2452,7 @@ impl State {
             return;
         };
         if let Some(cur) = self.current.clone() {
-            self.history.push(cur);
+            self.push_history(cur);
         }
         self.open_package(next, true);
         self.sync_nav();
