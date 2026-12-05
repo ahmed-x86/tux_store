@@ -75,8 +75,8 @@ Red Hat (`dnf` / `rpm`) مدعوم اليوم، مع العلم أن **دعم `d
     </td>
     <td align="center">
       <div>
-        <img src="image6.png" alt="التصنيفات" width="100%">
-        <div><strong>التصنيفات</strong></div>
+        <img src="image6.png" alt="السكربتات" width="100%">
+        <div><strong>السكربتات</strong></div>
       </div>
     </td>
   </tr>

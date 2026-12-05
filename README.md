@@ -76,8 +76,8 @@ what does not). Add-on scripts still filter by `package_manager`.
     </td>
     <td align="center">
       <div>
-        <img src="image6.png" alt="Categories" width="100%">
-        <div><strong>Categories</strong></div>
+        <img src="image6.png" alt="scripts" width="100%">
+        <div><strong>scripts</strong></div>
       </div>
     </td>
   </tr>
