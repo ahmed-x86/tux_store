@@ -31,7 +31,7 @@ use tux_abi::{
 use tux_prime_package_manager::PackageEngine;
 
 const DETAILS_TTL: Duration = Duration::from_secs(60);
-const DETAILS_CACHE_MAX: usize = 32;
+const DETAILS_CACHE_MAX: usize = 12;
 
 pub struct SearchModule {
     bus: Bus,
@@ -39,6 +39,9 @@ pub struct SearchModule {
     catalog: Arc<Catalog>,
     home_cache: Arc<Mutex<Option<Vec<Section>>>>,
     details_cache: Arc<Mutex<HashMap<String, (Instant, PackageDetails)>>>,
+    /// Package whose details were requested most recently (the open page);
+    /// memory pressure keeps only this entry.
+    current_details: Arc<Mutex<Option<String>>>,
     /// Newest search wins: older ones skip publishing their (stale) results.
     search_gen: Arc<AtomicU64>,
 }
@@ -56,6 +59,7 @@ impl Module for SearchModule {
                 }
                 *lock(&self.home_cache) = None;
                 lock(&self.details_cache).clear();
+                *lock(&self.current_details) = None;
                 self.engine.invalidate_caches();
                 self.search_gen.fetch_add(1, Ordering::SeqCst);
             }
@@ -137,6 +141,24 @@ impl Module for SearchModule {
                 lock(&self.details_cache).clear();
                 self.engine.invalidate_caches();
             }
+            Message::MemoryTick { rss_kb, budget_kb } => {
+                // Over budget: shed every cached details page except the open
+                // one. The Home cache is small and untouched.
+                if rss_kb > budget_kb {
+                    let open = lock(&self.current_details).clone();
+                    let mut cache = lock(&self.details_cache);
+                    if cache.len() > 1 {
+                        let before = cache.len();
+                        cache.retain(|name, _| Some(name) == open.as_ref());
+                        log::info!(
+                            "[mem] tux-search evicted {} details entr{} (open: {})",
+                            before - cache.len(),
+                            if before - cache.len() == 1 { "y" } else { "ies" },
+                            open.as_deref().unwrap_or("-")
+                        );
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -151,6 +173,7 @@ impl SearchModule {
             catalog,
             home_cache: Arc::default(),
             details_cache: Arc::default(),
+            current_details: Arc::default(),
             search_gen: Arc::default(),
         }
     }
@@ -239,6 +262,9 @@ impl SearchModule {
         if !is_valid_package_name(&name) || self.catalog.is_hidden(&name) {
             return;
         }
+        // The most recently requested package is the one on screen; memory
+        // pressure keeps only its entry.
+        *lock(&self.current_details) = Some(name.clone());
         let (bus, engine, catalog, cache) = (
             self.bus,
             self.engine.clone(),

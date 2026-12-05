@@ -1183,6 +1183,10 @@ impl State {
         let next = BrowseSection::from_int(section);
         if self.browse_section != next {
             self.browse_open = None;
+            // A different side-menu section: drop the cached sections so
+            // only the one on screen is held (memory governor).
+            self.taxonomy_sections.clear();
+            self.taxonomy_pending.clear();
         }
         self.browse_section = next;
         self.return_view = None;
