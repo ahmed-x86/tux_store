@@ -40,6 +40,7 @@ cp -a %{tux_payload}/usr %{buildroot}/
 /usr/lib/tux-store/*
 /usr/share/tux-store/*
 /usr/share/applications/tux-store.desktop
+/usr/share/icons/hicolor/scalable/apps/tux-store.svg
 
 %changelog
 * Thu Dec 03 2026 Tux Store Team <tux-store@example.com> - 0.17.0-1

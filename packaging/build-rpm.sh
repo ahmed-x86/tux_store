@@ -52,6 +52,8 @@ install -m755 "$BIN_DIR"/libtux_*.so "$TOPDIR/payload/usr/lib/tux-store/"
 cp -r data/. "$TOPDIR/payload/usr/share/tux-store/"
 install -m644 packaging/tux-store.desktop \
   "$TOPDIR/payload/usr/share/applications/tux-store.desktop"
+install -Dm644 packaging/penguin_bag_clean.svg \
+  "$TOPDIR/payload/usr/share/icons/hicolor/scalable/apps/tux-store.svg"
 
 # ── 3. build the RPM from the staged payload ─────────────────────────────────
 sed "s/@VERSION@/$VERSION/g" "$SPEC" > "$TOPDIR/SPECS/tux-store.spec"

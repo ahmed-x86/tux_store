@@ -145,33 +145,13 @@ export component TopBar inherits Rectangle {
                         mouse-cursor: pointer;
                         clicked => { root.menu-clicked(); }
                     }
-                    // Three bars drawn in Slint: always crisp, no icon theme needed.
-                    Rectangle {
+                    // The app icon (penguin with its bag) opens the side menu.
+                    Image {
+                        source: @image-url("penguin_bag_clean.svg");
+                        width: 26px;
+                        height: 28px;
                         x: (parent.width - self.width) / 2;
-                        y: 11px;
-                        width: 18px;
-                        height: 2px;
-                        border-radius: 1px;
-                        background: menu-ta.has-hover ? Theme.blue : Theme.text;
-                        animate background { duration: 150ms; }
-                    }
-                    Rectangle {
-                        x: (parent.width - self.width) / 2;
-                        y: 18px;
-                        width: 18px;
-                        height: 2px;
-                        border-radius: 1px;
-                        background: menu-ta.has-hover ? Theme.blue : Theme.text;
-                        animate background { duration: 150ms; }
-                    }
-                    Rectangle {
-                        x: (parent.width - self.width) / 2;
-                        y: 25px;
-                        width: 18px;
-                        height: 2px;
-                        border-radius: 1px;
-                        background: menu-ta.has-hover ? Theme.blue : Theme.text;
-                        animate background { duration: 150ms; }
+                        y: (parent.height - self.height) / 2;
                     }
                 }
                 if root.back-clickable && !root.menu-clickable : Rectangle {
