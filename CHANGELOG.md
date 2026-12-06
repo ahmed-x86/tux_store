@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Application icon keeps its own filename.** `packaging/penguin_bag_clean.svg` is now installed as `/usr/share/icons/hicolor/scalable/apps/penguin_bag_clean.svg` instead of being renamed to `tux-store.svg`, and the desktop entry points straight at it (`Icon=/usr/share/icons/hicolor/scalable/apps/penguin_bag_clean.svg`), in every packaging path (Makefile, PKGBUILD via `make install`, portable tarball/.deb, RPM).
+
 ## v 1
 
 - **The penguin is now the app's face.** `packaging/penguin_bag_clean.svg` is installed as the application icon (`/usr/share/icons/hicolor/scalable/apps/tux-store.svg`, with `Icon=tux-store` in the desktop entry) in every packaging path (Makefile, PKGBUILD via `make install`, portable tarball/.deb, RPM). In the window itself it replaces the drawn three-bars: the side-menu button in the top-left corner now shows the penguin with its bag.

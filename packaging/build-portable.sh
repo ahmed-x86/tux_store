@@ -55,7 +55,7 @@ install -m755 "$BIN_DIR"/libtux_*.so "$DEB_ROOT/usr/lib/tux-store/"
 cp -r data/. "$DEB_ROOT/usr/share/tux-store/"
 install -m644 packaging/tux-store.desktop "$DEB_ROOT/usr/share/applications/tux-store.desktop"
 install -Dm644 packaging/penguin_bag_clean.svg \
-  "$DEB_ROOT/usr/share/icons/hicolor/scalable/apps/tux-store.svg"
+  "$DEB_ROOT/usr/share/icons/hicolor/scalable/apps/penguin_bag_clean.svg"
 install -Dm644 LICENSE "$DEB_ROOT/usr/share/doc/tux-store/copyright" 2>/dev/null || \
   { mkdir -p "$DEB_ROOT/usr/share/doc/tux-store"; cp LICENSE "$DEB_ROOT/usr/share/doc/tux-store/copyright"; }
 
