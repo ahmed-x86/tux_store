@@ -1,0 +1,13 @@
+{
+  "package": "kdenlive",
+  "flathub": "https://flathub.org/en/apps/org.kde.kdenlive",
+  "count": 8,
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "kdenlive"
+  }
+}

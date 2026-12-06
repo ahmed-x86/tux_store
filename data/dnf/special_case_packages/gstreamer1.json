@@ -1,0 +1,16 @@
+{
+  "package": "gstreamer1",
+  "addons": {
+    "Base plugins": "gstreamer1-plugins-base",
+    "Good plugins": "gstreamer1-plugins-good",
+    "Bad plugins (free)": "gstreamer1-plugins-bad-free"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "gstreamer1"
+  }
+}

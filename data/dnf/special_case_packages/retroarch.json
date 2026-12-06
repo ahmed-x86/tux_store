@@ -1,0 +1,16 @@
+{
+  "package": "retroarch",
+  "addons": {
+    "Game Boy / Game Boy Color (Gambatte)": "libretro-gambatte",
+    "NES (Nestopia)": "libretro-nestopia",
+    "PC Engine (Beetle PCE Fast)": "libretro-beetle-pce-fast"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "retroarch"
+  }
+}

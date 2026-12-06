@@ -1,0 +1,16 @@
+{
+  "package": "pipewire",
+  "addons": {
+    "ALSA compatibility": "pipewire-alsa",
+    "Session manager (WirePlumber)": "wireplumber",
+    "Graphical patchbay": "helvum"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "pipewire"
+  }
+}

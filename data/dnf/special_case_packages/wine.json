@@ -1,0 +1,15 @@
+{
+  "package": "wine",
+  "addons": {
+    "Wine Mono (.NET)": "wine-mono",
+    "Winetricks": "winetricks"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "wine"
+  }
+}

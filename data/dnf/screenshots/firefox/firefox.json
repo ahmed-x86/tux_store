@@ -1,0 +1,13 @@
+{
+  "package": "firefox",
+  "flathub": "https://flathub.org/en/apps/org.mozilla.firefox",
+  "count": 8,
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "firefox"
+  }
+}

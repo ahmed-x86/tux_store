@@ -1,0 +1,26 @@
+{
+  "package": "aspell",
+  "language_packs": {
+    "Ca": "aspell-ca",
+    "Cs": "aspell-cs",
+    "Da": "aspell-da",
+    "De": "aspell-de",
+    "El": "aspell-el",
+    "En": "aspell-en",
+    "Es": "aspell-es",
+    "Fr": "aspell-fr",
+    "It": "aspell-it",
+    "Nl": "aspell-nl",
+    "Pl": "aspell-pl",
+    "Ru": "aspell-ru",
+    "Sv": "aspell-sv"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "aspell"
+  }
+}

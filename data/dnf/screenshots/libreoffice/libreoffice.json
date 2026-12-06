@@ -1,0 +1,13 @@
+{
+  "package": "libreoffice",
+  "flathub": "https://flathub.org/en/apps/org.libreoffice.LibreOffice",
+  "count": 8,
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "libreoffice"
+  }
+}

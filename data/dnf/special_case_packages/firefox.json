@@ -1,0 +1,14 @@
+{
+  "package": "firefox",
+  "addons": {
+    "Language packs": "firefox-langpacks"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "firefox"
+  }
+}

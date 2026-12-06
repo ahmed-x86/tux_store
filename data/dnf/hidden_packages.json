@@ -1,7 +1,12 @@
 {
-  "note": "dnf-specific hidden packages. Empty by default: the dnf adapter does not hide anything it was not explicitly told to hide.",
+  "note": "dnf-specific hidden packages: Bible study apps that exist in Fedora repositories (same set as apt, dnf names verified).",
   "hide_in_installed": false,
-  "hidden_packages": [],
+  "hidden_packages": [
+    "xiphos",
+    "bibletime",
+    "sword",
+    "biblesync"
+  ],
   "package_manager": [
     "dnf"
   ]

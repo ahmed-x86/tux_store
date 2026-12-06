@@ -1,0 +1,13 @@
+{
+  "package": "blender",
+  "flathub": "https://flathub.org/en/apps/org.blender.Blender",
+  "count": 8,
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "blender"
+  }
+}

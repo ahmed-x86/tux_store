@@ -1,0 +1,20 @@
+{
+  "package": "hyphen",
+  "language_packs": {
+    "Dutch": "hyphen-nl",
+    "English": "hyphen-en",
+    "French": "hyphen-fr",
+    "German": "hyphen-de",
+    "Hungarian": "hyphen-hu",
+    "Italian": "hyphen-it",
+    "Spanish": "hyphen-es"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "hyphen"
+  }
+}

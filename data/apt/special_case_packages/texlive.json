@@ -1,6 +1,24 @@
 {
   "package": "texlive",
-  "language_packs": {},
+  "language_packs": {
+    "Arabic": "texlive-lang-arabic",
+    "Chinese": "texlive-lang-chinese",
+    "CJK (Chinese, Japanese, Korean)": "texlive-lang-cjk",
+    "Cyrillic": "texlive-lang-cyrillic",
+    "Czech and Slovak": "texlive-lang-czechslovak",
+    "English": "texlive-lang-english",
+    "European languages": "texlive-lang-european",
+    "French": "texlive-lang-french",
+    "German": "texlive-lang-german",
+    "Greek": "texlive-lang-greek",
+    "Italian": "texlive-lang-italian",
+    "Japanese": "texlive-lang-japanese",
+    "Korean": "texlive-lang-korean",
+    "Other languages": "texlive-lang-other",
+    "Polish": "texlive-lang-polish",
+    "Portuguese": "texlive-lang-portuguese",
+    "Spanish": "texlive-lang-spanish"
+  },
   "package_manager": [
     "apt"
   ],

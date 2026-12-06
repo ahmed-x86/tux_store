@@ -1,0 +1,30 @@
+{
+  "package": "texlive",
+  "language_packs": {
+    "Arabic": "texlive-collection-langarabic",
+    "Chinese": "texlive-collection-langchinese",
+    "CJK (Chinese, Japanese, Korean)": "texlive-collection-langcjk",
+    "Cyrillic": "texlive-collection-langcyrillic",
+    "Czech and Slovak": "texlive-collection-langczechslovak",
+    "English": "texlive-collection-langenglish",
+    "European languages": "texlive-collection-langeuropean",
+    "French": "texlive-collection-langfrench",
+    "German": "texlive-collection-langgerman",
+    "Greek": "texlive-collection-langgreek",
+    "Italian": "texlive-collection-langitalian",
+    "Japanese": "texlive-collection-langjapanese",
+    "Korean": "texlive-collection-langkorean",
+    "Other languages": "texlive-collection-langother",
+    "Polish": "texlive-collection-langpolish",
+    "Portuguese": "texlive-collection-langportuguese",
+    "Spanish": "texlive-collection-langspanish"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "texlive"
+  }
+}

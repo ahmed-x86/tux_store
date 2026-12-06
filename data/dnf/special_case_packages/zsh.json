@@ -1,0 +1,15 @@
+{
+  "package": "zsh",
+  "addons": {
+    "Syntax highlighting": "zsh-syntax-highlighting",
+    "Autosuggestions": "zsh-autosuggestions"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "zsh"
+  }
+}

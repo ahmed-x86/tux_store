@@ -11,6 +11,14 @@
         "https://raw.githubusercontent.com/alacritty/alacritty/master/extra/promo/alacritty-readme.png"
       ]
     },
+    "android-tools-adb": {
+      "theme": [
+        "android-tools",
+        "android-studio",
+        "android"
+      ],
+      "icon": "https://raw.githubusercontent.com/devicons/devicon/master/icons/android/android-original.svg"
+    },
     "audacious": {
       "file": "audacious.svg"
     },
@@ -94,6 +102,13 @@
         "gcc"
       ],
       "icon": "https://raw.githubusercontent.com/devicons/devicon/master/icons/gcc/gcc-original.svg"
+    },
+    "grub-pc": {
+      "theme": [
+        "grub",
+        "grub-customizer"
+      ],
+      "icon": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/master/Papirus/64x64/apps/grub-customizer.svg"
     },
     "handbrake": {
       "file": "handbrake.svg"

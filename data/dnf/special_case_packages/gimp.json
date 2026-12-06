@@ -1,0 +1,15 @@
+{
+  "package": "gimp",
+  "addons": {
+    "Gmic": "gmic",
+    "Resynthesizer": "gimp-resynthesizer"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "gimp"
+  }
+}

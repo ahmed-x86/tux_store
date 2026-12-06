@@ -1,0 +1,13 @@
+{
+  "package": "vlc",
+  "flathub": "https://flathub.org/en/apps/org.videolan.VLC",
+  "count": 8,
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "vlc"
+  }
+}

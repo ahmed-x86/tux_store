@@ -2,9 +2,6 @@
   "note": "Packages listed here are hidden across Tux Store (categories, groups, repositories, search, and Home).",
   "hide_in_installed": false,
   "hidden_packages": [
-    "nvidia",
-    "nvidia-lts",
-    "nvidia-dkms",
     "nvidia-open",
     "nvidia-open-lts",
     "nvidia-open-dkms",
@@ -13,23 +10,11 @@
     "nvidia-settings",
     "opencl-nvidia",
     "lib32-opencl-nvidia",
-    "Podman",
     "xiphos",
     "bibletime",
     "sword",
     "python-sword",
     "biblesync",
-    "diatheke",
-    "ezra-bible-app",
-    "ezra-bible-app-bin",
-    "openlp",
-    "bpbible",
-    "andbible",
-    "bibleedit",
-    "gnome-bible",
-    "theword",
-    "bible-kjv",
-    "Podman Compose",
     "podman-desktop"
   ]
 }

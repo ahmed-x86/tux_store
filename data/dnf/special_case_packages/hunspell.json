@@ -1,0 +1,31 @@
+{
+  "package": "hunspell",
+  "language_packs": {
+    "De": "hunspell-de",
+    "El": "hunspell-el",
+    "En Au": "hunspell-en-AU",
+    "En Ca": "hunspell-en-CA",
+    "En Gb": "hunspell-en-GB",
+    "En Us": "hunspell-en-US",
+    "Es Any": "hunspell-es",
+    "Fr": "hunspell-fr",
+    "He": "hunspell-he",
+    "Hu": "hunspell-hu",
+    "It": "hunspell-it",
+    "Nl": "hunspell-nl",
+    "Pl": "hunspell-pl",
+    "Ro": "hunspell-ro",
+    "Ru": "hunspell-ru",
+    "Pt Br": "hunspell-pt-BR",
+    "Sv": "hunspell-sv",
+    "Uk": "hunspell-uk"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "hunspell"
+  }
+}

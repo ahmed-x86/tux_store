@@ -1,0 +1,25 @@
+{
+  "package": "ibus",
+  "addons": {
+    "Chinese (Chewing)": "ibus-chewing",
+    "Chinese (LibPinyin)": "ibus-libpinyin",
+    "Chinese (Rime)": "ibus-rime",
+    "Chinese tables": "ibus-table-chinese",
+    "Extra table phrases": "ibus-table-extraphrase",
+    "Japanese (Anthy)": "ibus-anthy",
+    "Japanese (Mozc)": "ibus-mozc",
+    "Korean (Hangul)": "ibus-hangul",
+    "Korean (KKC)": "ibus-kkc",
+    "Vietnamese (Unikey)": "ibus-unikey",
+    "Table engines": "ibus-table",
+    "Typing booster": "ibus-typing-booster"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "ibus"
+  }
+}

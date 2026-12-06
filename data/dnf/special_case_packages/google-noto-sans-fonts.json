@@ -1,0 +1,17 @@
+{
+  "package": "google-noto-sans-fonts",
+  "addons": {
+    "CJK (Chinese, Japanese, Korean)": "google-noto-sans-cjk-fonts",
+    "Serif CJK": "google-noto-serif-cjk-fonts",
+    "Serif": "google-noto-serif-fonts",
+    "Emoji": "google-noto-color-emoji-fonts"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "google-noto-sans-fonts"
+  }
+}

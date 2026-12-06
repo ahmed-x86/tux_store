@@ -1,0 +1,16 @@
+{
+  "package": "moby-engine",
+  "addons": {
+    "Compose": "docker-compose",
+    "Buildx": "docker-buildx",
+    "CLI": "docker-cli"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "moby-engine"
+  }
+}

@@ -15,7 +15,9 @@
     "m17n languages": "fcitx5-m17n",
     "Extra table engines": "fcitx5-table-extra",
     "Other table engines": "fcitx5-table-other",
-    "Material theme": "fcitx5-material-color"
+    "Material theme": "fcitx5-material-color",
+    "Configuration tool": "fcitx5-configtool",
+    "Nord theme": "fcitx5-nord"
   },
   "package_manager": [
     "apt"

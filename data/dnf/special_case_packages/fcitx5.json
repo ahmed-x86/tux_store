@@ -1,0 +1,30 @@
+{
+  "package": "fcitx5",
+  "addons": {
+    "Chinese add-ons": "fcitx5-chinese-addons",
+    "Chinese (Chewing)": "fcitx5-chewing",
+    "Chinese (Rime)": "fcitx5-rime",
+    "Japanese (Anthy)": "fcitx5-anthy",
+    "Japanese (Mozc)": "fcitx5-mozc",
+    "Korean (Hangul)": "fcitx5-hangul",
+    "Korean (KKC)": "fcitx5-kkc",
+    "Vietnamese (Unikey)": "fcitx5-unikey",
+    "Thai (LibThai)": "fcitx5-libthai",
+    "Sinhala (Sayura)": "fcitx5-sayura",
+    "m17n languages": "fcitx5-m17n",
+    "Extra table engines": "fcitx5-table-extra",
+    "Other table engines": "fcitx5-table-other",
+    "Lua scripting": "fcitx5-lua",
+    "Configuration tool": "fcitx5-configtool",
+    "GTK module": "fcitx5-gtk",
+    "Qt module": "fcitx5-qt"
+  },
+  "package_manager": [
+    "dnf"
+  ],
+  "packages": {
+    "pacman": null,
+    "apt": null,
+    "dnf": "fcitx5"
+  }
+}

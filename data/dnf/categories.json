@@ -1,18 +1,107 @@
 {
-  "note": "Placeholder Home sections for dnf. Fedora/RHEL package names differ from Arch and Debian, so this list is deliberately short and only contains names that exist in a default Fedora Workstation repository set. Replace or extend it per distribution.",
+  "note": "Home sections for dnf, with Fedora package names verified against the Fedora repositories. Apps that only exist outside the default Fedora repositories (for example Steam from RPM Fusion) are left out.",
   "sections": [
     {
       "id": "for-you",
       "title": "For You",
       "packages": [
-        "firefox",
-        "thunderbird",
         "qbittorrent",
         "mpv",
-        "vlc",
+        "Thunar",
+        "fastfetch",
+        "lutris",
+        "mangohud",
+        "gamemode",
+        "rhythmbox",
+        "celluloid",
+        "gnome-calculator",
+        "gnome-calendar",
+        "baobab",
+        "filelight",
+        "bleachbit"
+      ],
+      "package_manager": [
+        "dnf"
+      ]
+    },
+    {
+      "id": "browsers",
+      "title": "Browsers",
+      "packages": [
+        "firefox",
+        "chromium",
+        "epiphany",
+        "falkon",
+        "qutebrowser",
+        "torbrowser-launcher",
+        "lynx",
+        "w3m"
+      ],
+      "package_manager": [
+        "dnf"
+      ]
+    },
+    {
+      "id": "communication",
+      "title": "Communication",
+      "packages": [
+        "thunderbird",
+        "evolution",
+        "geary",
+        "weechat",
+        "irssi",
+        "mumble"
+      ],
+      "package_manager": [
+        "dnf"
+      ]
+    },
+    {
+      "id": "design",
+      "title": "Design & Multimedia",
+      "packages": [
+        "blender",
         "gimp",
+        "kdenlive",
+        "audacity",
+        "inkscape",
+        "krita",
+        "obs-studio",
+        "vlc",
+        "shotcut",
+        "pitivi",
+        "flowblade",
+        "darktable",
+        "rawtherapee",
+        "digikam",
+        "mkvtoolnix-gui",
+        "lmms",
+        "ardour8",
+        "hydrogen",
+        "musescore",
+        "fontforge",
+        "scribus"
+      ],
+      "package_manager": [
+        "dnf"
+      ]
+    },
+    {
+      "id": "office",
+      "title": "Office & Productivity",
+      "packages": [
         "libreoffice",
-        "keepassxc"
+        "abiword",
+        "gnumeric",
+        "calligra",
+        "okular",
+        "zathura",
+        "evince",
+        "xournalpp",
+        "foliate",
+        "thunderbird",
+        "gscan2pdf",
+        "simple-scan"
       ],
       "package_manager": [
         "dnf"
@@ -22,14 +111,188 @@
       "id": "development",
       "title": "Development",
       "packages": [
+        "neovim",
+        "emacs",
+        "helix",
+        "kakoune",
+        "geany",
+        "kate",
         "git",
-        "vim-enhanced",
-        "tmux",
-        "htop",
-        "zsh",
+        "git-lfs",
+        "lazygit",
+        "gh",
+        "moby-engine",
+        "docker-cli",
+        "podman",
+        "docker-compose",
+        "docker-buildx",
         "gcc",
-        "make",
-        "python3"
+        "clang",
+        "rust",
+        "golang",
+        "python3",
+        "nodejs",
+        "nodejs-npm",
+        "pnpm",
+        "ruby",
+        "php",
+        "perl",
+        "lua",
+        "zig",
+        "julia",
+        "elixir",
+        "cmake",
+        "meson",
+        "ninja-build",
+        "gdb",
+        "lldb",
+        "valgrind",
+        "postgresql",
+        "mariadb-server",
+        "sqlite",
+        "valkey"
+      ],
+      "package_manager": [
+        "dnf"
+      ]
+    },
+    {
+      "id": "utilities",
+      "title": "Utilities",
+      "packages": [
+        "alacritty",
+        "kitty",
+        "foot",
+        "gnome-terminal",
+        "konsole",
+        "fish",
+        "zsh",
+        "btop",
+        "htop",
+        "fastfetch",
+        "ripgrep",
+        "fd-find",
+        "bat",
+        "eza",
+        "fzf",
+        "zoxide",
+        "jq",
+        "tmux",
+        "tar",
+        "unzip",
+        "zip",
+        "7zip",
+        "curl",
+        "wget2",
+        "rsync",
+        "ImageMagick",
+        "pandoc-cli",
+        "rclone",
+        "restic",
+        "flameshot",
+        "scrot",
+        "copyq",
+        "rofi",
+        "wofi",
+        "dmenu",
+        "feh",
+        "pavucontrol",
+        "redshift",
+        "gromit-mpx",
+        "gnome-calculator",
+        "gnome-calendar",
+        "baobab",
+        "filelight",
+        "bleachbit"
+      ],
+      "package_manager": [
+        "dnf"
+      ]
+    },
+    {
+      "id": "gaming",
+      "title": "Gaming",
+      "packages": [
+        "lutris",
+        "wine",
+        "wine-mono",
+        "winetricks",
+        "protontricks",
+        "mangohud",
+        "goverlay",
+        "gamemode",
+        "gamescope",
+        "retroarch",
+        "dolphin-emu",
+        "openrgb",
+        "piper",
+        "antimicrox"
+      ],
+      "package_manager": [
+        "dnf"
+      ]
+    },
+    {
+      "id": "security",
+      "title": "Security & Privacy",
+      "packages": [
+        "torbrowser-launcher",
+        "keepassxc",
+        "gnupg2",
+        "ufw",
+        "fail2ban",
+        "clamav",
+        "wireshark",
+        "nmap",
+        "nmap-ncat",
+        "lynis",
+        "rkhunter",
+        "chkrootkit",
+        "firejail",
+        "kleopatra",
+        "seahorse"
+      ],
+      "package_manager": [
+        "dnf"
+      ]
+    },
+    {
+      "id": "system",
+      "title": "System & Hardware",
+      "packages": [
+        "gparted",
+        "gnome-disk-utility",
+        "timeshift",
+        "snapper",
+        "btrfs-assistant",
+        "kernel-tools",
+        "powertop",
+        "thermald",
+        "tlp",
+        "lshw",
+        "hwinfo",
+        "dmidecode",
+        "inxi",
+        "mesa-libGL",
+        "vulkan-tools",
+        "opencl-headers",
+        "acpi",
+        "acpid",
+        "upower",
+        "cups",
+        "system-config-printer",
+        "hplip",
+        "bluez",
+        "bluez-tools",
+        "blueman",
+        "alsa-utils",
+        "pulseaudio",
+        "pipewire",
+        "wireplumber",
+        "xorg-x11-server-Xorg",
+        "xinput",
+        "xrandr",
+        "xdotool"
       ],
       "package_manager": [
         "dnf"

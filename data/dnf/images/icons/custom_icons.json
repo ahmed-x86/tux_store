@@ -1,4 +1,5 @@
 {
+  "libreoffice": "libreoffice-l10n",
   "package_manager": [
     "dnf"
   ]
