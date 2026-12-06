@@ -23,7 +23,6 @@ pub fn run(bus: Bus) -> Result<(), PlatformError> {
     ui.global::<Theme>().set_is_dark(cfg.dark);
     ui.global::<Theme>().set_reduce_motion(cfg.reduce_motion);
     ui.global::<Strings>().set_app_subtitle(format!("for {}", detect_distro_name()).into());
-    ui.set_engine(cfg.engine.key().into());
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
 
     let st = State::new(ui.as_weak(), bus);
@@ -54,7 +53,7 @@ pub fn run(bus: Bus) -> Result<(), PlatformError> {
     with_state(|st| {
         st.startup();
         // Deep links: `openpackage NAME`, `openpkgfile PATH`, and a bare
-        // `*.pkg.tar.*` path from the file manager's "Open With".
+        // local package file path from the file manager's "Open With".
         let mut args = std::env::args().skip(1);
         match args.next().as_deref() {
             Some("openpackage") => {
@@ -290,9 +289,8 @@ fn wire(ui: &MainWindow) {
 }
 
 fn is_local_pkg_arg(arg: &str) -> bool {
-    [".pkg.tar.zst", ".pkg.tar.xz", ".pkg.tar.gz", ".pkg.tar.bz2"]
-        .iter()
-        .any(|ext| arg.ends_with(ext))
+    let p = std::path::Path::new(arg);
+    p.is_file() && tux_prime_package_manager::detect_engine().is_valid_local_package(p)
 }
 
 fn detect_distro_name() -> String {

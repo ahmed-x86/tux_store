@@ -3,14 +3,13 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use tux_abi::paths;
-use tux_abi::Engine;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Config {
     #[serde(default = "default_dark")]
     pub dark: bool,
     #[serde(default)]
-    pub engine: Engine,
+    pub engine: Option<String>,
     /// Collapse UI animations and stop the Home carousel auto-advancing.
     #[serde(default)]
     pub reduce_motion: bool,
@@ -22,7 +21,11 @@ fn default_dark() -> bool {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { dark: true, engine: Engine::Direct, reduce_motion: false }
+        Config {
+            dark: true,
+            engine: None,
+            reduce_motion: false,
+        }
     }
 }
 

@@ -2,7 +2,7 @@
 
 const SUFFIXES: [&str; 6] = ["-git", "-bin", "-aur", "-patch", "-full", "-stable"];
 
-/// `"foo-bin-git"` → `"foo"` (iteratively strips AUR-style suffixes).
+/// `"foo-bin-git"` → `"foo"` (iteratively strips package-variant suffixes).
 pub fn sanitize(name: &str) -> &str {
     let mut n = name;
     loop {

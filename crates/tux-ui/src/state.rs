@@ -9,20 +9,22 @@
 use crate::console::ConsoleBuffer;
 use crate::convert;
 use crate::{
-    AppView, MainWindow, OpKind, OpPhase, UiDowngrade, UiFeaturedItem, UiInstallState, UiPackage,
-    UiPackageDetails, UiScriptInfo, UiScriptOption, UiSection, UiTaxonomyEntry,
+    AppView, MainWindow, OpKind, OpPhase, Strings, UiDowngrade, UiEngineOption, UiFeaturedItem,
+    UiInstallState, UiPackage, UiPackageDetails, UiScriptInfo, UiScriptOption, UiSection,
+    UiTaxonomyEntry,
 };
-use slint::{Image, Model, ModelRc, VecModel, Weak};
+use slint::{ComponentHandle, Image, Model, ModelRc, VecModel, Weak};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
-use tux_abi::text::{is_local_package_file_name, prettify_name};
+use tux_abi::text::prettify_name;
 use tux_abi::{
     Backend, BackendKind, Bus, Cover, DowngradeEntry, Engine, Feature, Message, Operation,
     Package, PackageDetails, RemoveMode, ScriptInfo, ScriptValues, ScriptViewData, Section,
     SpecialCase, Taxonomy, TaxonomyEntry, TaxonomyKind, UpdateEntry,
 };
+use tux_prime_package_manager::{BackendUiMeta, EngineOption};
 
 const FIRST_PAGE: usize = 35;
 const PAGE: usize = 20;
@@ -358,8 +360,11 @@ type BrowseTarget = (TaxonomyKind, String);
 pub struct State {
     ui: Weak<MainWindow>,
     bus: Bus,
-    /// Package-manager backend selected in Settings.
+    /// Package-manager sub-engine selected in Settings (when supported).
     engine: Engine,
+    active_engine_id: String,
+    engine_options: Vec<EngineOption>,
+    ui_meta: BackendUiMeta,
     /// What this machine can actually do; read-only for the UI.
     backend: Backend,
     /// Small non-blocking notes (invalid override, missing engine, detected
@@ -498,16 +503,37 @@ struct ScriptPage {
 
 impl State {
     pub fn new(ui: Weak<MainWindow>, bus: Bus) -> Self {
-        let (backend, mut notices) = tux_prime_package_manager::detect_with_notice();
-        let mut engine = crate::config::load().engine;
-        if engine == Engine::Libalpm && !cfg!(feature = "libalpm") {
-            engine = Engine::Direct;
-            notices.push("libalpm engine is unavailable in this build; using Direct (pacman commands).".into());
+        let (detected_engine, mut notices) = tux_prime_package_manager::detect_engine_with_notice();
+        let backend = Backend::new(detected_engine.kind());
+        let engine_options = detected_engine.available_engines();
+        let mut active_engine_id = detected_engine.active_engine_id();
+        let mut engine = Engine::from_key(&active_engine_id).unwrap_or(Engine::Direct);
+        if let Some(saved) = crate::config::load().engine {
+            if engine_options.iter().any(|opt| opt.id == saved) {
+                if let Some(notice) = detected_engine.set_engine_by_id(&saved) {
+                    notices.push(notice);
+                }
+                active_engine_id = detected_engine.active_engine_id();
+                if let Some(sub) = Engine::from_key(&active_engine_id) {
+                    engine = sub;
+                }
+            } else if saved == Engine::Libalpm.key()
+                && engine_options.iter().any(|opt| opt.id == Engine::Direct.key())
+            {
+                notices.push(
+                    "libalpm engine is unavailable in this build; using Direct (pacman commands)."
+                        .into(),
+                );
+            }
         }
+        let ui_meta = detected_engine.ui_metadata();
         State {
             ui,
             bus,
             engine,
+            active_engine_id,
+            engine_options,
+            ui_meta,
             backend,
             notices,
             icons: IconLru::default(),
@@ -582,12 +608,32 @@ impl State {
         ui.set_browse_packages(ModelRc::from(self.browse_packages.clone()));
         self.apply_backend(ui);
         ui.set_backend_notice(self.notices.join("  ·  ").into());
-        ui.set_engine_libalpm_available(cfg!(feature = "libalpm"));
-        ui.set_required_modules(match self.backend.kind {
-            tux_abi::BackendKind::Apt => "Backend modules: libtux_apt.so, libtux_search.so, libtux_install.so (all optional at load time)".into(),
-            tux_abi::BackendKind::Pacman | tux_abi::BackendKind::Libalpm => "Backend modules: libtux_search.so, libtux_install.so (libtux_apt.so optional)".into(),
-            _ => "Add-ons only: libtux_script.so is enough".into(),
-        });
+        ui.set_engine(self.active_engine_id.as_str().into());
+        let opts: Vec<UiEngineOption> = self
+            .engine_options
+            .iter()
+            .map(|o| UiEngineOption {
+                id: o.id.as_str().into(),
+                label: o.label.as_str().into(),
+                description: o.description.as_str().into(),
+            })
+            .collect();
+        ui.set_engine_options(ModelRc::from(Rc::new(VecModel::from(opts))));
+        ui.set_required_modules(self.ui_meta.required_modules_hint.as_str().into());
+        let strings = ui.global::<Strings>();
+        strings.set_console_title(self.ui_meta.console_title.as_str().into());
+        strings.set_no_install_plan(self.ui_meta.no_plan_message.as_str().into());
+        strings.set_meta_remove_note(self.ui_meta.meta_remove_hint.as_str().into());
+        match &self.ui_meta.foreign_filter_label {
+            Some(label) => {
+                strings.set_has_foreign_filter(true);
+                strings.set_filter_foreign(label.as_str().into());
+            }
+            None => {
+                strings.set_has_foreign_filter(false);
+                strings.set_filter_foreign("".into());
+            }
+        }
     }
 
     /// Show one more short note. Duplicates are ignored (several modules
@@ -1153,7 +1199,10 @@ impl State {
                         .filter(|e| e.id.starts_with("addon:"))
                         .count();
                     if custom == 0 {
-                        format!("{top} categories · {deep} subcategories · from AppStream")
+                        format!(
+                            "{top} categories · {deep} subcategories · {}",
+                            self.ui_meta.taxonomy_source_labels.categories
+                        )
                     } else {
                         format!(
                             "{top} categories · {deep} subcategories · {custom} add-on categories"
@@ -1161,15 +1210,17 @@ impl State {
                     }
                 }
                 BrowseSection::Groups => {
-                    format!("{top} entries · {} groups · from pacman", top + deep)
+                    format!(
+                        "{top} entries · {} groups · {}",
+                        top + deep,
+                        self.ui_meta.taxonomy_source_labels.groups
+                    )
                 }
                 BrowseSection::Repositories => {
-                    let source = if self.backend.kind == tux_abi::BackendKind::Apt {
-                        "from sources.list"
-                    } else {
-                        "from pacman.conf"
-                    };
-                    format!("{top} repositories · {source}")
+                    format!(
+                        "{top} repositories · {}",
+                        self.ui_meta.taxonomy_source_labels.repositories
+                    )
                 }
             };
             ui.set_browse_section(match self.browse_section {
@@ -2065,22 +2116,35 @@ impl State {
     /// The Engine setting changed: persist it, tell the backends, and refresh
     /// everything that was answered by the old engine.
     pub fn set_engine(&mut self, key: &str) {
-        let Some(engine) = Engine::from_key(key) else {
-            return;
-        };
-        if engine == Engine::Libalpm && !cfg!(feature = "libalpm") {
-            self.push_notice("libalpm engine is unavailable in this build; using Direct (pacman commands).".into());
+        if !self.engine_options.iter().any(|opt| opt.id == key) {
+            if key == Engine::Libalpm.key()
+                && self
+                    .engine_options
+                    .iter()
+                    .any(|opt| opt.id == Engine::Direct.key())
+            {
+                self.push_notice(
+                    "libalpm engine is unavailable in this build; using Direct (pacman commands)."
+                        .into(),
+                );
+            }
             return;
         }
-        if engine == self.engine {
+        if key == self.active_engine_id {
             return;
         }
-        self.engine = engine;
+        self.active_engine_id = key.to_string();
         let mut cfg = crate::config::load();
-        cfg.engine = engine;
+        cfg.engine = Some(key.to_string());
         crate::config::save(&cfg);
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_engine(key.into());
+        }
 
-        self.bus.publish(&Message::EngineChanged { engine });
+        if let Some(engine) = Engine::from_key(key) {
+            self.engine = engine;
+            self.bus.publish(&Message::EngineChanged { engine });
+        }
         self.request_home();
         self.refresh_installed();
         self.request_updates();
@@ -2131,7 +2195,14 @@ impl State {
             p.is_file()
                 && p.file_name()
                     .and_then(|n| n.to_str())
-                    .is_some_and(is_local_package_file_name)
+                    .is_some_and(|name| {
+                        !name.chars().any(|c| c.is_control() || c == '/' || c == '\\')
+                            && self
+                                .ui_meta
+                                .local_pkg_extensions
+                                .iter()
+                                .any(|ext| name.strip_suffix(ext).is_some_and(|s| !s.is_empty()))
+                    })
                 && !p.to_string_lossy().chars().any(|c| c.is_control())
         });
         if !valid {

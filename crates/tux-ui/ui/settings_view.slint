@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
+import { UiEngineOption } from "types.slint";
 import { PillButton, TopBar } from "components.slint";
 
 component ChoiceButton inherits Rectangle {
@@ -75,8 +76,8 @@ export component SettingsView inherits Rectangle {
     in property <string> app-version;
     in property <string> cache-status;
     in property <string> engine;
+    in property <[UiEngineOption]> engine-options;
     in property <bool> engine-enabled: true;
-    in property <bool> engine-libalpm-available: true;
     in property <string> backend-message;
     in property <string> required-modules;
     callback back-clicked();
@@ -157,19 +158,12 @@ export component SettingsView inherits Rectangle {
                             SettingRow {
                                 title: Strings.settings-engine;
                                 subtitle: Strings.settings-engine-desc;
-                                ChoiceButton {
-                                    label: Strings.engine-direct;
+                                for opt in root.engine-options : ChoiceButton {
+                                    label: opt.label;
                                     width: 150px;
-                                    selected: root.engine == "direct";
+                                    selected: root.engine == opt.id;
                                     enabled: root.engine-enabled;
-                                    clicked => { root.engine-selected("direct"); }
-                                }
-                                if root.engine-libalpm-available : ChoiceButton {
-                                    label: Strings.engine-libalpm;
-                                    width: 110px;
-                                    selected: root.engine == "libalpm";
-                                    enabled: root.engine-enabled;
-                                    clicked => { root.engine-selected("libalpm"); }
+                                    clicked => { root.engine-selected(opt.id); }
                                 }
                             }
                             if root.required-modules != "" : Text {

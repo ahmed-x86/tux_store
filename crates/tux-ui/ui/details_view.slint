@@ -1001,24 +1001,24 @@ export component DetailsView inherits Rectangle {
                             RemoveOption {
                                 title: Strings.uninstall-basic-title;
                                 description: Strings.uninstall-basic-desc;
-                                clicked => { root.show-uninstall-modal = false; root.remove-clicked("-R"); }
+                                clicked => { root.show-uninstall-modal = false; root.remove-clicked("basic"); }
                             }
                             RemoveOption {
                                 title: Strings.uninstall-reset-title;
                                 description: Strings.uninstall-reset-desc;
-                                clicked => { root.show-uninstall-modal = false; root.remove-clicked("-Rn"); }
+                                clicked => { root.show-uninstall-modal = false; root.remove-clicked("reset"); }
                             }
                             RemoveOption {
                                 title: Strings.uninstall-clean-title;
                                 description: Strings.uninstall-clean-desc;
-                                clicked => { root.show-uninstall-modal = false; root.remove-clicked("-Rs"); }
+                                clicked => { root.show-uninstall-modal = false; root.remove-clicked("clean"); }
                             }
                             RemoveOption {
                                 title: Strings.uninstall-force-title;
                                 description: Strings.uninstall-force-desc;
                                 accent: Theme.red;
                                 outlined: true;
-                                clicked => { root.show-uninstall-modal = false; root.remove-clicked("-Rdd"); }
+                                clicked => { root.show-uninstall-modal = false; root.remove-clicked("force"); }
                             }
                             RemoveOption {
                                 title: Strings.uninstall-complete-title;
@@ -1026,7 +1026,7 @@ export component DetailsView inherits Rectangle {
                                 accent: Theme.green;
                                 outlined: true;
                                 emphasized: true;
-                                clicked => { root.show-uninstall-modal = false; root.remove-clicked("-Rns"); }
+                                clicked => { root.show-uninstall-modal = false; root.remove-clicked("complete"); }
                             }
                         }
                     }

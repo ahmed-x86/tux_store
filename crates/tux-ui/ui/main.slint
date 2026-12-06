@@ -2,7 +2,7 @@ import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
          UiInstallState, UiAddon, UiSpecialCase, UiUpdate, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
-         UiTaxonomyEntry } from "types.slint";
+         UiTaxonomyEntry, UiEngineOption } from "types.slint";
 import { TabButton, TopBar, ConsoleOverlay, ScriptDialog, DowngradeDialog,
          VScrollBar, ToTopButton, MenuRow, UnsupportedState } from "components.slint";
 import { HomeTab } from "home_tab.slint";
@@ -17,7 +17,7 @@ import { BrowseView } from "browse_view.slint";
 // Everything Rust needs to name must be re-exported from the main file.
 export { Theme, Strings, AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
          UiInstallState, UiAddon, UiSpecialCase, UiUpdate, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
-         UiTaxonomyEntry }
+         UiTaxonomyEntry, UiEngineOption }
 
 export component MainWindow inherits Window {
     title: Strings.app-name;
@@ -92,6 +92,7 @@ export component MainWindow inherits Window {
     in property <string> app-version;
     in property <string> cache-status;
     in-out property <string> engine;
+    in property <[UiEngineOption]> engine-options;
 
     // ── package-manager backend capabilities (read-only, set from Rust) ──
     in property <bool> backend-supported: true;
@@ -101,7 +102,6 @@ export component MainWindow inherits Window {
     in property <bool> can-remove: true;
     in property <bool> can-update: true;
     in property <bool> engine-enabled: true;
-    in property <bool> engine-libalpm-available: true;
     in property <string> required-modules;
 
     // ── side menu ──
@@ -514,8 +514,8 @@ export component MainWindow inherits Window {
         app-version: root.app-version;
         cache-status: root.cache-status;
         engine: root.engine;
+        engine-options: root.engine-options;
         engine-enabled: root.engine-enabled;
-        engine-libalpm-available: root.engine-libalpm-available;
         backend-message: root.backend-message;
         required-modules: root.required-modules;
         back-clicked => { root.view = AppView.main; }

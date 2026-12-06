@@ -201,11 +201,11 @@ impl RemoveMode {
 
     pub fn from_flag(flag: &str) -> Option<Self> {
         Some(match flag {
-            "-R" => RemoveMode::Basic,
-            "-Rn" => RemoveMode::Reset,
-            "-Rs" => RemoveMode::Clean,
-            "-Rdd" => RemoveMode::Force,
-            "-Rns" => RemoveMode::Complete,
+            "-R" | "basic" => RemoveMode::Basic,
+            "-Rn" | "reset" => RemoveMode::Reset,
+            "-Rs" | "clean" => RemoveMode::Clean,
+            "-Rdd" | "force" => RemoveMode::Force,
+            "-Rns" | "complete" => RemoveMode::Complete,
             _ => return None,
         })
     }

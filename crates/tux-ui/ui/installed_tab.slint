@@ -39,7 +39,7 @@ export component InstalledTab inherits Rectangle {
             spacing: 8px;
             FilterChip { label: Strings.filter-all; active: root.source-filter == 0; clicked => { root.source-filter = 0; } }
             FilterChip { label: Strings.filter-official; active: root.source-filter == 1; clicked => { root.source-filter = 1; } }
-            FilterChip { label: Strings.filter-foreign; active: root.source-filter == 2; clicked => { root.source-filter = 2; } }
+            if Strings.has-foreign-filter : FilterChip { label: Strings.filter-foreign; active: root.source-filter == 2; clicked => { root.source-filter = 2; } }
             FilterChip { label: Strings.filter-addons; active: root.source-filter == 3; clicked => { root.source-filter = 3; } }
             Rectangle { horizontal-stretch: 1; }
             SearchBox {

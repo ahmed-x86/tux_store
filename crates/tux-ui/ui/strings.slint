@@ -45,7 +45,7 @@ export global Strings {
 
     // ── Shared components ──────────────────────────────────────────────────
     out property <string> show-more: "Show more";
-    out property <string> console-title: "pacman output";
+    in-out property <string> console-title: "Output";
     out property <string> console-button: "Console";
 
     out property <string> op-uninstalling: "Uninstalling…";
@@ -106,8 +106,8 @@ export global Strings {
         "These values come from commands in a script that is not part of Tux Store.";
     out property <string> show-window: "Show window";
     out property <string> calculating-download: "Calculating download size…";
-    out property <string> no-install-plan:
-        "pacman could not build an install plan for this package (it is probably not in the official repositories).";
+    in-out property <string> no-install-plan:
+        "Could not build an install plan for this package (it may not be in the configured repositories).";
     out property <string> legend-needed-prefix: "Needed while installing: ";
     out property <string> legend-free-prefix: "Free space on /: ";
     out property <string> stat-total-download: "Total Download";
@@ -142,7 +142,7 @@ export global Strings {
     out property <string> meta-contains-prefix: "Contains ";
     out property <string> meta-contains-suffix: " packages";
     out property <string> meta-missing-prefix: "Missing members: ";
-    out property <string> meta-remove-note: "Removing the meta package alone leaves its members installed. Use Complete (-Rns) to also remove members that nothing else needs and that were not installed explicitly.";
+    in-out property <string> meta-remove-note: "Removing the meta package alone leaves its members installed. Use Complete Uninstall to also remove members that nothing else needs and that were not installed explicitly.";
     out property <string> install-meta-prefix: "Install ";
     out property <string> install-meta-suffix: " packages";
     out property <string> suggestions: "Apps you might like";
@@ -191,7 +191,8 @@ export global Strings {
     out property <string> filter-individual: "Individual";
     out property <string> filter-groups-placeholder: "Filter groups…";
     out property <string> filter-official: "Official & Extra";
-    out property <string> filter-foreign: "AUR & Foreign";
+    in-out property <bool> has-foreign-filter: false;
+    in-out property <string> filter-foreign: "";
     out property <string> filter-addons: "Add-ons";
     out property <string> repo-active-label: "Active Repositories";
     out property <string> repo-available-label: "Available Packages";
@@ -227,9 +228,7 @@ export global Strings {
     out property <string> settings-engine-section: "PACKAGE ENGINE";
     out property <string> settings-engine: "Engine";
     out property <string> settings-engine-desc:
-        "How Tux Store asks the package manager questions and runs transactions. Direct commands start a process per operation; libalpm talks to the library directly; apt uses apt-cache / apt-get / dpkg.";
-    out property <string> engine-direct: "Direct pacman";
-    out property <string> engine-libalpm: "libalpm";
+        "How Tux Store queries the package manager and runs transactions for your system.";
     out property <string> settings-storage: "STORAGE";
     out property <string> settings-cache: "Cache";
     out property <string> settings-cache-desc:
