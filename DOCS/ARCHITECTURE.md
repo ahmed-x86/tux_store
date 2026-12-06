@@ -42,7 +42,7 @@ See the table in [README.md](README.md#module-map).
 ## The host (`tux-store`)
 
 1. Chooses the module directory: `$TUX_MODULE_DIR`, the executable's directory, then `<exe>/../lib/tux-store`.
-2. `dlopen`s every `libtux_*.so` there (sorted by name), checks `tux_module_abi_version()` and calls `tux_module_create(&HostApi)`.
+2. Detects the package manager once, then `dlopen`s only the modules that machine needs: the core modules plus any module whose name matches the active backend (`libtux_apt.so` on apt, `libtux_dnf.so` on dnf). A stale backend module for another manager is ignored *before* `dlopen`. Every selected file is checked with `tux_module_abi_version()` and then `tux_module_create(&HostApi)` is called.
 3. Finds the module whose `tux_module_main_loop()` is 1 (the UI) and calls its `tux_module_run()` on the main thread. It blocks until the window closes.
 4. Marks every module not-alive (so no more messages are delivered), then destroys them in reverse order.
 
@@ -122,5 +122,5 @@ the source tree.
 1. Create `crates/tux-foo` with `crate-type = ["cdylib"]` and a dependency on `tux-abi`.
 2. `impl Module for Foo { fn create(bus) …; fn on_message(&self, msg) … }`
 3. Put `tux_abi::export_module!(Foo, "foo");` in the crate root (`lib.rs`).
-4. Add the crate to the workspace `members`. The host picks up `libtux_foo.so` by file name.
+4. Add the crate to the workspace `members`. The host picks up `libtux_foo.so` by file name. If `foo` is a package-manager key (`apt`, `dnf`, …), the module is backend-specific and only loads when that backend is active.
 5. New message kinds go into `tux_abi::message::Message` (see [MESSAGE_BUS.md](MESSAGE_BUS.md)).

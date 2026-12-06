@@ -44,7 +44,7 @@
 ## المضيف (`tux-store`)
 
 1. يختار دليل الوحدات: `$TUX_MODULE_DIR`، ثم دليل الملف التنفيذي، ثم `<exe>/../lib/tux-store`.
-2. يستدعي `dlopen` لكل ملف `libtux_*.so` موجود هناك (مرتّباً بالاسم)، ويتحقق من `tux_module_abi_version()` ثم يستدعي `tux_module_create(&HostApi)`.
+2. يكتشف مدير الحزم مرة واحدة، ثم يستدعي `dlopen` للوحدات التي تحتاجها الآلة فقط: الوحدات الأساسية وأي وحدة يطابق اسمها الـ backend النشط (`libtux_apt.so` على apt و`libtux_dnf.so` على dnf). أي وحدة backend قديمة لمدير آخر تُتجاهَل **قبل** `dlopen`. ولكل ملف مختار يتحقق من `tux_module_abi_version()` ثم يستدعي `tux_module_create(&HostApi)`.
 3. يجد الوحدة التي تُعيد `tux_module_main_loop()` القيمة 1 (واجهة المستخدم) ويستدعي `tux_module_run()` خاصتها على الخيط الرئيسي. ويبقى محجوزاً حتى إغلاق النافذة.
 4. يُعلّم كل وحدة بأنها غير حيّة (حتى لا تُسلَّم رسائل أخرى)، ثم يدمرها بترتيب معكوس.
 
@@ -118,5 +118,5 @@ tux_module_destroy(void*)
 1. أنشئ `crates/tux-foo` مع `crate-type = ["cdylib"]` واعتمادية على `tux-abi`.
 2. `impl Module for Foo { fn create(bus) …; fn on_message(&self, msg) … }`
 3. ضع `tux_abi::export_module!(Foo, "foo");` في جذر الحزمة (`lib.rs`).
-4. أضف الحزمة إلى `members` في مساحة العمل. يلتقط المضيف `libtux_foo.so` بالاسم.
+4. أضف الحزمة إلى `members` في مساحة العمل. يلتقط المضيف `libtux_foo.so` بالاسم. وإذا كان `foo` مفتاح مدير حزم (`apt`، `dnf`، …) فالوحدة خاصة بهذا الـ backend ولا تُحمَّل إلا عندما يكون هو النشط.
 5. تُضاف أنواع الرسائل الجديدة إلى `tux_abi::message::Message` (راجع [MESSAGE_BUS.md](MESSAGE_BUS.md)).

@@ -6,12 +6,51 @@ use std::ffi::{c_char, c_void, CStr};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
-use tux_abi::{paths, HostApi};
+use tux_abi::{paths, BackendKind, HostApi};
 
-/// Directories searched for modules, first hit wins:
+/// What to do with one `libtux_*.so` before calling `dlopen`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Selection {
+    /// A core module, or a module for the backend that is active now.
+    Load,
+    /// A backend-specific module, but another backend is active.
+    OtherBackend(BackendKind),
+    /// A linked helper library that happens to be built as a cdylib
+    /// (`libtux_libalpm.so`); it exports no module entry points.
+    NotAModule,
+}
+
+/// Module name from the file stem: `libtux_search.so` → `search`.
+pub fn module_key(path: &Path) -> Option<&str> {
+    path.file_stem()?.to_str()?.strip_prefix("libtux_")
+}
+
+/// Pick only the modules this machine needs.
+///
+/// Backend adapters are named after their backend key (`libtux_apt.so`,
+/// `libtux_dnf.so`), so an old file left in the build directory is not loaded
+/// on a machine running another manager. Everything else is a core module
+/// (ui, search, install, script, thumbnail) and is always considered.
+pub fn select(path: &Path, active: BackendKind) -> Selection {
+    match module_key(path) {
+        // tux-libalpm is linked into the host and the modules as an rlib. Its
+        // cdylib is a build byproduct, not a bus module.
+        Some("libalpm") => Selection::NotAModule,
+        Some(key) => match BackendKind::from_key(key) {
+            Some(kind) if kind != active => Selection::OtherBackend(kind),
+            _ => Selection::Load,
+        },
+        None => Selection::Load,
+    }
+}
+
+/// Directories searched for modules, first useful hit wins:
 /// `$TUX_MODULE_DIR`, the executable's own directory (cargo build tree),
 /// `<exe>/../lib/tux-store` (installed prefix).
-pub fn module_dir() -> Option<PathBuf> {
+///
+/// A directory that only contains modules for another backend is skipped, so
+/// stale files cannot hide the real module set.
+pub fn module_dir(active: BackendKind) -> Option<PathBuf> {
     let exe = paths::exe_dir();
     let mut candidates = Vec::new();
     if let Some(p) = std::env::var_os("TUX_MODULE_DIR") {
@@ -19,7 +58,9 @@ pub fn module_dir() -> Option<PathBuf> {
     }
     candidates.push(exe.clone());
     candidates.push(exe.join("../lib").join(paths::APP_DIR));
-    candidates.into_iter().find(|d| !list_modules(d).is_empty())
+    candidates
+        .into_iter()
+        .find(|d| list_modules(d).iter().any(|p| select(p, active) == Selection::Load))
 }
 
 pub fn list_modules(dir: &Path) -> Vec<PathBuf> {
@@ -91,4 +132,42 @@ pub unsafe fn load(path: &Path, api: &HostApi) -> Result<LoadedModule, String> {
 
 pub fn into_arc(m: LoadedModule) -> Arc<LoadedModule> {
     Arc::new(m)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn core_modules_load_for_every_backend() {
+        for name in ["ui", "search", "install", "script", "thumbnail"] {
+            let path = PathBuf::from(format!("/modules/libtux_{name}.so"));
+            assert_eq!(select(&path, BackendKind::Pacman), Selection::Load);
+            assert_eq!(select(&path, BackendKind::Apt), Selection::Load);
+        }
+    }
+
+    #[test]
+    fn backend_modules_require_the_matching_backend() {
+        let apt = PathBuf::from("/modules/libtux_apt.so");
+        let dnf = PathBuf::from("/modules/libtux_dnf.so");
+
+        assert_eq!(
+            select(&apt, BackendKind::Pacman),
+            Selection::OtherBackend(BackendKind::Apt)
+        );
+        assert_eq!(select(&apt, BackendKind::Apt), Selection::Load);
+        assert_eq!(
+            select(&dnf, BackendKind::Pacman),
+            Selection::OtherBackend(BackendKind::Dnf)
+        );
+        assert_eq!(select(&dnf, BackendKind::Dnf), Selection::Load);
+    }
+
+    #[test]
+    fn libalpm_cdylib_is_never_treated_as_a_bus_module() {
+        let path = PathBuf::from("/modules/libtux_libalpm.so");
+        assert_eq!(select(&path, BackendKind::Pacman), Selection::NotAModule);
+        assert_eq!(select(&path, BackendKind::Libalpm), Selection::NotAModule);
+    }
 }

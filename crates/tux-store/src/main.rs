@@ -85,15 +85,45 @@ fn main() -> ExitCode {
         };
     }
 
-    let hub = Hub::leak(log_level_from_env());
+    let log_level = log_level_from_env();
+    let hub = Hub::leak(log_level);
     let api = hub.api();
 
-    let Some(dir) = loader::module_dir() else {
+    // Detect the package manager once, before touching any module. Optional
+    // backend modules are only loaded when they match it; this keeps stale
+    // libtux_apt.so / libtux_dnf.so files out of a pacman process (and vice
+    // versa) instead of merely skipping them after dlopen.
+    let active_backend = tux_prime_package_manager::detect().kind;
+
+    let Some(dir) = loader::module_dir(active_backend) else {
         eprintln!("tux-store: no libtux_*.so modules found next to the executable.\nBuild everything with `cargo build --release` (or set TUX_MODULE_DIR).");
         return ExitCode::FAILURE;
     };
 
     for path in loader::list_modules(&dir) {
+        match loader::select(&path, active_backend) {
+            loader::Selection::Load => {}
+            loader::Selection::OtherBackend(kind) => {
+                if log_level >= 4 {
+                    eprintln!(
+                        "[host] skipped {}: it belongs to {}, active backend is {}",
+                        path.file_name().and_then(|n| n.to_str()).unwrap_or("?"),
+                        kind.display_name(),
+                        active_backend.display_name()
+                    );
+                }
+                continue;
+            }
+            loader::Selection::NotAModule => {
+                if log_level >= 4 {
+                    eprintln!(
+                        "[host] skipped {}: linked helper library, not a module",
+                        path.file_name().and_then(|n| n.to_str()).unwrap_or("?")
+                    );
+                }
+                continue;
+            }
+        }
         // SAFETY: we only load files named libtux_*.so from the module dir.
         match unsafe { loader::load(&path, &api) } {
             Ok(m) => {
