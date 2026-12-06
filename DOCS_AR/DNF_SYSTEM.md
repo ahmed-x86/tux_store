@@ -72,27 +72,24 @@
 | Force | `dnf remove -y --skip-broken -- pkg` **أو** `rpm -e --nodeps -- pkg` |
 | Complete | إزالة + `dnf autoremove -y` + تنظيف `%config` |
 
-## أي مكتبة تقوم بالعمل
+## الحزمة التي تقوم بالعمل
 
-`libtux_dnf.so` وحدة ناقل **اختيارية** تُصدّرها الحزمة
-`crates/tux-dnf-module` (باسم الوحدة `"dnf"`). وتُعلن فقط أن مكيّف dnf
-مثبّت. أمّا الاستعلامات غير القابلة للكتابة والمعاملات الفعلية فتجري في
-مكتبة `tux-dnf` rlib المرتبطة بـ `libtux_search.so` و
-`libtux_install.so`؛ والمضيف يحمّل كل `libtux_*.so` عند الإمكان، لذا يمكن
-لتثبيت pacman فقط أن يحذف `libtux_dnf.so`.
+يعيش كل منطق dnf/rpm داخل الحزمة القانونية الواحدة `crates/tux-dnf/`
+(`DnfEngine` المنفّذة لـ `PackageEngine`)، والموجّهة عبر `tux-prime-package-manager`.
+لا توجد حزمة منفصلة باسم `tux-dnf-module` أو `libtux_dnf.so`.
 
 `tux-dnf` **لا يربط أي مكتبة C**: لا `librpm` ولا `libdnf`. كل شيء أمر
-فرعي `dnf` / `rpm` أو قراءة ملف عادية، فالبناء المحمول يبقى بلا `NEEDED`
+فرعي `dnf` / `rpm` (مع إنهاء صيغ `--qf` بـ `\n` لدعم DNF5، ودعم مخرجات
+DNF4 وDNF5 في `group list` / `group info`، والرجوع تلقائيًا إلى `pkexec env ...`
+عند غياب `script`) أو قراءة ملف عادية، فالبناء المحمول يبقى بلا `NEEDED`
 جديدة. مقارنة الإصدارات منقولة بلغة Rust خالصة من `rpmvercmp`
 (`epoch:version-release` و`~` و`^`).
 
 ## `TUX_BACKEND=dnf`
 
-يُقبل التجاوز فقط إذا كان dnf موجودًا فعلًا (`dnf` في `$PATH`، أو
+يُقبل التجاوز فقط إذا كان dnf موجودًا فعلًا (`dnf` أو `dnf5` في `$PATH`، أو
 `/var/lib/rpm`). وإلا يُعرض إشعار واحد غير حاجب ويعمل الكشف التلقائي.
 وبدون تجاوز، يفحص الكشف pacman أولًا، ثم apt، ثم dnf، ثم zypper / nix.
-وعلى dnf يعرض سطر «وحدات الخلفية» الملفات `libtux_dnf.so` و
-`libtux_search.so` و `libtux_install.so` كاختيارية عند التحميل.
 
 ## البيانات الخاصة بكل خلفية
 
@@ -110,5 +107,5 @@
   (`null` = لا اسم dnf بعد)؛
 - فئات الإضافات والحزم الخاصة، التي تحمل `package_manager`.
 
-الأسماء المنسّقة التي لا يستطيع dnf حلّها تصبح كائن `aur`-label بدل كسر
-رفّ. راجع [PACKAGE_MODEL.md](PACKAGE_MODEL.md) للنوع المشترك.
+الأسماء المنسّقة التي لا يستطيع dnf حلّها تصبح كائن `external` بدل كسر
+رفّ (ولا تُوسَم أبدًا بـ `aur`). راجع [PACKAGE_MODEL.md](PACKAGE_MODEL.md) للنوع المشترك.

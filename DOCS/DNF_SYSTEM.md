@@ -15,8 +15,9 @@ and `Capabilities` and dispatches to the `tux-dnf` adapter.
   --userinstalled` joined with `rpm -qa`).
 - Repositories, read from `/etc/yum.repos.d/*.repo`, and AppStream
   categories.
-- **Groups** from dnf's comps data (`dnf group list --ids` + `dnf group
-  info`), collapsed into families with `data/dnf/group-families.json`.
+- **Groups** from dnf's comps data (`dnf group list --ids` / `dnf group list`
+  + `dnf group info`, supporting both DNF4 and DNF5 output formats), collapsed
+  into families with `data/dnf/group-families.json`.
 - Downgrades: installed packages whose local version is newer than the
   enabled-repository version (`dnf repoquery` + epoch/tilde/caret-aware
   `rpmvercmp`). `downgrade` is on in `Capabilities::DNF`.
@@ -24,10 +25,11 @@ and `Capabilities` and dispatches to the `tux-dnf` adapter.
 - Meta packages are recognised from rpm data, not a name list: a package with
   real requirements whose `%{SIZE}` is at most 8 KiB, or that is a member of a
   comps group. See `is_meta_from_dnf_parts`.
-- Local package files: `tux-store openpkgfile foo.rpm` reads the header with
-  `rpm -qp` and installs it with `dnf install`. The query path works, but the
-  UI's file-open allow-list is still pacman-only, so opening a `.rpm` from the
-  file manager is not wired yet (the same limitation apt's `.deb` path has).
+- Local package files: `tux-store openpkgfile foo.rpm` and file-manager "Open
+  With" validate `.rpm` via `DnfEngine::is_valid_local_package`, read the
+  header with `rpm -qp`, and install via `dnf install`.
+- Settings > Package Engine shows only `DNF`; no Arch/AUR filter chips or
+  pacman strings are displayed.
 
 ## What does not work yet
 
@@ -68,28 +70,26 @@ The five UI flavours compose dnf/rpm commands; the exact table is in
 | Force | `dnf remove -y --skip-broken -- pkg` **or** `rpm -e --nodeps -- pkg` |
 | Complete | remove + `dnf autoremove -y` + `%config` cleanup |
 
-## Which library does the work
+## Which crate does the work
 
-`libtux_dnf.so` is an **optional** bus module exported by
-`crates/tux-dnf-module` (module name `"dnf"`). It only announces that the dnf
-adapter is installed. The actual read-only queries and transactions run in the
-`tux-dnf` rlib linked into `libtux_search.so` and `libtux_install.so`; the host
-loads every `libtux_*.so` opportunistically, so a pacman-only installation can
-simply leave `libtux_dnf.so` out.
+All dnf/rpm logic lives in the single canonical crate `crates/tux-dnf/`
+(`DnfEngine` implementing `PackageEngine`), routed through
+`tux-prime-package-manager`. There is no separate `tux-dnf-module` or
+`libtux_dnf.so` crate.
 
 `tux-dnf` links **no C library**: no `librpm`, no `libdnf`. Everything is a
-`dnf` / `rpm` subprocess or a plain file read, so the portable build stays free
-of new `NEEDED` entries. Version comparison is a pure-Rust port of
-`rpmvercmp` (`epoch:version-release`, `~`, `^`).
+`dnf` / `rpm` subprocess (with explicit `\n` terminators in `--qf` strings for
+DNF5 compatibility, and automatic fallback when `script` is not installed) or a
+plain file read, so the portable build stays free of new `NEEDED` entries.
+Version comparison is a pure-Rust port of `rpmvercmp`
+(`epoch:version-release`, `~`, `^`).
 
 ## `TUX_BACKEND=dnf`
 
-The override is honoured only when dnf is really present (`dnf` in `$PATH`, or
-`/var/lib/rpm`). Otherwise a single non-blocking notice is shown and automatic
-detection takes over. With no override, detection checks pacman first, then
-apt, then dnf, then zypper / nix. On dnf the "backend modules" line lists
-`libtux_dnf.so`, `libtux_search.so` and `libtux_install.so` as optional at load
-time.
+The override is honoured only when dnf is really present (`dnf` or `dnf5` in
+`$PATH`, or `/var/lib/rpm`). Otherwise a single non-blocking notice is shown and
+automatic detection takes over. With no override, detection checks pacman
+first, then apt, then dnf, then zypper / nix.
 
 ## Backend-aware data
 
@@ -106,5 +106,6 @@ different content live in the backend's own subfolder of `data/`, chosen by
   (`null` = no dnf name yet);
 - add-on categories and special-case packages, which carry `package_manager`.
 
-Curated names that dnf cannot resolve become an `aur`-labelled stub rather than
-breaking a shelf. See [PACKAGE_MODEL.md](PACKAGE_MODEL.md) for the shared type.
+Curated names that dnf cannot resolve become an `external`-labelled stub rather
+than breaking a shelf (never labelled `aur`). See
+[PACKAGE_MODEL.md](PACKAGE_MODEL.md) for the shared type.

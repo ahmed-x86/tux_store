@@ -2,23 +2,27 @@
 
 # القائمة الجانبية: المستودعات والمجموعات والتصنيفات
 
-الملفات: `crates/tux-taxonomy/src/lib.rs`, `crates/tux-pacman/src/taxonomy.rs`,
-`crates/tux-appstream/`, `data/pacman/group-families.json`, `data/pacman/addon_categories/`
+الملفات: `crates/tux-pacman/src/{taxonomy,taxonomy_state}.rs`،
+`crates/tux-dnf/src/taxonomy.rs`، `crates/tux-apt/src/taxonomy.rs`،
+`crates/tux-appstream/`، `data/pacman/group-families.json`،
+`data/pacman/addon_categories/`
 
 للقائمة الجانبية ثلاثة أقسام للتصفح. تُكتشف المستودعات والمجموعات وتصنيفات
-AppStream من الجهاز في وقت التشغيل؛ والتكوين الوحيد المُرسَل مع التطبيق هو
-`data/pacman/group-families.json` إضافةً إلى تصنيفات الإضافات المخصصة الاختيارية في
-`data/pacman/addon_categories/`. لا شيء منها قائمة مكتوبة يدويًا بالحزم.
+AppStream من الجهاز في وقت التشغيل عبر `PackageEngine::taxonomy_section(kind)`
+و`PackageEngine::taxonomy_packages(kind, id)` (عبر `tux-prime-package-manager`)؛
+والتكوين الوحيد المُرسَل مع التطبيق هو `<data_root>/group-families.json` إضافةً
+إلى تصنيفات الإضافات المخصصة الاختيارية في `<data_root>/addon_categories/`.
+لا شيء منها قائمة مكتوبة يدويًا بالحزم.
 
 ```
-Side menu
-├── Categories     AppStream catalogs + the system category tree + data/pacman/addon_categories/
-├── Groups         pacman -Sgg ∪ pacman -Qg, related names collapsed
-└── Repositories   pacman.conf + pacman -Sl
+Side menu (via PackageEngine)
+├── Categories     AppStream catalogs + system category tree + <data_root>/addon_categories/
+├── Groups         Arch: pacman -Sgg ∪ -Qg · Fedora: dnf comps groups · APT: Section groups
+└── Repositories   Arch: pacman.conf · Fedora: yum.repos.d · APT: sources.list*
 ```
 
-`tux-taxonomy::build()` يُجري الاكتشاف على خيط عامل. وتُحفظ النتيجة في الذاكرة
-إلى أن تُسقطها عملية تثبيت أو إزالة، أو انتهاء سكربت إضافة، أو تغيير المحرك.
+تبني كل خلفية اكتشافها وتحفظه مؤقتًا على خيط عامل، وتُسقِطه عند انتهاء عملية
+تثبيت أو إزالة أو سكربت إضافة أو تغيير المحرك عبر `invalidate_caches()`.
 
 ## المستودعات
 

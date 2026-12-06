@@ -99,7 +99,6 @@ impl PackageEngine for AddonsOnlyEngine {
             ),
             meta_remove_hint: "Removing the meta package alone leaves its members installed."
                 .into(),
-            foreign_filter_label: None,
             local_pkg_extensions: Vec::new(),
             required_modules_hint: "Add-ons only: libtux_script.so is enough".into(),
         }

@@ -71,14 +71,13 @@ baseline.
 override is validated against a real command/database; an absent manager
 produces one non-blocking banner ("pacman is not available on this machine;
 detecting automatically") and automatic detection takes over. On Ubuntu that
-means `apt` → `Capabilities::APT` when `libtux_apt.so` is shipped alongside
-the other modules (it is optional at load time); without that file the store
-falls back to `ADDONS_ONLY` and lists only scripts whose `package_manager` is
-`apt` or `any`. See [APT_SYSTEM.md](APT_SYSTEM.md).
+means `apt` → `Capabilities::APT`, routed through `tux-prime-package-manager`
+to `tux-apt` (which shells out to `apt-cache`/`apt-get`/`dpkg` and reads
+`/var/lib/dpkg/status`). See [APT_SYSTEM.md](APT_SYSTEM.md).
 
-On Fedora/RHEL the same tarball detects `dnf` → `Capabilities::DNF`; the
-optional `libtux_dnf.so` only announces the adapter, while the actual work is
-compiled into `libtux_search.so` / `libtux_install.so` and shells out to
-`dnf`/`rpm` (no `librpm`/`libdnf` link, so `check-portable.sh` sees no new
-`NEEDED` entries). If `libtux_dnf.so` is omitted the adapter still works; the
-module is not what enables it. See [DNF_SYSTEM.md](DNF_SYSTEM.md).
+On Fedora/RHEL the same tarball detects `dnf` → `Capabilities::DNF`, routed
+through `tux-prime-package-manager` to `tux-dnf` (which shells out to
+`dnf`/`rpm` with no `librpm`/`libdnf` link, so `check-portable.sh` sees no new
+`NEEDED` entries). Managers without an adapter (`zypper`, `nix`) open in
+`ADDONS_ONLY` mode and list only matching add-on scripts. See
+[DNF_SYSTEM.md](DNF_SYSTEM.md).

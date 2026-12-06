@@ -96,14 +96,16 @@ target/release/
 ├── libtux_ui.so           الواجهة (Slint)
 ├── libtux_search.so       الكتالوج والبحث والتفاصيل وقوائم المثبّت والتحديثات
 ├── libtux_thumbnail.so    الأيقونات وصور الأغلفة
-├── libtux_apt.so          وحدة apt اختيارية (استعلامات apt تعمل داخل libtux_search.so عبر tux-apt)
-├── libtux_dnf.so          وحدة dnf اختيارية (استعلامات dnf تعمل داخل libtux_search.so عبر tux-dnf)
+├── libtux_script.so       سكربتات الإضافات التفاعلية
 └── libtux_install.so      عمليات pacman / apt / dnf بصلاحيات root
 ```
 
 <div dir="rtl">
 
-لا تتفرّع `tux-search` و`tux-install` على الخلفية أبدًا: فهما يستدعيان سمة `PackageEngine` من `tux-prime-package-manager` فقط، وتبني `tux-backend` المحرك المناسب مرة واحدة عند بدء التشغيل (راجع [ENGINE_TRAIT.md](DOCS_AR/ENGINE_TRAIT.md)).
+لا تتفرّع `tux-ui` و`tux-search` و`tux-install` على الخلفية أبدًا: فهي تستدعي
+`tux-prime-package-manager` (`PackageEngine`) فقط، وهو الذي يكتشف مدير الحزم
+النشط مرة واحدة عند بدء التشغيل ويوجه الطلبات إلى `tux-pacman` أو
+`tux-libalpm` أو `tux-apt` أو `tux-dnf` (راجع [ENGINE_TRAIT.md](DOCS_AR/ENGINE_TRAIT.md)).
 
 التفاصيل تبدأ من [صفحة الوثائق الرئيسية](DOCS/README.md) (بالعربية: [DOCS_AR/README.md](DOCS_AR/README.md)).
 

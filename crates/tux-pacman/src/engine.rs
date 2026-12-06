@@ -80,7 +80,6 @@ impl PackageEngine for PacmanEngine {
             },
             no_plan_message: "pacman could not build an install plan for this package (it is probably not in the official repositories).".into(),
             meta_remove_hint: "Removing the meta package alone leaves its members installed. Use Complete (-Rns) to also remove members that nothing else needs and that were not installed explicitly.".into(),
-            foreign_filter_label: Some("AUR & Foreign".into()),
             local_pkg_extensions: vec![
                 ".pkg.tar.zst".into(),
                 ".pkg.tar.xz".into(),

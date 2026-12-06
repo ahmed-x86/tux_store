@@ -9,13 +9,15 @@ export component InstalledTab inherits Rectangle {
     in property <bool> has-more;
     in property <int> total;
     in-out property <string> filter;
+    // 0 All · 1 Add-ons · 2 Non add-ons. Rust filters the list; this
+    // component only reports the choice (see `type-filter-changed`).
+    in-out property <int> type-filter: 0;
     in property <int> refresh-tick: 0;
     callback filter-edited(string);
+    callback type-filter-changed(int);
     callback app-clicked(UiPackage);
     callback more-clicked();
     callback icons-needed(int, int);
-
-    private property <int> source-filter: 0;
 
     vertical-stretch: 1;
 
@@ -37,10 +39,9 @@ export component InstalledTab inherits Rectangle {
             padding-right: 24px;
             padding-bottom: 8px;
             spacing: 8px;
-            FilterChip { label: Strings.filter-all; active: root.source-filter == 0; clicked => { root.source-filter = 0; } }
-            FilterChip { label: Strings.filter-official; active: root.source-filter == 1; clicked => { root.source-filter = 1; } }
-            if Strings.has-foreign-filter : FilterChip { label: Strings.filter-foreign; active: root.source-filter == 2; clicked => { root.source-filter = 2; } }
-            FilterChip { label: Strings.filter-addons; active: root.source-filter == 3; clicked => { root.source-filter = 3; } }
+            FilterChip { label: Strings.filter-all; active: root.type-filter == 0; clicked => { root.type-filter = 0; root.type-filter-changed(0); } }
+            FilterChip { label: Strings.filter-addons; active: root.type-filter == 1; clicked => { root.type-filter = 1; root.type-filter-changed(1); } }
+            FilterChip { label: Strings.filter-non-addons; active: root.type-filter == 2; clicked => { root.type-filter = 2; root.type-filter-changed(2); } }
             Rectangle { horizontal-stretch: 1; }
             SearchBox {
                 text <=> root.filter;

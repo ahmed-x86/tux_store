@@ -76,11 +76,17 @@ UiDowngrade      { name, repo, local-version, repo-version, checked }
 
 ### `config.rs`, `links.rs`
 
-الإعداد هو `~/.config/tux-store/config.json` (`{"dark": true}`). و`links::package_url(repo, name)` يبني روابط archlinux.org / AUR / المرآة؛ و`links::open` يستخدم `xdg-open` وينتظر الابن.
+الإعداد هو `~/.config/tux-store/config.json` (`{"dark": true, "engine": ..., "reduce_motion": false}`). يُحقق حقل `engine` مقابل `PackageEngine::available_engines()` عند بدء التشغيل فلا يظهر `"direct"` أبدًا على الأنظمة غير المبنية على Arch. و`links::package_url(repo, name)` يفوّض إلى `tux_prime_package_manager::detect_engine().package_url(repo, name)`؛ و`links::open` يستخدم `xdg-open` وينتظر الابن.
+
+### فصل الواجهة عن الخلفية (`Settings`, `Browse`, `Installed`, `Console`)
+
+- تعرض `SettingsView` قائمة `engine-options: [UiEngineOption]` القادمة من `PackageEngine::available_engines()` (`Direct pacman` / `libalpm` على Arch، و`DNF` فقط على Fedora، و`APT` فقط على Debian/Ubuntu).
+- تأتي خصائص `Strings.console-title` و`Strings.no-install-plan` و`Strings.meta-remove-note` و`required-modules` وعناوين مصادر التصفح (`from AppStream`، `from dnf groups`، `from yum.repos.d`، `from sources.list`...) جميعها من `PackageEngine::ui_metadata()`. وتُصفّي أزرار `All` / `Add-ons` / `Non add-ons` في تبويب المثبّت القائمة في Rust (`set_installed_type_filter`): الإضافة المثبّتة هي حزمة سكربت (`repo == "script"`)، وما عداها حزمة عادية.
+- ترسل خيارات الإزالة في `DetailsView` مفاتيح مجردة (`"basic"`، `"reset"`، `"clean"`، `"force"`، `"complete"`) بدل أعلام `pacman`.
 
 ## فتح ملف حزمة محلي
 
-النقر بالزر الأيمن على ملف `.pkg.tar.*` ← *فتح باستخدام ← Tux Store* (إدخال `.desktop` يقبل `%f` ويعلن نوع MIME `application/x-alpm-package` المرفق في `packaging/tux-store-mime.xml`). يقبل CLI أيضًا `tux-store openpkgfile PATH` أو مسار `.pkg.tar.*` مجرد. يُوحَّد المسار ويُتحقّق منه في `app.rs`/`state.rs`؛ ويضع `State::open_local_file` صفحة عنصر نائب على الشاشة وينشر `LocalPackageRequested`. تجيب وحدة البحث بـ `LocalPackageReady` (من `pacman -Qip` للقراءة فقط)، وتعرض `DetailsView` الاسم والإصدار والوصف وحجم التثبيت، وشارة «ملف حزمة محلي»، وزر تثبيت (أو إعادة تثبيت) ينشر `InstallFileRequested`. يُعاد استخدام `ProgressCard` للتقدم (target = اسم الحزمة) ووحدة التحكم. تُخفى لقطات الشاشة والتبعيات والإضافات؛ وتظهر الأخطاء في الصفحة. لا تُقدَّم الصفحة إلا عندما تكون الخلفية النشطة pacman/libalpm مع `install = true`؛ وإلا تظهر رسالة «غير مدعوم بعد».
+النقر بالزر الأيمن على ملف حزمة محلي (`.pkg.tar.*` أو `.rpm` أو `.deb`) ← *فتح باستخدام ← Tux Store* (إدخال `.desktop` يقبل `%f` ويعلن نوع MIME `application/x-alpm-package` المرفق في `packaging/tux-store-mime.xml`). يقبل CLI أيضًا `tux-store openpkgfile PATH` أو مسار ملف حزمة محلي يتحقق منه `PackageEngine::is_valid_local_package`. يضع `State::open_local_file` صفحة عنصر نائب على الشاشة وينشر `LocalPackageRequested`. تجيب وحدة البحث بـ `LocalPackageReady` (عبر `PackageEngine::local_package`)، وتعرض `DetailsView` الاسم والإصدار والوصف وحجم التثبيت، وشارة «ملف حزمة محلي»، وزر تثبيت (أو إعادة تثبيت) ينشر `InstallFileRequested`. يُعاد استخدام `ProgressCard` للتقدم (target = اسم الحزمة) ووحدة التحكم. تُخفى لقطات الشاشة والتبعيات والإضافات؛ وتظهر الأخطاء في الصفحة. تُقدَّم الصفحة متى دعمت الخلفية النشطة `Details` وكان `install = true`؛ وإلا تظهر رسالة «غير مدعوم بعد».
 
 ## السمات
 

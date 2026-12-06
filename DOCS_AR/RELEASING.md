@@ -13,10 +13,10 @@
 | `fedora` | `fedora:latest` | `tux-store-<version>-1.x86_64.rpm` — بـ `rpmbuild` من `packaging/tux-store.spec` عبر `packaging/build-rpm.sh` |
 | `release` | `ubuntu-latest` | ينزّل الثلاثة، يكتب `SHA256SUMS`، وينشر إصدار GitHub |
 
-تحتوي الأدوات الثلاث على كل ملفات `libtux_*.so`، بما فيها `libtux_apt.so`
-الاختيارية (وحدة الناقل الخاصة بـ apt من `crates/tux-apt-module`) و
-`libtux_dnf.so` (من `crates/tux-dnf-module`)؛ ويمكن لتثبيت pacman فقط حذف أيّ
-من الملفين.
+تحتوي الأدوات الثلاث على كل ملفات `libtux_*.so` (`libtux_ui.so` و`libtux_search.so`
+و`libtux_install.so` و`libtux_thumbnail.so` و`libtux_script.so` و`libtux_libalpm.so`).
+وتُبنى خلفيتا `tux-apt` و`tux-dnf` مباشرةً داخل `tux-prime-package-manager`
+كمكتبات rlib دون ملفات `libtux_apt.so` أو `libtux_dnf.so` منفصلة.
 
 يُبنى الـ `.rpm` في حاوية `fedora` بنفس أسلوب بناء `arch` (بناء أصلي داخل
 التوزيعة بكل السلسلة المتاحة)، لكن بعلامتي البناء `--profile dist` و
@@ -34,7 +34,10 @@ RHEL (Fedora، RHEL، CentOS Stream، Rocky، AlmaLinux) حيث `dnf` و`rpm` م
 - ميزة `libalpm` Cargo **مطفأة**، فلا `tux-store` ولا أي `libtux_*.so` فيه `NEEDED` لـ `libalpm.so`.
 - محرك Direct فقط هو المُترجَم؛ خيار libalpm مخفي، وإذا كان محفوظًا في الإعدادات يرجع إلى Direct مع إشعار صغير.
 - لا توجد رموز أحدث من `GLIBC_2.35` (المشكلة القديمة `GLIBC_2.43` في `atan2f` / `acosf` جاءت من بناء `libtux_ui.so` على Arch).
-- مع وجود apt يستخدم المتجر الآن مُكيّف apt (مكتبة `tux-apt` rlib إضافة إلى `libtux_apt.so` الاختيارية) لعروض الحزم؛ ولا تزال إضافات السكربتات تُصفَّى حسب `package_manager` (`apt` أو `any`). أمّا المديرون بلا مُكيّف (dnf و zypper و nix) فيفتحون بوضع الإضافات فقط.
+- مع وجود apt يستخدم المتجر خلفية `tux-apt` عبر `tux-prime-package-manager`؛
+  ومع وجود dnf يستخدم خلفية `tux-dnf`. وتُصفّى إضافات السكربتات حسب
+  `package_manager` (`apt` أو `dnf` أو `any`). أمّا المديرون بلا مُكيّف
+  (zypper و nix) فيفتحون بوضع الإضافات فقط.
 
 راجع [PORTABLE_LINUX_BUILD.md](PORTABLE_LINUX_BUILD.md) للسبب وسكربت التحقق `packaging/check-portable.sh`.
 

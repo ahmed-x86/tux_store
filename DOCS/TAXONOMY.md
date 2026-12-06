@@ -1,24 +1,27 @@
 # Side Menu: Repositories, Groups and Categories
 
-Files: `crates/tux-taxonomy/src/lib.rs`, `crates/tux-pacman/src/taxonomy.rs`,
-`crates/tux-appstream/`, `data/pacman/group-families.json`, `data/pacman/addon_categories/`
+Files: `crates/tux-pacman/src/{taxonomy,taxonomy_state}.rs`,
+`crates/tux-dnf/src/taxonomy.rs`, `crates/tux-apt/src/taxonomy.rs`,
+`crates/tux-appstream/`, `data/pacman/group-families.json`,
+`data/pacman/addon_categories/`
 
 The side menu has three browse sections. Repositories, groups and AppStream
-categories are discovered from the machine at runtime; the only shipped
-configuration is `data/pacman/group-families.json` plus the optional custom add-on
-categories in `data/pacman/addon_categories/`. Nothing is a hand-written list of
-packages.
+categories are discovered from the machine at runtime through
+`PackageEngine::taxonomy_section(kind)` and `PackageEngine::taxonomy_packages(kind, id)`
+(routed via `tux-prime-package-manager`); the only shipped configuration is
+`<data_root>/group-families.json` plus the optional custom add-on categories in
+`<data_root>/addon_categories/`. Nothing is a hand-written list of packages.
 
 ```
-Side menu
-├── Categories     AppStream catalogs + the system category tree + data/pacman/addon_categories/
-├── Groups         pacman -Sgg ∪ pacman -Qg, related names collapsed
-└── Repositories   pacman.conf + pacman -Sl
+Side menu (via PackageEngine)
+├── Categories     AppStream catalogs + system category tree + <data_root>/addon_categories/
+├── Groups         Arch: pacman -Sgg ∪ -Qg · Fedora: dnf comps groups · APT: Section groups
+└── Repositories   Arch: pacman.conf · Fedora: yum.repos.d · APT: sources.list*
 ```
 
-`tux-taxonomy::build()` performs the discovery on a worker thread. The result is
-kept in memory until an install, remove, add-on script finish or engine change
-drops it.
+Each backend builds and caches its section discovery on a worker thread. The
+result is kept in memory until an install, remove, add-on script finish or
+engine change calls `invalidate_caches()`.
 
 ## Repositories
 

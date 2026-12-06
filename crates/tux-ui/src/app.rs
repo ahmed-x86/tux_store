@@ -164,6 +164,9 @@ fn wire(ui: &MainWindow) {
     ui.on_installed_filter_edited(|text| {
         with_state(|st| st.set_installed_filter(&text));
     });
+    ui.on_installed_type_filter_changed(|filter| {
+        with_state(|st| st.set_installed_type_filter(filter));
+    });
     ui.on_request_more_installed(|| {
         with_state(|st| st.more_installed());
     });

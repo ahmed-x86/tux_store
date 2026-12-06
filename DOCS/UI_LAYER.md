@@ -24,6 +24,7 @@ Shared building blocks replace the original duplication: one `TopBar` (children 
 ## Shared types
 
 ```slint
+UiEngineOption   { id, label, description }
 UiPackage        { name, pretty-name, repo, version, description, installed, icon: image, is-same-name }
 UiSection        { title, packages: [UiPackage] }
 UiPackageDetails { app-size-str, dependencies, installed-deps-size-str, new-deps-size-str,
@@ -70,22 +71,27 @@ Creates the window, loads the saved theme, binds models, installs the state, wir
 `ConsoleBuffer` interprets `\r` as "rewind to line start" so a progress bar occupies one line; strips ANSI; caps at 200 000 bytes (drops the oldest half at a line boundary). The state copies it into Slint at most every **100 ms**.
 
 ### `config.rs`, `links.rs`
-Config is `~/.config/tux-store/config.json` (`{"dark": true}`). `links::package_url(repo, name)` builds archlinux.org / AUR / mirror URLs; `links::open` uses `xdg-open` and reaps the child.
+Config is `~/.config/tux-store/config.json` (`{"dark": true, "engine": ..., "reduce_motion": false}`). `engine` stores the selected engine id (e.g. `"direct"`, `"libalpm"`, `"dnf"`, `"apt"`) and is validated against `PackageEngine::available_engines()` on startup so non-Arch systems never fall back to `"direct"`. `links::package_url(repo, name)` delegates to `tux_prime_package_manager::detect_engine().package_url(repo, name)` and opens it with `xdg-open` (reaping the child).
+
+### Backend decoupling (`Settings`, `Browse`, `Installed`, `Console`)
+- `SettingsView` renders `engine-options: [UiEngineOption]` populated by `PackageEngine::available_engines()` (Arch: `Direct pacman` / `libalpm`; Fedora: `DNF` only; Debian/Ubuntu: `APT` only).
+- `Strings.console-title`, `Strings.no-install-plan`, `Strings.meta-remove-note`, `required-modules`, and Browse source labels (`from AppStream`, `from dnf groups`, `from yum.repos.d`, `from sources.list`, etc.) are populated from `PackageEngine::ui_metadata()`. The Installed tab's `All` / `Add-ons` / `Non add-ons` chips filter in Rust (`set_installed_type_filter`): an installed add-on is a script package (`repo == "script"`), everything else is a regular package.
+- `DetailsView` uninstall options emit backend-agnostic mode keys (`"basic"`, `"reset"`, `"clean"`, `"force"`, `"complete"`).
 
 ## Opening a local package file
 
-Right-click a `.pkg.tar.*` file → *Open With → Tux Store* (the `.desktop` entry
+Right-click a local package file (`.pkg.tar.*`, `.rpm`, `.deb`) → *Open With → Tux Store* (the `.desktop` entry
 accepts `%f` and declares the `application/x-alpm-package` MIME type shipped in
 `packaging/tux-store-mime.xml`). The CLI also accepts `tux-store openpkgfile
-PATH` or a bare `.pkg.tar.*` path. The path is canonicalised and validated in
-`app.rs`/`state.rs`; `State::open_local_file` puts a placeholder page on screen
+PATH` or a bare local package path validated by `PackageEngine::is_valid_local_package`.
+`State::open_local_file` puts a placeholder page on screen
 and publishes `LocalPackageRequested`. The search module answers with
-`LocalPackageReady` (from read-only `pacman -Qip`) and `DetailsView` shows the
+`LocalPackageReady` (via `PackageEngine::local_package`) and `DetailsView` shows the
 name, version, description and installed size, a "Local package file" badge, and
 an Install (or Reinstall) button that publishes `InstallFileRequested`. Progress
 reuses `ProgressCard` (target = package name) and the console. Screenshots,
 Dependencies and Add-ons are hidden; errors are shown on the page. The page is
-only offered when the active backend is pacman/libalpm with `install = true`;
+offered whenever the active backend supports `Details` and `install = true`;
 otherwise a "not supported yet" message is shown.
 
 ## Theming

@@ -69,7 +69,8 @@ Debian 12 بـ 2.36، و24.04 بـ 2.39). البناء هناك يعني أن ا
 `TUX_BACKEND=pacman ./tux-store` على Ubuntu لا يتعطل ولا يعلّق. يُتحقق من
 وجود الأمر/قاعدة البيانات؛ وإذا المدير غير موجود يظهر شعار صغير غير حاجب
 ("pacman is not available on this machine; detecting automatically") ثم يعمل
-الكشف التلقائي. على Ubuntu يعني ذلك `apt` → `Capabilities::APT` عند وجود
-`libtux_apt.so` مع بقية الوحدات (اختيارية وقت التحميل)؛ وبدونها يرجع المتجر
-إلى `ADDONS_ONLY` ويعرض فقط سكربتات الإضافات التي `package_manager` خاصتها
-`apt` أو `any`. راجع [APT_SYSTEM.md](APT_SYSTEM.md).
+الكشف التلقائي. على Ubuntu يعني ذلك `apt` → `Capabilities::APT` عبر
+`tux-prime-package-manager` إلى `tux-apt`؛ وعلى Fedora يعني `dnf` →
+`Capabilities::DNF` إلى `tux-dnf`. أمّا المديرون بلا مُكيّف (`zypper`، `nix`)
+فيرجعون إلى `ADDONS_ONLY` ويعرضون فقط سكربتات الإضافات المطابقة. راجع
+[APT_SYSTEM.md](APT_SYSTEM.md) و[DNF_SYSTEM.md](DNF_SYSTEM.md).

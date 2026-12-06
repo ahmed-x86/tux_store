@@ -1,16 +1,18 @@
 > ترجمة عربية لملف [DOCS/ENGINE_TRAIT.md](../DOCS/ENGINE_TRAIT.md). تبقى الأوامر والمسارات وأسماء الأنواع والرسائل كما هي.
 
-# سمة محرك الحزم (`tux-prime-package-manager`)
+# طبقة محرك الحزم (`tux-prime-package-manager` و`tux-abi::package_engine`)
 
-الملف: `crates/tux-prime-package-manager/src/lib.rs`
+الملفات: `crates/tux-prime-package-manager/src/lib.rs`، `crates/tux-abi/src/package_engine.rs`
 
-تُعرّف `tux-prime-package-manager` السمة `PackageEngine`، وهي **السمة الوحيدة** المسموح لـ `tux-search` و`tux-install` و`tux-store --dump-taxonomy` باستدعائها للتعامل مع مدير الحزم. الخلفيات الملموسة (`tux-pacman`، `tux-libalpm`، `tux-apt`، `tux-dnf`) تنفّذ هذه السمة؛ وتكتشف `tux-backend` المدير النشط مرة واحدة عند بدء التشغيل وتنشئ `Box<dyn PackageEngine>` المناسب.
+تُعدّ `tux-prime-package-manager` **الطبقة الوسطى الموحّدة الوحيدة** بين حزم التطبيق والناقل (`tux-ui`، `tux-search`، `tux-install`، `tux-store`، `tux-script`، `tux-thumbnail`) والخلفيات الأربع الملموسة (`tux-pacman`، `tux-libalpm`، `tux-apt`، `tux-dnf`).
+
+تُعرّف السمة `PackageEngine` وأنواعها المشتركة في `tux-abi::package_engine` (لكي تعتمد حزم الخلفيات على `tux-abi` فقط دون اعتماد دائري في Cargo) ويُعاد تصديرها من جذر `tux-prime-package-manager` الذي يتولّى أيضًا كشف المدير النشط وبناء المحرك (`detect()`، `detect_with_notice()`، `detect_engine()`، `detect_engine_with_notice()`، `build_engine()`، `manager_present()`).
 
 ## قاعدة الحدود
 
-- **داخل حزمة المحرك:** إنشاء الأوامر (`pacman`، `apt-get`، `dpkg`، `dnf`، `rpm`)، ورفع الصلاحيات (`pkexec` + `script`)، وتحليل المخرجات والأخطاء، وقارئات قاعدة البيانات المحلية، ومقارنة الإصدارات (`vercmp` / `rpmvercmp`)، وتحليل سطور `ProgressTracker` — كلها **تفاصيل تنفيذ خاصة** بهذا المحرك.
-- **خارج حزم المحرك:** تحمل `tux-search` و`tux-install` مرجع `Arc<dyn PackageEngine>` (يُنشأ من `tux_backend::detect_engine()`) ولا تتفرّعان على `BackendKind` (`if backend == …` / `match backend`) ولا تربطان `tux-pacman` / `tux-apt` / `tux-dnf` / `tux-libalpm` مباشرة.
-- **الناقل والواجهة دون تغيير:** بروتوكول JSON الخاص بـ `tux-abi::Message` و`Capabilities` و`tux-ui` و`*.slint` و`tux-script` لا تتأثر.
+- **داخل حزمة الخلفية:** إنشاء الأوامر (`pacman`، `apt-get`، `dpkg`، `dnf`، `rpm`)، ورفع الصلاحيات (`pkexec` + مغلّف `script` الاختياري)، وتحليل المخرجات والأخطاء، وقارئات قاعدة البيانات المحلية، ومقارنة الإصدارات (`vercmp` / `rpmvercmp`)، وتحليل سطور `ProgressTracker` — كلها **تفاصيل تنفيذ خاصة** بتلك الخلفية.
+- **خارج حزم الخلفيات:** تستدعي `tux-ui` و`tux-search` و`tux-install` و`tux-script` و`tux-thumbnail` واجهة `tux-prime-package-manager` / `PackageEngine` فقط، ولا تتفرّع على `BackendKind` (`if backend == …` / `match backend`) ولا تربط `tux-pacman` / `tux-apt` / `tux-dnf` / `tux-libalpm` مباشرة.
+- **بيانات العرض تأتي من المحرك:** خيارات المحرك في الإعدادات (`available_engines()`)، وعنوان الطرفية، ومصادر التصنيف، ورسائل عدم توفّر الخطة، وامتدادات الحزم المحلية (`.pkg.tar.*`، `.rpm`، `.deb`)، وروابط الويب (`package_url()`) تأتي جميعها من `PackageEngine::ui_metadata()` و`PackageEngine::package_url()`.
 
 ## الأنواع المشتركة عند الحدود
 
@@ -22,15 +24,19 @@
 | `OperationHandle` | يغلّف إمّا `JoinHandle<i32>` الذي تمّ تشغيله (`spawned`) أو رمز خرج فوري (`finished`)، ويعرض `wait(self) -> i32` |
 | `LocalPackageInfo` | `{ package, details, reinstall }` تُعيده `local_package` |
 | `TaxonomyPackages` | `{ kind, id, title, subtitle, packages }` تُعيده `taxonomy_packages` |
+| `EngineOption` | `{ id, label, description }` القابلة للاختيار في Settings > Package Engine حسب التوزيعة المكتشفة |
+| `TaxonomySourceLabels` | `{ categories, groups, repositories }` لوصف مصادر التصفح |
+| `BackendUiMeta` | `{ console_title, taxonomy_source_labels, no_plan_message, meta_remove_hint, local_pkg_extensions, required_modules_hint }` |
 | `AddonsOnlyEngine` | `PackageEngine` مدمج لـ `Zypper` و`Nix` (`Capabilities::ADDONS_ONLY`) و`None` (`Capabilities::NONE`) |
 
 ## دوال `PackageEngine`
 
 | المجموعة | الدوال | ملاحظات |
 |---|---|---|
-| الهوية ودورة الحياة | `kind()`، `capabilities()`، `set_sub_engine(engine)`، `invalidate_caches()` | تتعامل `set_sub_engine` مع التبديل بين `Direct` و`Libalpm` على Arch (وإشعار `None` في كل المحركات الأخرى) |
+| الهوية والإعدادات | `kind()`، `display_name()`، `is_available_on_this_system()`، `capabilities()`، `available_engines()`، `active_engine_id()`، `set_sub_engine(engine)`، `set_engine_by_id(id)`، `invalidate_caches()` | تُعيد `available_engines()` الخيارات الصالحة للتوزيعة المكتشفة فقط؛ وتبدّل `set_sub_engine` بين `Direct` و`Libalpm` على Arch |
+| العرض والروابط | `ui_metadata()`، `package_url(repo, name)` | تُبقي عناوين الطرفية ومصادر التصفح وفلتر AUR وروابط الحزم خارج `tux-ui` |
 | الاستعلامات | `search(query)`، `packages_by_name(names)`، `exact(name)`، `details(name)`، `local_package(path)`، `is_valid_local_package(path)`، `installed_list()`، `installed_names()`، `updates()`، `downgrade_check()` | تتحقق `is_valid_local_package` من الامتدادات الخاصة بالخلفية (`.pkg.tar.*` و`.deb` و`.rpm`) |
-| التصنيف | `repositories()`، `groups()`، `taxonomy()`، `taxonomy_section(kind)`، `taxonomy_packages(kind, id)` | تمتلك المحركات ذاكرتها المؤقتة الداخلية للتصنيف، وتُفرَّغ عبر `invalidate_caches()` |
+| التصنيف | `list_categories()`، `list_groups()`، `list_repositories()`، `repositories()`، `groups()`، `taxonomy()`، `taxonomy_section(kind)`، `taxonomy_packages(kind, id)` | تمتلك المحركات ذاكرتها المؤقتة الداخلية للتصنيف، وتُفرَّغ عبر `invalidate_caches()` |
 | المعاملات | `install(name, weights, emit)`، `install_file(path, weights, emit)`، `remove(name, mode, emit)`، `system_upgrade(emit)`، `system_downgrade(emit)`، `downgrade(packages, emit)`، `run_operation(op, weights, emit)` | تُعيد كل منها `OperationHandle` تُعيد دالة `wait()` خاصتها رمز الخرج (`0` = نجاح) |
 
 ## التنفيذات
@@ -39,13 +45,13 @@
 |---|---|---|---|
 | `tux-pacman` | `PacmanEngine` | `Pacman` | التنفيذ المرجعي عبر CLI (`pacman`، `/var/lib/pacman`، `tux_pacman::progress::ProgressTracker`) |
 | `tux-libalpm` | `ArchEngine` | `Pacman` / `Libalpm` | يبدّل بين `PacmanEngine` (`Direct`) و`libalpm` داخل العملية مع مساعد ذو امتيازات (`--engine-transaction`) |
-| `tux-apt` | `AptEngine` | `Apt` | `apt-cache` / `apt-get` / `dpkg`، و`/var/lib/dpkg/status`، و`/etc/apt/sources.list*`، و`tux_apt::progress::ProgressTracker` |
-| `tux-dnf` | `DnfEngine` | `Dnf` | `dnf` / `rpm`، ومجموعات comps، و`/etc/yum.repos.d/*.repo`، و`rpmvercmp`، و`tux_dnf::progress::ProgressTracker` |
+| `tux-apt` | `AptEngine` | `Apt` | `apt-cache` / `apt-get` / `dpkg`، و`/var/lib/dpkg/status`، و`/etc/apt/sources.list*`، ومجموعات الأقسام، وفئات AppStream، و`tux_apt::progress::ProgressTracker` |
+| `tux-dnf` | `DnfEngine` | `Dnf` | `dnf` (DNF4 وDNF5) / `rpm`، ومجموعات comps، و`/etc/yum.repos.d/*.repo`، وفئات AppStream، و`rpmvercmp`، و`tux_dnf::progress::ProgressTracker` |
 | `tux-prime-package-manager` | `AddonsOnlyEngine` | `Zypper`، `Nix`، `None` | إجابات حزم فارغة؛ ولا تزال السكربتات المستقلة تعمل عبر كتالوج `tux-search` |
 
 ## إضافة خلفية جديدة
 
-1. أنشئ `crates/tux-<manager>` تعتمد على `tux-abi` و`tux-prime-package-manager` (وليس على `tux-backend` أبداً).
+1. أنشئ `crates/tux-<manager>` تعتمد على `tux-abi` فقط (و`tux-appstream` عند استخدام فئات AppStream).
 2. أبقِ كل استدعاءات الأوامر وتحليل المخرجات والأخطاء و`ProgressTracker` خاصة داخل تلك الحزمة.
 3. نفّذ `PackageEngine` لـ `<Manager>Engine`.
-4. أضف فرع كشف/بناء واحداً في `crates/tux-backend/src/lib.rs` (`build_engine` و`detect_automatic` / `manager_present`). لا تُضف فروع خلفية إلى `tux-search` أو `tux-install`.
+4. أضف فرع كشف/بناء واحداً في `crates/tux-prime-package-manager/src/lib.rs` (`build_engine` و`detect_automatic` / `manager_present`). لا تُضف فروع خلفية إلى `tux-ui` أو `tux-search` أو `tux-install`.

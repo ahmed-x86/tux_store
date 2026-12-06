@@ -95,15 +95,14 @@ target/release/
 ├── libtux_ui.so           the Slint interface
 ├── libtux_search.so       catalog, search, details, installed and update lists
 ├── libtux_thumbnail.so    icons and cover images
-├── libtux_apt.so          optional apt module (apt queries run in libtux_search.so via tux-apt)
-├── libtux_dnf.so          optional dnf module (dnf queries run in libtux_search.so via tux-dnf)
+├── libtux_script.so       interactive add-on scripts
 └── libtux_install.so      privileged pacman / apt / dnf transactions
 ```
 
-`tux-search` and `tux-install` never branch on the backend: they call only the
-`PackageEngine` trait from `tux-prime-package-manager`, and `tux-backend`
-constructs the matching engine once at startup (see
-[ENGINE_TRAIT.md](DOCS/ENGINE_TRAIT.md)).
+`tux-ui`, `tux-search`, and `tux-install` never branch on the backend: they call
+only `tux-prime-package-manager` (`PackageEngine`), which detects the active
+package manager once at startup and routes to `tux-pacman`, `tux-libalpm`,
+`tux-apt`, or `tux-dnf` (see [ENGINE_TRAIT.md](DOCS/ENGINE_TRAIT.md)).
 
 Start at the [main documentation page](DOCS/README.md)
 (fully translated into Arabic at [DOCS_AR/README.md](DOCS_AR/README.md)).

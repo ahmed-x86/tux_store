@@ -6,14 +6,28 @@ Files: `crates/tux-pacman/src/{runner,info,localdb,queries}.rs`, `crates/tux-sea
 
 ## Backend layer
 
-`tux-abi::backend` holds the data-only `Backend`, `BackendKind`, `Capabilities` and `Feature` types; the small `tux-backend` crate detects the active manager (`TUX_BACKEND` overrides it, otherwise `/var/lib/pacman`, `pacman`, `apt-get`, `dnf`, `zypper`, `nix` are checked in that order). The UI reads capabilities and never runs pacman. `tux-search`, `tux-install` and `tux-thumbnail` check the active backend before answering and reply `Message::Unsupported{backend, feature}` when a request is not supported. Pacman and libalpm expose the full capability set; **apt is a real backend too**: `Capabilities::APT` supports search, details, install, remove, updates, system_upgrade, installed_list, taxonomy_repositories, categories and addons, but not groups or downgrades yet (see [APT_SYSTEM.md](APT_SYSTEM.md)). **dnf is a real backend too**: `Capabilities::DNF` supports the full surface, including comps groups and downgrades (see [DNF_SYSTEM.md](DNF_SYSTEM.md)). zypper and nix are recognised but have no package adapter: they expose
-only `Feature::Addons`, so the store shows standalone script add-ons and no
-package results (see [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md#package-managers)
-for the `package_manager` field that decides which scripts appear). All
-pacman/libalpm code stays in `tux-pacman`/`tux-libalpm`; apt code stays in
-`tux-apt` (plus the `tux-search`/`tux-install` dispatch and the optional
-`libtux_apt.so` module); dnf code stays in `tux-dnf` (plus the same dispatch
-and the optional `libtux_dnf.so` module), so the UI is unchanged.
+`tux-abi::backend` holds the data-only `Backend`, `BackendKind`, `Capabilities`
+and `Feature` types; `tux-prime-package-manager` detects the active manager
+(`TUX_BACKEND` overrides it, otherwise `/var/lib/pacman`/`pacman`, `apt`, `dnf`,
+`zypper`, `nix` are checked in that order via each backend's
+`is_available_on_this_system()`). The UI reads `Backend`, `Capabilities`, and
+`BackendUiMeta` and never runs pacman. `tux-search`, `tux-install` and
+`tux-thumbnail` check the active backend before answering and reply
+`Message::Unsupported{backend, feature}` when a request is not supported.
+Pacman and libalpm expose the full capability set; **apt is a real backend
+too**: `Capabilities::APT` supports search, details, install, remove, updates,
+system_upgrade, installed_list, taxonomy_repositories, taxonomy_groups (APT
+sections), categories and addons, with downgrades disabled (see
+[APT_SYSTEM.md](APT_SYSTEM.md)). **dnf is a real backend too**:
+`Capabilities::DNF` supports the full surface, including comps groups and
+downgrades (see [DNF_SYSTEM.md](DNF_SYSTEM.md)). zypper and nix are recognised
+but have no package adapter: they expose only `Feature::Addons`, so the store
+shows standalone script add-ons and no package results (see
+[SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md#package-managers) for the
+`package_manager` field that decides which scripts appear). All pacman/libalpm
+code stays in `tux-pacman`/`tux-libalpm`; all apt code stays in `tux-apt`; all
+dnf code stays in `tux-dnf`, and `tux-prime-package-manager` routes
+`PackageEngine` calls without leaking backend specifics to the UI.
 
 `TUX_BACKEND` is validated: an override naming a manager that has neither an
 executable nor a database is refused with one non-blocking `Message::Notice`

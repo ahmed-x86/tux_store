@@ -395,6 +395,8 @@ pub struct State {
     installed_all: Vec<Package>,
     installed_paged: Paged,
     installed_filter: String,
+    /// 0 All · 1 Add-ons · 2 Non add-ons (Installed tab chips).
+    installed_type_filter: i32,
 
     addons: Rc<VecModel<UiPackage>>,
     suggestions: Rc<VecModel<UiPackage>>,
@@ -551,6 +553,7 @@ impl State {
             installed_all: Vec::new(),
             installed_paged: Paged::default(),
             installed_filter: String::new(),
+            installed_type_filter: 0,
             addons: Rc::new(VecModel::default()),
             suggestions: Rc::new(VecModel::default()),
             screenshots: Rc::new(VecModel::default()),
@@ -624,16 +627,6 @@ impl State {
         strings.set_console_title(self.ui_meta.console_title.as_str().into());
         strings.set_no_install_plan(self.ui_meta.no_plan_message.as_str().into());
         strings.set_meta_remove_note(self.ui_meta.meta_remove_hint.as_str().into());
-        match &self.ui_meta.foreign_filter_label {
-            Some(label) => {
-                strings.set_has_foreign_filter(true);
-                strings.set_filter_foreign(label.as_str().into());
-            }
-            None => {
-                strings.set_has_foreign_filter(false);
-                strings.set_filter_foreign("".into());
-            }
-        }
     }
 
     /// Show one more short note. Duplicates are ignored (several modules
@@ -2305,6 +2298,12 @@ impl State {
         self.apply_installed_filter();
     }
 
+    /// Installed-tab type chips: 0 All · 1 Add-ons · 2 Non add-ons.
+    pub fn set_installed_type_filter(&mut self, filter: i32) {
+        self.installed_type_filter = filter.clamp(0, 2);
+        self.apply_installed_filter();
+    }
+
     fn apply_installed_filter(&mut self) {
         let needle = normalize(&self.installed_filter);
         let lower = self.installed_filter.to_lowercase();
@@ -2312,9 +2311,17 @@ impl State {
             .installed_all
             .iter()
             .filter(|p| {
-                needle.is_empty()
-                    || normalize(&p.name).contains(&needle)
-                    || p.description.to_lowercase().contains(&lower)
+                // Installed add-ons are the script packages (`repo == "script"`,
+                // see `catalog.installed_addons`); everything else is a real package.
+                let type_ok = match self.installed_type_filter {
+                    1 => p.repo == "script",
+                    2 => p.repo != "script",
+                    _ => true,
+                };
+                type_ok
+                    && (needle.is_empty()
+                        || normalize(&p.name).contains(&needle)
+                        || p.description.to_lowercase().contains(&lower))
             })
             .cloned()
             .collect();

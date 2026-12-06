@@ -14,8 +14,10 @@
    │ Slint window   │ catalog, search,│ icons, covers,     │  PackageEngine tx    │
    │ + UI state     │ details, lists  │ cache, network     │  + live progress     │
    └────────────────┴─────────────────┴────────────────────┴──────────────────────┘
-        search / install call only the PackageEngine trait (tux-prime-package-manager),
-        constructed once at startup by tux-backend (tux-pacman / tux-libalpm / tux-apt / tux-dnf)
+        GUI + bus modules (tux-ui, tux-search, tux-install, …) call only the
+        PackageEngine middle layer (tux-prime-package-manager), which detects the
+        host manager once at startup and routes to one of:
+        tux-pacman | tux-libalpm | tux-apt | tux-dnf | AddonsOnlyEngine
 ```
 
 ## لماذا المكتبات المشتركة؟
@@ -24,14 +26,14 @@
 - يبقى المضيف بضع مئات من الأسطر؛ ولا يمكن لخطأ في أحد الوحدات أن يُسقط العملية لأن كل نقطة دخول في ABI مغلّفة بـ `catch_unwind` (لذلك يُعد `panic = "unwind"` إلزامياً في ملف تعريف الإصدار).
 - إن الـ ABI هو C + JSON بسيط، لذا لا يلزم بناء الوحدات بإصدار المُصرّف نفسه.
 
-## طبقة trait لمحرك الحزم (`tux-prime-package-manager`)
+## الطبقة الوسطى لمحرك الحزم (`tux-prime-package-manager`)
 
-يقع اختيار مدير الحزم خلف سمة واحدة فقط هي `PackageEngine`، في `crates/tux-prime-package-manager`:
+يقع كشف مدير الحزم وتوجيهه وحدود السمة `PackageEngine` جميعها في `crates/tux-prime-package-manager` (مع تعريف السمة وأنواعها المشتركة في `tux-abi::package_engine` لمنع الاعتماد الدائري في Cargo):
 
-- تكتشف `tux-backend::detect_engine()` مدير الحزم المثبّت مرة واحدة عند بدء التشغيل وتُعيد `Box<dyn PackageEngine>` (إحدى `ArchEngine` أو `AptEngine` أو `DnfEngine` أو `AddonsOnlyEngine`).
-- تحمل `tux-search` و`tux-install` مرجع `Arc<dyn PackageEngine>` ولا تستدعيان سوى دوال `PackageEngine` — أي أنهما لا تحتويان أيّ فروع `if backend ==` / `match backend`، ولا تستوردان `tux-pacman` أو `tux-apt` أو `tux-dnf` أو `tux-libalpm`.
-- تبقى أوامر سطر الأوامر، وقارئات قاعدة البيانات المحلية، وتنسيق الأخطاء، ومحلّلات سطور `ProgressTracker` خاصةً داخل حزمة المحرك لكل خلفية (`tux-pacman`، `tux-apt`، `tux-dnf`).
-- يبقى بروتوكول JSON على الناقل (`tux-abi::Message`) و`Capabilities` و`tux-ui` و`*.slint` و`tux-script` دون تغيير.
+- تكتشف `tux_prime_package_manager::detect_engine()` مدير الحزم المثبّت مرة واحدة عند بدء التشغيل (مع احترام `TUX_BACKEND` متى كان متوفرًا على الجهاز) وتُعيد `Box<dyn PackageEngine>` (`ArchEngine` أو `AptEngine` أو `DnfEngine` أو `AddonsOnlyEngine`).
+- تعتمد `tux-ui` و`tux-search` و`tux-install` و`tux-script` و`tux-thumbnail` على `tux-abi` و`tux-prime-package-manager` فقط — أي أنها لا تحتوي أي فروع `if backend ==` / `match backend`، ولا تستورد `tux-pacman` أو `tux-apt` أو `tux-dnf` أو `tux-libalpm`.
+- تبقى أوامر سطر الأوامر، وقارئات قاعدة البيانات المحلية، وتنسيق الأخطاء، ومحلّلات سطور `ProgressTracker` خاصة داخل حزمة كل خلفية (`tux-pacman`، `tux-libalpm`، `tux-apt`، `tux-dnf`).
+- تأتي نصوص العرض في الواجهة (خيارات المحرك في الإعدادات، عنوان الطرفية، مصادر التصنيف، رسائل عدم توفر الخطة، ظهور فلتر الحزم الخارجية، امتدادات الحزم المحلية، وروابط الويب) من `PackageEngine::ui_metadata()` و`PackageEngine::package_url()`.
 
 راجع [ENGINE_TRAIT.md](ENGINE_TRAIT.md) للسمة الكاملة وخريطة التنفيذ.
 

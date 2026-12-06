@@ -123,7 +123,6 @@ pub struct BackendUiMeta {
     pub taxonomy_source_labels: TaxonomySourceLabels,
     pub no_plan_message: String,
     pub meta_remove_hint: String,
-    pub foreign_filter_label: Option<String>,
     pub local_pkg_extensions: Vec<String>,
     pub required_modules_hint: String,
 }

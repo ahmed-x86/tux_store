@@ -85,7 +85,6 @@ impl PackageEngine for DnfEngine {
             },
             no_plan_message: "DNF could not build an install plan for this package (it may not be in the enabled repositories).".into(),
             meta_remove_hint: "Removing the meta package alone leaves its members installed. Use Complete Uninstall to also remove members that nothing else needs and that were not installed explicitly.".into(),
-            foreign_filter_label: None,
             local_pkg_extensions: vec![".rpm".into()],
             required_modules_hint: "Backend modules: libtux_search.so, libtux_install.so".into(),
         }

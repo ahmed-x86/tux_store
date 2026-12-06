@@ -12,10 +12,11 @@ third job:
 | `fedora` | `fedora:latest` | `tux-store-<version>-1.x86_64.rpm` — built by `rpmbuild` from `packaging/tux-store.spec` via `packaging/build-rpm.sh` |
 | `release` | `ubuntu-latest` | downloads all three, writes `SHA256SUMS`, publishes the GitHub Release |
 
-All three build artifacts include every `libtux_*.so`, including the optional
-`libtux_apt.so` (the apt bus module from `crates/tux-apt-module`) and
-`libtux_dnf.so` (the dnf bus module from `crates/tux-dnf-module`); a
-pacman-only install can simply omit either file.
+All three build artifacts include every `libtux_*.so` (`libtux_ui.so`,
+`libtux_search.so`, `libtux_install.so`, `libtux_thumbnail.so`,
+`libtux_script.so`, and `libtux_libalpm.so`). The `tux-apt` and `tux-dnf`
+backends are compiled directly into `tux-prime-package-manager` as rlibs (there
+are no separate `libtux_apt.so` or `libtux_dnf.so` modules).
 
 The `.rpm` is built in the `fedora` container the same way the Arch job is
 built in `archlinux:latest` (a native, in-distro build with the full toolchain
@@ -37,11 +38,10 @@ The portable tarball and the `.deb` both come from the **Ubuntu 22.04** build
   saved `libalpm` setting falls back to Direct with a small notice;
 - no symbol newer than `GLIBC_2.35` is referenced (the old `GLIBC_2.43`
   `atan2f` / `acosf` requirements came from an Arch-built `libtux_ui.so`);
-- with apt present the store now uses the apt adapter (`tux-apt` rlib plus the
-  optional `libtux_apt.so`) for package views; with dnf present it uses the dnf
-  adapter (`tux-dnf` rlib plus the optional `libtux_dnf.so`). Add-on scripts
-  still filter by `package_manager` (`apt`, `dnf` or `any`). Managers without
-  an adapter (zypper, nix) still open in add-ons-only mode.
+- with apt present the store uses the `tux-apt` backend via
+  `tux-prime-package-manager`; with dnf present it uses the `tux-dnf` backend.
+  Add-on scripts still filter by `package_manager` (`apt`, `dnf` or `any`).
+  Managers without an adapter (zypper, nix) open in add-ons-only mode.
 
 See [PORTABLE_LINUX_BUILD.md](PORTABLE_LINUX_BUILD.md) for the rationale and
 the verification script (`packaging/check-portable.sh`).

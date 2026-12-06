@@ -33,6 +33,7 @@ export component MainWindow inherits Window {
     in-out property <int> active-tab: 0;       // 0 Home · 1 Updates · 2 Installed
     in-out property <string> search-query;
     in-out property <string> installed-filter;
+    in-out property <int> installed-type-filter: 0;       // 0 All · 1 Add-ons · 2 Non add-ons
     in-out property <bool> show-console: false;
 
     // ── home ──
@@ -142,6 +143,7 @@ export component MainWindow inherits Window {
     callback request-more-results();
     callback request-more-installed();
     callback installed-filter-edited(string);
+    callback installed-type-filter-changed(int);
     callback refresh-updates();
     callback upgrade-all();
     callback downgrade-continue();
@@ -392,8 +394,10 @@ export component MainWindow inherits Window {
             loading: root.installed-loading;
             has-more: root.installed-has-more;
             filter <=> root.installed-filter;
+            type-filter <=> root.installed-type-filter;
             refresh-tick: root.icon-refresh-tick;
             filter-edited(t) => { root.installed-filter-edited(t); }
+            type-filter-changed(v) => { root.installed-type-filter-changed(v); }
             app-clicked(p) => { root.app-clicked(p); }
             more-clicked => { root.request-more-installed(); }
             icons-needed(first, last) => { root.installed-icons-needed(first, last); }
