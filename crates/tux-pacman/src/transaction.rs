@@ -61,25 +61,32 @@ pub(crate) fn pacman_args(op: &Operation) -> (Kind, Vec<String>) {
 /// not even be started).
 pub fn run_transaction(op: &Operation, weights: &Weights, emit: &TxEmitter) -> i32 {
     let (kind, args) = pacman_args(op);
-    let inner = args
-        .iter()
-        .map(|a| shell_quote(a))
-        .collect::<Vec<_>>()
-        .join(" ");
-
-    let (program, argv): (&str, Vec<String>) = if is_root() {
-        ("script", vec!["-qec".into(), inner, "/dev/null".into()])
-    } else {
-        (
-            "pkexec",
-            vec!["script".into(), "-qec".into(), inner, "/dev/null".into()],
-        )
-    };
+    let (program, argv): (String, Vec<String>) =
+        if let Some(script_bin) = tux_abi::paths::find_script_binary() {
+            let inner = args
+                .iter()
+                .map(|a| shell_quote(a))
+                .collect::<Vec<_>>()
+                .join(" ");
+            if is_root() {
+                (script_bin, vec!["-qec".into(), inner, "/dev/null".into()])
+            } else {
+                (
+                    "pkexec".into(),
+                    vec![script_bin, "-qec".into(), inner, "/dev/null".into()],
+                )
+            }
+        } else if is_root() {
+            let (first, rest) = args.split_first().map_or(("env", &[][..]), |(f, r)| (f.as_str(), r));
+            (first.into(), rest.to_vec())
+        } else {
+            ("pkexec".into(), args)
+        };
     log::info!("starting {program} {argv:?}");
 
     // stdin stays open (never written): `script` would otherwise see EOF and
     // may tear the pty down before pacman is finished.
-    let mut child = match Command::new(program)
+    let mut child = match Command::new(&program)
         .args(&argv)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

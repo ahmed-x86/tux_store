@@ -151,8 +151,8 @@ impl Capabilities {
     };
 
     /// apt/dpkg: read-only queries, plans, transactions, updates, installed
-    /// list, repositories and categories. Groups and downgrades are not
-    /// mapped yet (apt has no groups; downgrade needs explicit versions).
+    /// list, repositories, section-based groups, and AppStream categories.
+    /// Downgrade still needs explicit versions.
     pub const APT: Capabilities = Capabilities {
         search: true,
         details: true,
@@ -161,7 +161,7 @@ impl Capabilities {
         updates: true,
         system_upgrade: true,
         downgrade: false,
-        taxonomy_groups: false,
+        taxonomy_groups: true,
         taxonomy_repositories: true,
         categories: true,
         installed_list: true,
@@ -356,10 +356,9 @@ mod tests {
         let b = Backend::new(BackendKind::Apt);
         assert!(b.is_supported());
         assert!(!b.is_addons_only());
-        for f in [Feature::Search, Feature::Details, Feature::Install, Feature::Remove, Feature::Updates, Feature::InstalledList, Feature::Categories] {
+        for f in [Feature::Search, Feature::Details, Feature::Install, Feature::Remove, Feature::Updates, Feature::InstalledList, Feature::Categories, Feature::TaxonomyGroups, Feature::TaxonomyRepositories] {
             assert!(b.supports(f), "{f:?}");
         }
-        assert!(!b.supports(Feature::TaxonomyGroups));
         assert!(!b.supports(Feature::Downgrade));
         assert!(b.detected_notice().is_none());
     }

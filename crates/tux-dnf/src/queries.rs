@@ -48,7 +48,7 @@ pub fn installed_map() -> HashMap<String, (String, String)> {
 /// harmless: the list falls back to an empty repo label.
 fn installed_repos() -> HashMap<String, String> {
     let out = run_dnf(
-        &["repoquery", "--installed", "--qf", "%{name}|%{repoid}"],
+        &["repoquery", "--installed", "--qf", "%{name}|%{repoid}\n"],
         T_LIST,
     );
     if out.timed_out || out.code != Some(0) {
@@ -75,7 +75,7 @@ fn userinstalled_set() -> Option<HashSet<String>> {
             "--installed",
             "--userinstalled",
             "--qf",
-            "%{name}",
+            "%{name}\n",
         ],
         T_LIST,
     );
@@ -111,7 +111,7 @@ fn fallback_package(
     }
     Package {
         name: name.to_string(),
-        repo: "aur".into(),
+        repo: "external".into(),
         version: "unknown".into(),
         description: "Not found in the enabled dnf repositories.".into(),
         installed: installed.contains(name),
@@ -321,7 +321,7 @@ fn plan_for(targets: &[String]) -> Vec<String> {
     if planned.is_empty() {
         // Fallback mapping row: repoquery's resolved requirements. One
         // extra process only when the transaction table could not be parsed.
-        let mut args = vec!["repoquery", "--requires", "--resolve", "--qf", "%{name}"];
+        let mut args = vec!["repoquery", "--requires", "--resolve", "--qf", "%{name}\n"];
         args.extend(targets.iter().map(String::as_str));
         let fallback = run_dnf(&args, T_PLAN);
         for line in fallback.stdout.lines() {
@@ -356,7 +356,7 @@ fn metadata_for(names: &[String]) -> HashMap<String, crate::info::Row> {
 /// installed package that no repository carries.
 fn requires_of(name: &str) -> String {
     let out = run_dnf(
-        &["repoquery", "--qf", "%{name}|%{requires}", name],
+        &["repoquery", "--qf", "%{name}|%{requires}\n", name],
         META_REQUIRES_TIMEOUT,
     );
     for line in out.stdout.lines() {

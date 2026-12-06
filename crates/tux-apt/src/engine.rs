@@ -1,16 +1,18 @@
 //! [`PackageEngine`] implementation for apt/dpkg.
 
+use crate::taxonomy::{self, AptTaxonomyState};
 use crate::transaction::{self, TxEvent as AptTxEvent};
-use crate::{localdb, queries, taxonomy};
-use std::collections::HashSet;
+use crate::{localdb, queries};
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use tux_abi::package_engine::{
     emit_output, emit_progress, BackendUiMeta, EngineOption, LocalPackageInfo, OperationHandle,
     PackageEngine, TaxonomyPackages, TaxonomySourceLabels, TxEmitter, Weights,
 };
 use tux_abi::paths::in_path;
+use tux_abi::sync::lock;
 use tux_abi::text::url_encode;
 use tux_abi::{
     BackendKind, Capabilities, DowngradeEntry, Operation, Package, PackageDetails, RemoveMode,
@@ -18,12 +20,23 @@ use tux_abi::{
 };
 
 /// `apt` / `dpkg` implementation of [`PackageEngine`].
-#[derive(Debug, Default, Clone, Copy)]
-pub struct AptEngine;
+#[derive(Default)]
+pub struct AptEngine {
+    taxonomy_cache: Mutex<HashMap<TaxonomyKind, Arc<AptTaxonomyState>>>,
+}
 
 impl AptEngine {
     pub fn new() -> Self {
-        Self
+        Self::default()
+    }
+
+    fn cached_or_build(&self, kind: TaxonomyKind) -> Arc<AptTaxonomyState> {
+        if let Some(state) = lock(&self.taxonomy_cache).get(&kind).cloned() {
+            return state;
+        }
+        let state = Arc::new(taxonomy::build_section(kind));
+        lock(&self.taxonomy_cache).insert(kind, state.clone());
+        state
     }
 
     fn spawn_tx(&self, op: Operation, weights: Weights, emit: TxEmitter) -> OperationHandle {
@@ -48,6 +61,10 @@ impl PackageEngine for AptEngine {
 
     fn capabilities(&self) -> Capabilities {
         Capabilities::APT
+    }
+
+    fn invalidate_caches(&self) {
+        lock(&self.taxonomy_cache).clear();
     }
 
     fn available_engines(&self) -> Vec<EngineOption> {
@@ -143,36 +160,31 @@ impl PackageEngine for AptEngine {
     }
 
     fn repositories(&self) -> Vec<TaxonomyEntry> {
-        taxonomy::repository_entries()
+        self.taxonomy_section(TaxonomyKind::Repository)
     }
 
     fn groups(&self) -> Vec<TaxonomyEntry> {
-        Vec::new()
+        self.taxonomy_section(TaxonomyKind::Group)
     }
 
     fn taxonomy(&self) -> Taxonomy {
-        Taxonomy {
-            repositories: taxonomy::repository_entries(),
-            ..Default::default()
+        let state = Arc::new(taxonomy::build());
+        {
+            let mut map = lock(&self.taxonomy_cache);
+            map.insert(TaxonomyKind::Category, state.clone());
+            map.insert(TaxonomyKind::Group, state.clone());
+            map.insert(TaxonomyKind::Repository, state.clone());
         }
+        state.message.clone()
     }
 
     fn taxonomy_section(&self, kind: TaxonomyKind) -> Vec<TaxonomyEntry> {
-        if kind == TaxonomyKind::Repository {
-            taxonomy::repository_entries()
-        } else {
-            Vec::new()
-        }
+        self.cached_or_build(kind).section_entries(kind)
     }
 
     fn taxonomy_packages(&self, kind: TaxonomyKind, id: &str) -> TaxonomyPackages {
-        TaxonomyPackages {
-            kind,
-            id: id.to_string(),
-            title: id.to_string(),
-            subtitle: String::new(),
-            packages: Vec::new(),
-        }
+        let state = self.cached_or_build(kind);
+        taxonomy::packages_for_list(&state, kind, id)
     }
 
     fn install(&self, name: &str, weights: &Weights, emit: TxEmitter) -> OperationHandle {
@@ -256,11 +268,10 @@ mod tests {
     }
 
     #[test]
-    fn apt_engine_has_no_groups_and_ignores_sub_engines() {
+    fn apt_engine_supports_sections_and_ignores_sub_engines() {
         let engine = AptEngine::new();
-        assert!(engine.groups().is_empty());
-        assert!(engine.taxonomy_section(TaxonomyKind::Group).is_empty());
-        assert!(engine.taxonomy_section(TaxonomyKind::Category).is_empty());
+        assert_eq!(engine.active_engine_id(), "apt");
+        assert!(engine.set_sub_engine(Engine::Libalpm).is_none());
         assert!(engine.downgrade_check().unwrap().is_empty());
     }
 }

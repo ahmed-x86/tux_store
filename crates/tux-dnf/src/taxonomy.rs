@@ -82,7 +82,14 @@ pub fn parse_repo_text(text: &str) -> Vec<Repo> {
                     repos[i].url = value.to_string();
                 }
             }
-            "enabled" if value == "0" => repos[i].id.clear(),
+            "enabled"
+                if matches!(
+                    value.to_ascii_lowercase().as_str(),
+                    "0" | "false" | "no"
+                ) =>
+            {
+                repos[i].id.clear()
+            }
             _ => {}
         }
     }
@@ -175,14 +182,10 @@ impl SyncIndex {
         for (i, p) in index.packages.iter().enumerate() {
             index.by_name.entry(p.name.clone()).or_insert(i);
         }
-        if index.repos.is_empty() {
-            let mut seen = Vec::new();
-            for p in &index.packages {
-                if !seen.iter().any(|r| r == &p.repo) {
-                    seen.push(p.repo.clone());
-                }
+        for p in &index.packages {
+            if !index.repos.iter().any(|r| r == &p.repo) {
+                index.repos.push(p.repo.clone());
             }
-            index.repos = seen;
         }
         index
     }
@@ -233,7 +236,7 @@ impl SyncIndex {
             },
             None => Package {
                 name: name.to_string(),
-                repo: "aur".into(),
+                repo: "external".into(),
                 version: "unknown".into(),
                 installed: false,
                 ..Default::default()
@@ -297,8 +300,9 @@ pub struct GroupRef {
     query: String,
 }
 
-/// `dnf group list --ids` / `dnf group list` output. Both forms are accepted:
-/// a verbose `Group-Id:` line and `Display Name (id)` rows.
+/// `dnf group list --ids` (dnf4) and `dnf group list` (dnf4 / dnf5) output.
+/// Accepts DNF4's `Group-Id:` / `Display Name (id)` lines as well as DNF5's
+/// `ID  Name  Installed (yes|no)` table rows.
 pub fn parse_group_list(text: &str) -> Vec<GroupRef> {
     let mut out: Vec<GroupRef> = Vec::new();
     let mut skip_environments = false;
@@ -319,8 +323,11 @@ pub fn parse_group_list(text: &str) -> Vec<GroupRef> {
         }
         if skip_environments
             || line.starts_with("Last metadata")
+            || line.starts_with("Updating and loading")
+            || line == "Repositories loaded."
             || line.starts_with('=')
             || line.starts_with("---")
+            || (lower.starts_with("id") && lower.contains("installed"))
         {
             continue;
         }
@@ -337,7 +344,39 @@ pub fn parse_group_list(text: &str) -> Vec<GroupRef> {
         if line.starts_with("Group:") || line.starts_with("Description:") {
             continue;
         }
-        // `   Development Tools (development-tools)` or plain `   Development Tools`.
+
+        // DNF5 3-column table: `development-tools   Development Tools   no`
+        if !line.ends_with(')') {
+            let trimmed_status = line
+                .strip_suffix(" yes")
+                .or_else(|| line.strip_suffix(" no"))
+                .or_else(|| line.strip_suffix("\tyes"))
+                .or_else(|| line.strip_suffix("\tno"));
+            if let Some(rest) = trimmed_status {
+                let rest = rest.trim();
+                if let Some((id_tok, title_raw)) = rest.split_once(char::is_whitespace) {
+                    let id = id_tok.trim();
+                    let title = title_raw.trim();
+                    if !id.is_empty()
+                        && !title.is_empty()
+                        && id
+                            .chars()
+                            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+                    {
+                        if !out.iter().any(|g| g.id == id || g.title == title) {
+                            out.push(GroupRef {
+                                id: id.to_string(),
+                                title: title.to_string(),
+                                query: id.to_string(),
+                            });
+                        }
+                        continue;
+                    }
+                }
+            }
+        }
+
+        // DNF4: `   Development Tools (development-tools)` or plain `   Development Tools`.
         let (title, id) = match line.rsplit_once('(') {
             Some((title, rest)) if rest.ends_with(')') => {
                 let id = rest.trim_end_matches(')').trim();
@@ -380,28 +419,38 @@ pub fn parse_group_list(text: &str) -> Vec<GroupRef> {
     out
 }
 
-/// Package names under the `Mandatory/Default/Optional/Conditional Packages:`
-/// sections of `dnf group info`.
+/// Package names under the `Mandatory/Default/Optional/Conditional Packages`
+/// sections of `dnf group info` (both DNF4 indented lines and DNF5 `Key : val` / `: val` rows).
 pub fn parse_group_info(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut in_packages = false;
+    let push_token = |token: &str, out: &mut Vec<String>| {
+        let name = strip_arch(token);
+        if tux_abi::text::is_valid_package_name(name) && !out.iter().any(|n| n == name) {
+            out.push(name.to_string());
+        }
+    };
     for raw in text.lines() {
         let line = tux_abi::text::strip_ansi(raw);
         let trimmed = line.trim();
-        if trimmed.is_empty() {
+        if trimmed.is_empty() || trimmed.starts_with("---") {
             continue;
         }
-        let lower = trimmed.to_ascii_lowercase();
-        if lower.ends_with("packages:") {
-            in_packages = true;
-            continue;
-        }
-        if trimmed.starts_with("Group:")
-            || trimmed.starts_with("Group-Id:")
-            || trimmed.starts_with("Description:")
-            || trimmed.starts_with("---")
-        {
-            in_packages = false;
+        if let Some((left, right)) = trimmed.split_once(':') {
+            let key = left.trim().to_ascii_lowercase();
+            let val = right.trim();
+            if key.ends_with("packages") {
+                in_packages = true;
+                if let Some(tok) = val.split_whitespace().next() {
+                    push_token(tok, &mut out);
+                }
+            } else if key.is_empty() && in_packages {
+                if let Some(tok) = val.split_whitespace().next() {
+                    push_token(tok, &mut out);
+                }
+            } else {
+                in_packages = false;
+            }
             continue;
         }
         if !in_packages || !line.starts_with(' ') {
@@ -410,12 +459,8 @@ pub fn parse_group_info(text: &str) -> Vec<String> {
             }
             continue;
         }
-        let Some(token) = trimmed.split_whitespace().next() else {
-            continue;
-        };
-        let name = strip_arch(token);
-        if tux_abi::text::is_valid_package_name(name) && !out.iter().any(|n| n == name) {
-            out.push(name.to_string());
+        if let Some(tok) = trimmed.split_whitespace().next() {
+            push_token(tok, &mut out);
         }
     }
     out
@@ -1138,5 +1183,37 @@ Group: Development Tools
         assert!(entries
             .iter()
             .any(|e| matches!(e, Entry::Single(n) if n == "container-tools")));
+    }
+
+    #[test]
+    fn parses_dnf5_group_list_and_info() {
+        let list = "\
+Updating and loading repositories:
+Repositories loaded.
+ID                        Name                         Installed
+admin-tools               Administration Tools                no
+c-development             C Development Tools and Libraries  yes
+";
+        let refs = parse_group_list(list);
+        assert_eq!(refs.len(), 2);
+        assert_eq!(refs[0].id, "admin-tools");
+        assert_eq!(refs[0].title, "Administration Tools");
+        assert_eq!(refs[1].id, "c-development");
+        assert_eq!(refs[1].title, "C Development Tools and Libraries");
+
+        let info = "\
+Id                   : c-development
+Name                 : C Development Tools and Libraries
+Description          : These tools include core development tools.
+Installed            : yes
+Mandatory packages   : gcc
+                     : make
+Default packages     : gdb.x86_64
+Optional packages    : valgrind
+";
+        assert_eq!(
+            parse_group_info(info),
+            ["gcc", "make", "gdb", "valgrind"]
+        );
     }
 }

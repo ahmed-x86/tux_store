@@ -139,29 +139,38 @@ pub fn run_transaction(
         _ => Vec::new(),
     };
     let (_, argv, kind) = command_for(op, &configs);
-    let inner = argv
-        .iter()
-        .map(|a| shell_quote(a))
-        .collect::<Vec<_>>()
-        .join(" ");
-    let (program, args) = if unsafe { libc::geteuid() } == 0 {
-        (
-            "script",
-            vec!["-qec".to_string(), inner, "/dev/null".to_string()],
-        )
-    } else {
-        (
-            "pkexec",
-            vec![
-                "script".to_string(),
-                "-qec".to_string(),
-                inner,
-                "/dev/null".to_string(),
-            ],
-        )
-    };
-    log::info!("starting dnf transaction: {program} script -qec …");
-    let mut child = match Command::new(program)
+    let is_root = unsafe { libc::geteuid() } == 0;
+    let (program, args): (String, Vec<String>) =
+        if let Some(script_bin) = tux_abi::paths::find_script_binary() {
+            let inner = argv
+                .iter()
+                .map(|a| shell_quote(a))
+                .collect::<Vec<_>>()
+                .join(" ");
+            if is_root {
+                (
+                    script_bin,
+                    vec!["-qec".to_string(), inner, "/dev/null".to_string()],
+                )
+            } else {
+                (
+                    "pkexec".to_string(),
+                    vec![
+                        script_bin,
+                        "-qec".to_string(),
+                        inner,
+                        "/dev/null".to_string(),
+                    ],
+                )
+            }
+        } else if is_root {
+            let (first, rest) = argv.split_first().map_or(("env", &[][..]), |(f, r)| (f.as_str(), r));
+            (first.to_string(), rest.to_vec())
+        } else {
+            ("pkexec".to_string(), argv)
+        };
+    log::info!("starting dnf transaction: {program} …");
+    let mut child = match Command::new(&program)
         .args(&args)
         .stdin(Stdio::piped()) // kept open so `script` never sees EOF
         .stdout(Stdio::piped())

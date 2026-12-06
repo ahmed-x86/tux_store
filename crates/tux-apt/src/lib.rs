@@ -1,13 +1,8 @@
-//! # tux-apt — the apt/dpkg adapter
+//! # tux-apt — the apt/dpkg backend
 //!
 //! Mirrors `tux-pacman` (runner, info parsers, dpkg localdb, queries,
-//! taxonomy, progress, version comparison). It builds as:
-//!
-//! * an **rlib** linked into `tux-search` / `tux-install`, which dispatch to
-//!   it when the detected backend is apt;
-//! * an optional **cdylib** (`libtux_apt.so`) exporting the `apt` bus module.
-//!   The host already treats every `.so` as optional, so pacman-only installs
-//!   simply omit this file.
+//! taxonomy, progress, version comparison). It builds as an **rlib** routed
+//! through `tux-prime-package-manager` when the detected backend is apt.
 //!
 //! No apt adapter code lives in the UI or in the script engine.
 

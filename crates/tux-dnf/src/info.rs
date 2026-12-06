@@ -14,15 +14,15 @@ pub type Fields = HashMap<String, String>;
 /// `%{installsize}` is the installed size in bytes and `%{downloadsize}` the
 /// download size, exactly what the details page needs.
 pub const QUERY_FORMAT: &str =
-    "%{name}|%{repoid}|%{epoch}:%{version}-%{release}|%{installsize}|%{downloadsize}|%{summary}";
+    "%{name}|%{repoid}|%{epoch}:%{version}-%{release}|%{installsize}|%{downloadsize}|%{summary}\n";
 
 /// Repository, name, full version — used for the downgrade detector and the
 /// taxonomy index. The first repository carrying a name wins.
-pub const SYNC_FORMAT: &str = "%{repoid}|%{name}|%{epoch}:%{version}-%{release}";
+pub const SYNC_FORMAT: &str = "%{repoid}|%{name}|%{epoch}:%{version}-%{release}\n";
 
 /// Installed packages, read with `rpm -qa`. There is no flat-file analogue of
 /// dpkg's `status` or pacman's local directory in the rpm world.
-pub const INSTALLED_FORMAT: &str = "%{NAME}|%{EPOCHNUM}:%{VERSION}-%{RELEASE}|%{SUMMARY}";
+pub const INSTALLED_FORMAT: &str = "%{NAME}|%{EPOCHNUM}:%{VERSION}-%{RELEASE}|%{SUMMARY}\n";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Row {

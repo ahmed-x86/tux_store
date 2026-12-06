@@ -59,12 +59,22 @@ pub fn packages_by_name(names: &[String]) -> Vec<Package> {
                 .map(|(_, p)| p.clone())
                 .unwrap_or_else(|| Package {
                     name: n.clone(),
-                    repo: "aur".into(),
+                    repo: "external".into(),
                     ..Package::default()
                 });
             p.installed = installed.contains(n);
             p
         })
+        .collect()
+}
+
+pub fn available_names() -> std::collections::HashSet<String> {
+    let out = run("apt-cache", &["pkgnames"], T_SEARCH);
+    out.stdout
+        .lines()
+        .map(str::trim)
+        .filter(|n| is_valid_package_name(n))
+        .map(String::from)
         .collect()
 }
 

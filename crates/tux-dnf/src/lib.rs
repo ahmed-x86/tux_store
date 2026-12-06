@@ -1,13 +1,12 @@
-//! # tux-dnf — the dnf/rpm adapter
+//! # tux-dnf — the dnf/rpm backend
 //!
 //! Mirrors `tux-pacman` and `tux-apt` (runner, parsers, queries, taxonomy,
-//! progress, version comparison) but deliberately links **no C library**:
+//! progress, version comparison) and deliberately links **no C library**:
 //! no `librpm`, no `libdnf`. Everything is a subprocess (`dnf`, `rpm`) or a
 //! plain file read, so the portable Ubuntu/.deb build stays dlopen-free.
 //!
-//! It builds as an **rlib** linked into `tux-search` / `tux-install`, which
-//! dispatch to it when the detected backend is dnf. The optional
-//! `libtux_dnf.so` bus module only announces that the adapter is present.
+//! It builds as an **rlib** routed through `tux-prime-package-manager` when
+//! the detected backend is dnf.
 
 pub mod engine;
 pub mod info;

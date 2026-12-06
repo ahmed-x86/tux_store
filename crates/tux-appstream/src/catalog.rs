@@ -25,11 +25,16 @@ pub struct Component {
 /// Catalog directories the skill lists. Every one that exists is scanned —
 /// never assume a single path.
 pub fn catalog_dirs() -> Vec<PathBuf> {
-    ["/usr/share/swcatalog/xml", "/var/cache/swcatalog/xml", "/usr/share/app-info/xmls"]
-        .iter()
-        .map(PathBuf::from)
-        .filter(|p| p.is_dir())
-        .collect()
+    [
+        "/usr/share/swcatalog/xml",
+        "/var/cache/swcatalog/xml",
+        "/usr/share/app-info/xmls",
+        "/var/cache/app-info/xmls",
+    ]
+    .iter()
+    .map(PathBuf::from)
+    .filter(|p| p.is_dir())
+    .collect()
 }
 
 pub fn catalog_files() -> Vec<PathBuf> {

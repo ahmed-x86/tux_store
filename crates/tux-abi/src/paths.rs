@@ -233,14 +233,35 @@ pub fn addons_state_dir() -> PathBuf {
 
 /// Is `name` an executable regular file in `$PATH`?
 pub fn in_path(name: &str) -> bool {
+    find_in_path(name).is_some()
+}
+
+/// Resolve an executable `name` in `$PATH` to its full path.
+pub fn find_in_path(name: &str) -> Option<String> {
     use std::os::unix::fs::PermissionsExt;
-    let Some(path) = std::env::var_os("PATH") else {
-        return false;
-    };
-    std::env::split_paths(&path).any(|dir| {
-        dir.join(name)
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path).find_map(|dir| {
+        let candidate = dir.join(name);
+        candidate
+            .metadata()
+            .ok()
+            .filter(|m| m.is_file() && (m.permissions().mode() & 0o111 != 0))
+            .map(|_| candidate.to_string_lossy().into_owned())
+    })
+}
+
+/// Locate the `script` pty wrapper (`util-linux`), preferring standard system
+/// locations so `pkexec` can find it regardless of its sanitized `PATH`.
+pub fn find_script_binary() -> Option<String> {
+    use std::os::unix::fs::PermissionsExt;
+    for fixed in ["/usr/bin/script", "/bin/script"] {
+        if Path::new(fixed)
             .metadata()
             .map(|m| m.is_file() && (m.permissions().mode() & 0o111 != 0))
             .unwrap_or(false)
-    })
+        {
+            return Some(fixed.to_string());
+        }
+    }
+    find_in_path("script")
 }
