@@ -1,0 +1,345 @@
+{
+  "schema": 2,
+  "package_manager": "dnf",
+  "id": "photocraft-dnf-id-1",
+  "title": "Install PhotoCraft",
+  "description": "PhotoCraft is part of the ArtCraft suite — an open-source image editor (layers, curves, type) — a Photoshop-style tool. This downloads the latest official Linux .rpm package from GitHub and installs it with dnf. The latest version is detected automatically.",
+  "version": {
+    "label": "Latest PhotoCraft version",
+    "script": "latest-version.sh"
+  },
+  "author": "Tux Store Team",
+  "keywords": [
+    "photocraft",
+    "artcraft",
+    "craft apps",
+    "photo editor",
+    "image editor",
+    "photoshop",
+    "layers",
+    "raster",
+    "ارت كرافت",
+    "برامج كرافت",
+    "توفو كرافت",
+    "adobe",
+    "أدوبي",
+    "تعديل الصور",
+    "محرر صور",
+    "فوتوشوب",
+    "صور",
+    "photo editing",
+    "image",
+    "curves",
+    "graphics",
+    "تحرير الصور",
+    "طبقات",
+    "منحنيات",
+    "تصميم صور",
+    "رسم رقمي",
+    "rpm",
+    "dnf",
+    "native package"
+  ],
+  "show_on_home": false,
+  "categories": [
+    "artcraft",
+    "graphics"
+  ],
+  "info": {
+    "download_mb": 203,
+    "installed_mb": 406,
+    "extracted_mb": 0,
+    "note": "Sizes are for the official Linux package and may change over time."
+  },
+  "icon": [
+    {
+      "file": "photocraft-id-1.png"
+    }
+  ],
+  "vars": {
+    "preflight": "",
+    "latest_version": "",
+    "pkg_name": "",
+    "installed_version": ""
+  },
+  "start": "welcome",
+  "uninstall": "un_start",
+  "steps": {
+    "welcome": {
+      "type": "dialog",
+      "title": "Install PhotoCraft",
+      "tone": "info",
+      "message": [
+        "PhotoCraft is part of the ArtCraft suite — an open-source image editor (layers, curves, type) — a Photoshop-style tool.",
+        "",
+        "This downloads the latest official Linux package (.rpm) from GitHub and installs it with dnf. The latest version is detected automatically."
+      ],
+      "buttons": [
+        {
+          "label": "Continue",
+          "style": "primary",
+          "goto": "preflight"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "preflight": {
+      "type": "check",
+      "command": {
+        "label": "Checking your system…",
+        "script": "checking-requirements.sh"
+      },
+      "capture": "preflight",
+      "on_success": "preflight_result",
+      "on_failure": "error_generic"
+    },
+    "preflight_result": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "preflight",
+            "ne": ""
+          },
+          "goto": "preflight_failed"
+        }
+      ],
+      "default": "detect_version"
+    },
+    "preflight_failed": {
+      "type": "dialog",
+      "title": "Not ready yet",
+      "tone": "warning",
+      "message": "${preflight}",
+      "buttons": [
+        {
+          "label": "Close",
+          "style": "primary",
+          "exit": true
+        }
+      ]
+    },
+    "detect_version": {
+      "type": "check",
+      "command": {
+        "label": "Checking the latest PhotoCraft version…",
+        "script": "latest-version.sh"
+      },
+      "capture": "latest_version",
+      "on_success": "confirm",
+      "on_failure": "error_generic"
+    },
+    "confirm": {
+      "type": "dialog",
+      "title": "Install PhotoCraft ${latest_version}",
+      "tone": "info",
+      "message": [
+        "Ready to install PhotoCraft ${latest_version}.",
+        "",
+        "The latest official .rpm package will be downloaded from GitHub and installed with dnf.",
+        "",
+        "You will be asked for your password once to install it."
+      ],
+      "buttons": [
+        {
+          "label": "Install",
+          "style": "primary",
+          "goto": "download_step"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "download_step": {
+      "type": "run",
+      "title": "Downloading PhotoCraft…",
+      "message": "Downloading the official .rpm package.",
+      "commands": [
+        {
+          "label": "Downloading the package",
+          "script": "download-package.sh",
+          "progress": "percent",
+          "percent": 60,
+          "expected_secs": 60
+        }
+      ],
+      "on_success": "name_step",
+      "on_failure": "install_failed"
+    },
+    "name_step": {
+      "type": "check",
+      "command": {
+        "label": "Reading the package info…",
+        "script": "reading-package-name.sh"
+      },
+      "capture": "pkg_name",
+      "on_success": "install_step",
+      "on_failure": "install_failed"
+    },
+    "install_step": {
+      "type": "run",
+      "title": "Installing PhotoCraft…",
+      "message": "Please don't turn off the computer until I'm finished.",
+      "commands": [
+        {
+          "label": "Installing the package (admin password required)",
+          "script": "install-package.sh",
+          "root": true,
+          "percent": 95
+        },
+        {
+          "label": "Cleaning up temporary files",
+          "script": "cleanup-after-install.sh",
+          "ignore_failure": true,
+          "percent": 100
+        }
+      ],
+      "on_success": "verify",
+      "on_failure": "install_failed"
+    },
+    "verify": {
+      "type": "check",
+      "command": {
+        "label": "Verifying the installation…",
+        "script": "reading-installed-version.sh"
+      },
+      "capture": "installed_version",
+      "on_success": "verify_result",
+      "on_failure": "install_failed"
+    },
+    "verify_result": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "installed_version",
+            "eq": ""
+          },
+          "goto": "install_failed"
+        }
+      ],
+      "default": "record_install"
+    },
+    "record_install": {
+      "type": "record",
+      "set": {
+        "installed_version": "${installed_version}"
+      },
+      "packages": [
+        "${pkg_name}"
+      ],
+      "next": "done"
+    },
+    "done": {
+      "type": "finish",
+      "success": true,
+      "title": "PhotoCraft installed",
+      "button": "Close",
+      "mark": "installed",
+      "message": [
+        "PhotoCraft ${installed_version} is installed.",
+        "",
+        "Open it from your applications menu, or run “photocraft” from a terminal."
+      ]
+    },
+    "install_failed": {
+      "type": "dialog",
+      "title": "The installation did not finish",
+      "tone": "error",
+      "message": [
+        "Something went wrong (step: ${last_failed}). Use “Show details” to read the output.",
+        "",
+        "${last_output}"
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "style": "primary",
+          "exit": true
+        }
+      ]
+    },
+    "error_generic": {
+      "type": "dialog",
+      "title": "A check failed",
+      "tone": "error",
+      "message": [
+        "“${last_failed}” did not work (exit code ${last_exit_code}).",
+        "",
+        "${last_output}"
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "style": "primary",
+          "exit": true
+        }
+      ]
+    },
+    "un_start": {
+      "type": "dialog",
+      "title": "Remove PhotoCraft?",
+      "tone": "warning",
+      "message": [
+        "This removes the package this add-on installed (and dependencies nothing else needs).",
+        "Your project files are not touched — only the app itself is removed."
+      ],
+      "buttons": [
+        {
+          "label": "Remove PhotoCraft",
+          "style": "danger",
+          "goto": "un_run"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "un_run": {
+      "type": "run",
+      "title": "Removing PhotoCraft…",
+      "message": "Please don't turn off the computer until I'm finished.",
+      "commands": [
+        {
+          "label": "Removing the package (admin password required)",
+          "script": "removing-package.sh",
+          "root": true,
+          "percent": 100
+        }
+      ],
+      "on_success": "un_done",
+      "on_failure": "un_failed"
+    },
+    "un_done": {
+      "type": "finish",
+      "success": true,
+      "mark": "uninstalled",
+      "title": "PhotoCraft removed",
+      "button": "Close",
+      "message": "PhotoCraft was removed from your computer."
+    },
+    "un_failed": {
+      "type": "dialog",
+      "title": "PhotoCraft could not be removed",
+      "tone": "error",
+      "message": [
+        "Step: ${last_failed}. Use “Show details” to read the output.",
+        "",
+        "${last_output}"
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "style": "primary",
+          "exit": true
+        }
+      ]
+    }
+  }
+}

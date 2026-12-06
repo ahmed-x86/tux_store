@@ -1,0 +1,42 @@
+#!/bin/bash
+set -e
+BUILD_DIR="/tmp/tux-store-materialcraft-dnf-id-1"
+VERSION="${TUX_VAR_LATEST_VERSION:-}"
+
+case "$VERSION" in
+    ""|unknown)
+        echo "Could not work out the latest MaterialCraft version. Check your internet connection and try again."
+        exit 1
+        ;;
+esac
+
+case "$(uname -m)" in
+    x86_64|amd64) ARCH="x86_64" ;;
+    aarch64|arm64) ARCH="aarch64" ;;
+    riscv64) ARCH="riscv64" ;;
+    *) echo "MaterialCraft has no official package for this architecture ($(uname -m))."; exit 1 ;;
+esac
+
+rm -rf "$BUILD_DIR"
+mkdir -p "$BUILD_DIR"
+
+FILE="materialcraft-${VERSION}-linux-${ARCH}.rpm"
+URL="https://github.com/storytold/materialcraft/releases/download/v${VERSION}/${FILE}"
+
+curl -L --fail --retry 3 --progress-bar \
+    -o "$BUILD_DIR/$FILE" \
+    "$URL"
+
+# sanity check: a real package is several MB, an error page is not
+size="$(stat -c %s "$BUILD_DIR/$FILE" 2>/dev/null || echo 0)"
+if [ "$size" -lt 1000000 ]; then
+    echo "The downloaded file looks wrong ($size bytes)."
+    exit 1
+fi
+
+# sanity check: it must be an RPM package with a readable name
+name="$(rpm -qp --qf '%{NAME}' "$BUILD_DIR/$FILE" 2>/dev/null || true)"
+if [ -z "$name" ]; then
+    echo "The downloaded file is not a valid RPM package."
+    exit 1
+fi

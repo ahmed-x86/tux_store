@@ -1678,10 +1678,68 @@ mod shipped {
         for f in fs::read_dir(&dir).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "json")) {
             load_file(&f.path()).unwrap_or_else(|e| panic!("{}: {e}", f.path().display()));
         }
-        // Every shipped add-on is for Arch except the two marked `any`.
-        assert_eq!(load_all_for(BackendKind::Pacman).len(), files);
-        let on_apt = load_all_for(BackendKind::Apt);
-        assert_eq!(on_apt.len(), 2, "only the `any` add-ons may show on apt");
-        assert!(on_apt.iter().all(|l| l.script.package_manager.supports(BackendKind::Dnf)));
+        // The ArtCraft suite ships for Arch plus one apt and one dnf variant
+        // per app; only the two Docker setup add-ons are also non-Arch.
+        const CRAFT: [&str; 17] = [
+            "anicraft",
+            "cadcraft",
+            "craft-anything",
+            "deckcraft",
+            "designcraft",
+            "effectcraft",
+            "figcraft",
+            "filmcraft",
+            "gridcraft",
+            "lightcraft",
+            "materialcraft",
+            "pdfcraft",
+            "photocraft",
+            "soundcraft",
+            "texturecraft",
+            "vectorcraft",
+            "wordcraft",
+        ];
+
+        let mut other: Vec<String> = found
+            .iter()
+            .filter(|l| !l.script.package_manager.supports(BackendKind::Pacman))
+            .map(|l| l.script.id.clone())
+            .collect();
+        other.sort_unstable();
+        let mut expected: Vec<String> = ["docker-setup-apt-id-1", "docker-setup-dnf-id-1"]
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+        for repo in CRAFT {
+            expected.push(format!("{repo}-apt-id-1"));
+            expected.push(format!("{repo}-dnf-id-1"));
+        }
+        expected.sort_unstable();
+        assert_eq!(other, expected, "an apt/dnf-only add-on is missing or unexpected");
+
+        let ids_for = |kind| {
+            found
+                .iter()
+                .filter(|l| l.script.package_manager.supports(kind))
+                .map(|l| l.script.id.as_str())
+                .collect::<Vec<_>>()
+        };
+        let apt = ids_for(BackendKind::Apt);
+        let dnf = ids_for(BackendKind::Dnf);
+        assert_eq!(apt.len(), 2 + 1 + CRAFT.len(), "two `any`, Docker and every ArtCraft app on apt");
+        assert_eq!(dnf.len(), 2 + 1 + CRAFT.len(), "two `any`, Docker and every ArtCraft app on dnf");
+
+        for repo in CRAFT {
+            assert!(found.iter().any(|l| l.script.id == format!("{repo}-id-1")), "{repo}-id-1 is missing");
+            for (pm, kind, other_kind) in [
+                ("apt", BackendKind::Apt, BackendKind::Dnf),
+                ("dnf", BackendKind::Dnf, BackendKind::Apt),
+            ] {
+                let id = format!("{repo}-{pm}-id-1");
+                let l = found.iter().find(|l| l.script.id == id).unwrap_or_else(|| panic!("{id} is missing"));
+                assert!(l.script.package_manager.supports(kind), "{id} must support {kind:?}");
+                assert!(!l.script.package_manager.supports(other_kind), "{id} must not support {other_kind:?}");
+            }
+        }
     }
 }
