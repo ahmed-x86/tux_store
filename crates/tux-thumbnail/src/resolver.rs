@@ -69,7 +69,7 @@ pub struct Resolver {
 impl Resolver {
     pub fn new(cache_root: PathBuf) -> Self {
         let local_root = paths::data_dir().join("images/icons");
-        let custom_file = paths::for_backend(&local_root.join("custom_icons.json"), tux_backend::detect().kind);
+        let custom_file = paths::for_backend(&local_root.join("custom_icons.json"), tux_prime_package_manager::detect().kind);
         let custom: Vec<(String, String)> =
             fs::read_to_string(if custom_file.is_file() { custom_file } else { local_root.join("custom_icons.json") })
                 .ok()
@@ -100,7 +100,7 @@ impl Resolver {
     /// What `remote_images.json` declares for this package's icon (theme names, file, link), if anything.
     fn declared_icon(&self, name: &str) -> Option<RemoteEntry> {
         let map = tux_abi::sync::lock(&self.remote)
-            .get_or_insert_with(|| Arc::new(tux_abi::remote::load_for(tux_backend::detect().kind)))
+            .get_or_insert_with(|| Arc::new(tux_abi::remote::load_for(tux_prime_package_manager::detect().kind)))
             .clone();
         map.get(name).filter(|e| e.has_icon_source()).cloned()
     }
@@ -144,7 +144,7 @@ impl Resolver {
         let mut g = tux_abi::sync::lock(&self.script_icons);
         g.get_or_insert_with(|| {
             let mut list = Vec::new();
-            for l in tux_abi::script::load_all_for(tux_backend::detect().kind) {
+            for l in tux_abi::script::load_all_for(tux_prime_package_manager::detect().kind) {
                 let Some(dir) = l.path.parent().map(Path::to_path_buf) else {
                     continue;
                 };
@@ -171,7 +171,7 @@ impl Resolver {
             }
             // Custom add-on categories (`<data root>/addon_categories/…`) show their
             // own thumbnail under `addon-category-<id>`.
-            for l in tux_abi::addon_category::load_all_for(tux_backend::detect().kind) {
+            for l in tux_abi::addon_category::load_all_for(tux_prime_package_manager::detect().kind) {
                 let Some(icon) = &l.category.icon else {
                     continue;
                 };

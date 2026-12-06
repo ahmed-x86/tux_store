@@ -7,14 +7,16 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::thread;
+use tux_abi::package_engine::{
+    emit_output, emit_progress, BackendUiMeta, EngineOption, LocalPackageInfo, OperationHandle,
+    PackageEngine, TaxonomyPackages, TaxonomySourceLabels, TxEmitter, Weights,
+};
+use tux_abi::paths::in_path;
 use tux_abi::sync::lock;
+use tux_abi::text::url_encode;
 use tux_abi::{
     BackendKind, Capabilities, DowngradeEntry, Operation, Package, PackageDetails, RemoveMode,
     Taxonomy, TaxonomyEntry, TaxonomyKind, UpdateEntry,
-};
-use tux_prime_package_manager::{
-    emit_output, emit_progress, LocalPackageInfo, OperationHandle, PackageEngine,
-    TaxonomyPackages, TxEmitter, Weights,
 };
 
 /// `dnf` / `rpm` implementation of [`PackageEngine`].
@@ -53,8 +55,45 @@ impl PackageEngine for DnfEngine {
         BackendKind::Dnf
     }
 
+    fn is_available_on_this_system(&self) -> bool {
+        in_path("dnf") || in_path("dnf5") || Path::new("/var/lib/rpm").exists()
+    }
+
     fn capabilities(&self) -> Capabilities {
         Capabilities::DNF
+    }
+
+    fn available_engines(&self) -> Vec<EngineOption> {
+        vec![EngineOption {
+            id: "dnf".into(),
+            label: "DNF".into(),
+            description: "Uses dnf / rpm commands directly.".into(),
+        }]
+    }
+
+    fn active_engine_id(&self) -> String {
+        "dnf".into()
+    }
+
+    fn ui_metadata(&self) -> BackendUiMeta {
+        BackendUiMeta {
+            console_title: "dnf output".into(),
+            taxonomy_source_labels: TaxonomySourceLabels {
+                categories: "from AppStream".into(),
+                groups: "from dnf groups".into(),
+                repositories: "from yum.repos.d".into(),
+            },
+            no_plan_message: "DNF could not build an install plan for this package (it may not be in the enabled repositories).".into(),
+            meta_remove_hint: "Removing the meta package alone leaves its members installed. Use Complete Uninstall to also remove members that nothing else needs and that were not installed explicitly.".into(),
+            foreign_filter_label: None,
+            local_pkg_extensions: vec![".rpm".into()],
+            required_modules_hint: "Backend modules: libtux_search.so, libtux_install.so".into(),
+        }
+    }
+
+    fn package_url(&self, _repo: &str, name: &str) -> String {
+        let n = url_encode(name);
+        format!("https://packages.fedoraproject.org/pkgs/{n}/{n}/")
     }
 
     fn invalidate_caches(&self) {

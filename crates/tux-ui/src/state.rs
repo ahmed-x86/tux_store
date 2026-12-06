@@ -498,7 +498,7 @@ struct ScriptPage {
 
 impl State {
     pub fn new(ui: Weak<MainWindow>, bus: Bus) -> Self {
-        let (backend, mut notices) = tux_backend::detect_with_notice();
+        let (backend, mut notices) = tux_prime_package_manager::detect_with_notice();
         let mut engine = crate::config::load().engine;
         if engine == Engine::Libalpm && !cfg!(feature = "libalpm") {
             engine = Engine::Direct;

@@ -69,7 +69,7 @@ impl ScriptModule {
             let id = id.clone();
             move || {
                 // Re-read the files on every start: edits apply without a restart.
-                let loaded = load_all_for(tux_backend::detect().kind)
+                let loaded = load_all_for(tux_prime_package_manager::detect().kind)
                     .into_iter()
                     .find(|s| s.script.id == id);
                 let (tx, rx) = unbounded();

@@ -14,7 +14,7 @@ use std::fs;
 use std::path::PathBuf;
 use tux_abi::backend::BackendKind;
 use tux_abi::{paths, Message, Package, Taxonomy, TaxonomyEntry, TaxonomyKind};
-use tux_prime_package_manager::TaxonomyPackages;
+use tux_abi::package_engine::TaxonomyPackages;
 
 // ───────────────────────────── repositories ─────────────────────────────
 

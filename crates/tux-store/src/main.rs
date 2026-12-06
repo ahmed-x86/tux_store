@@ -49,7 +49,7 @@ fn main() -> ExitCode {
         // Prove that the side menu is built from this machine, not from a list:
         // prints every repo, group and category with its real package counts.
         let started = std::time::Instant::now();
-        let engine = tux_backend::detect_engine();
+        let engine = tux_prime_package_manager::detect_engine();
         let message = engine.taxonomy();
         let category_source = message.category_source.clone();
         let json = serde_json::to_string_pretty(&message).unwrap_or_default();

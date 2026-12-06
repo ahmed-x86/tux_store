@@ -4,7 +4,7 @@
 use crate::taxonomy::{self, SyncIndex};
 use std::collections::{BTreeMap, HashMap};
 use tux_abi::{paths, BackendKind, Message, Package, Taxonomy, TaxonomyEntry, TaxonomyKind};
-use tux_prime_package_manager::TaxonomyPackages;
+use tux_abi::package_engine::TaxonomyPackages;
 
 /// Everything the side menu needs, discovered once and kept until the system
 /// changes (install/remove, engine switch). A section built on its own leaves

@@ -4,8 +4,8 @@
 use crate::Emitter;
 use std::collections::HashMap;
 use std::sync::Arc;
+use tux_abi::package_engine::{TxEmitter, TxEvent as EngineTxEvent};
 use tux_abi::{DowngradeEntry, Operation, Package};
-use tux_prime_package_manager::{TxEmitter, TxEvent as EngineTxEvent};
 
 pub fn search(query: &str, limit: usize) -> Vec<Package> {
     tux_pacman::queries::search(query, limit)

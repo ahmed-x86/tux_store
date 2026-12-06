@@ -1,9 +1,19 @@
 [package]
 name = "tux-prime-package-manager"
-description = "PackageEngine trait and shared engine boundary types"
+description = "Unified package-manager boundary, host detection, and backend router"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+# Mirrors tux-libalpm's feature so --no-default-features builds stay dlopen-free.
+default = ["libalpm"]
+libalpm = ["tux-libalpm/libalpm"]
+
 [dependencies]
 tux-abi.workspace = true
+tux-pacman.workspace = true
+tux-libalpm.workspace = true
+tux-apt.workspace = true
+tux-dnf.workspace = true
+log.workspace = true

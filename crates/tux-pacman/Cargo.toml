@@ -8,7 +8,6 @@ license.workspace = true
 [dependencies]
 tux-abi.workspace = true
 tux-appstream.workspace = true
-tux-prime-package-manager.workspace = true
 libc.workspace = true
 log.workspace = true
 serde.workspace = true

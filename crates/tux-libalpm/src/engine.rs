@@ -11,16 +11,17 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::thread;
 #[cfg(feature = "libalpm")]
 use tux_abi::Operation;
+use tux_abi::package_engine::{
+    BackendUiMeta, EngineOption, LocalPackageInfo, OperationHandle, PackageEngine,
+    TaxonomyPackages, TxEmitter, Weights,
+};
+#[cfg(feature = "libalpm")]
+use tux_abi::package_engine::TxEvent as EngineTxEvent;
 use tux_abi::{
     BackendKind, Capabilities, DowngradeEntry, Engine, Package, PackageDetails,
     RemoveMode, Taxonomy, TaxonomyEntry, TaxonomyKind, UpdateEntry,
 };
 use tux_pacman::PacmanEngine;
-#[cfg(feature = "libalpm")]
-use tux_prime_package_manager::TxEvent as EngineTxEvent;
-use tux_prime_package_manager::{
-    LocalPackageInfo, OperationHandle, PackageEngine, TaxonomyPackages, TxEmitter, Weights,
-};
 
 /// Arch Linux [`PackageEngine`] supporting `Engine::Direct` (via [`PacmanEngine`])
 /// and `Engine::Libalpm` (when compiled with the `libalpm` Cargo feature).
@@ -72,8 +73,40 @@ impl PackageEngine for ArchEngine {
         }
     }
 
+    fn is_available_on_this_system(&self) -> bool {
+        self.direct.is_available_on_this_system()
+    }
+
     fn capabilities(&self) -> Capabilities {
         Capabilities::PACMAN
+    }
+
+    fn available_engines(&self) -> Vec<EngineOption> {
+        let mut opts = self.direct.available_engines();
+        if cfg!(feature = "libalpm") {
+            opts.push(EngineOption {
+                id: Engine::Libalpm.key().into(),
+                label: "libalpm".into(),
+                description: "Queries libalpm directly in-process.".into(),
+            });
+        }
+        opts
+    }
+
+    fn active_engine_id(&self) -> String {
+        self.current_engine().key().into()
+    }
+
+    fn ui_metadata(&self) -> BackendUiMeta {
+        let mut meta = self.direct.ui_metadata();
+        if self.current_engine() == Engine::Libalpm {
+            meta.console_title = "libalpm output".into();
+        }
+        meta
+    }
+
+    fn package_url(&self, repo: &str, name: &str) -> String {
+        self.direct.package_url(repo, name)
     }
 
     fn set_sub_engine(&self, engine: Engine) -> Option<String> {

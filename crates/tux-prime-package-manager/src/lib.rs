@@ -1,170 +1,26 @@
-//! `tux-prime-package-manager` — the single trait boundary between Tux Store's
-//! bus modules (`tux-search`, `tux-install`) and every concrete package-manager
-//! adapter (`tux-pacman`, `tux-libalpm`, `tux-apt`, `tux-dnf`).
+//! `tux-prime-package-manager` — the single unified middle layer between
+//! Tux Store's application/bus crates (`tux-ui`, `tux-search`, `tux-install`,
+//! `tux-store`, `tux-script`, `tux-thumbnail`) and every concrete package
+//! backend (`tux-pacman`, `tux-libalpm`, `tux-dnf`, `tux-apt`).
 //!
-//! Progress-line parsing, error classification, and command construction stay
-//! strictly private inside each engine crate.
+//! Responsibilities:
+//! 1. Re-export the [`PackageEngine`] trait and shared DTOs from `tux_abi::package_engine`.
+//! 2. Detect at runtime which package manager is available on the host (with
+//!    `TUX_BACKEND` as a validated manual override fallback).
+//! 3. Construct the matching `Box<dyn PackageEngine>` so no caller outside this
+//!    crate ever imports or branches on concrete backend crates.
 
-use std::collections::{HashMap, HashSet};
+pub use tux_abi::package_engine::*;
+
+use std::collections::HashSet;
+use std::env;
 use std::path::Path;
-use std::sync::Arc;
-use std::thread::JoinHandle;
+use tux_abi::backend::{Backend, BackendKind};
+use tux_abi::paths::in_path;
 use tux_abi::{
-    BackendKind, Capabilities, DowngradeEntry, Engine, Operation, Package, PackageDetails,
-    RemoveMode, Taxonomy, TaxonomyEntry, TaxonomyKind, UpdateEntry,
+    Capabilities, DowngradeEntry, Package, PackageDetails, RemoveMode, Taxonomy, TaxonomyEntry,
+    TaxonomyKind, UpdateEntry,
 };
-
-/// Package name -> installed size (bytes) used by engines that weight download
-/// progress by known package sizes.
-pub type Weights = HashMap<String, u64>;
-
-/// One event streamed from a running privileged transaction.
-#[derive(Debug, Clone)]
-pub enum TxEvent {
-    Output(String),
-    Progress(f64),
-}
-
-/// Thread-safe callback sink for transaction output and progress.
-pub type TxEmitter = Arc<dyn Fn(TxEvent) + Send + Sync>;
-
-/// Emit a raw output chunk through `emit`.
-pub fn emit_output(emit: &TxEmitter, text: impl Into<String>) {
-    emit(TxEvent::Output(text.into()));
-}
-
-/// Emit a clamped `0.0..=1.0` progress fraction through `emit`.
-pub fn emit_progress(emit: &TxEmitter, fraction: f64) {
-    emit(TxEvent::Progress(fraction.clamp(0.0, 1.0)));
-}
-
-/// Handle to a running (or immediately completed) package transaction.
-pub struct OperationHandle {
-    join: Option<JoinHandle<i32>>,
-    immediate: i32,
-}
-
-impl OperationHandle {
-    /// Wrap a background worker thread returning the process/transaction exit code.
-    pub fn spawned(join: JoinHandle<i32>) -> Self {
-        Self {
-            join: Some(join),
-            immediate: -1,
-        }
-    }
-
-    /// Return an already-resolved handle (e.g. validation failure or unsupported backend).
-    pub fn finished(exit_code: i32) -> Self {
-        Self {
-            join: None,
-            immediate: exit_code,
-        }
-    }
-
-    /// Block until the operation finishes and return its exit code (`0` on success).
-    pub fn wait(self) -> i32 {
-        match self.join {
-            Some(handle) => handle.join().unwrap_or(-1),
-            None => self.immediate,
-        }
-    }
-}
-
-/// Read-only inspection result for a local package archive (`.pkg.tar.*`, `.deb`, `.rpm`).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct LocalPackageInfo {
-    pub package: Package,
-    pub details: PackageDetails,
-    pub reinstall: bool,
-}
-
-/// Resolved package list for one taxonomy section entry (category, group, or repository).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TaxonomyPackages {
-    pub kind: TaxonomyKind,
-    pub id: String,
-    pub title: String,
-    pub subtitle: String,
-    pub packages: Vec<Package>,
-}
-
-impl Default for TaxonomyPackages {
-    fn default() -> Self {
-        Self {
-            kind: TaxonomyKind::Category,
-            id: String::new(),
-            title: String::new(),
-            subtitle: String::new(),
-            packages: Vec::new(),
-        }
-    }
-}
-
-/// The single package-manager interface that `tux-search` and `tux-install`
-/// are allowed to call.
-///
-/// Each backend (`tux-pacman` / `tux-libalpm`, `tux-apt`, `tux-dnf`) implements
-/// this trait with its own command construction, output parsing, progress
-/// tracking, and error handling kept private inside its crate.
-pub trait PackageEngine: Send + Sync {
-    // ── Identity & capabilities ──
-
-    fn kind(&self) -> BackendKind;
-    fn capabilities(&self) -> Capabilities;
-
-    /// Switch sub-engine when supported (e.g. `Direct` <-> `Libalpm` on Arch).
-    /// Returns an optional user-facing notice when the requested sub-engine is
-    /// unavailable; no-op returning `None` on backends without sub-engines.
-    fn set_sub_engine(&self, _engine: Engine) -> Option<String> {
-        None
-    }
-
-    /// Drop any engine-internal caches (for example cached taxonomy indexes).
-    fn invalidate_caches(&self) {}
-
-    // ── Read-only queries ──
-
-    fn search(&self, query: &str) -> Vec<Package>;
-    fn packages_by_name(&self, names: &[String]) -> Vec<Package>;
-    fn exact(&self, name: &str) -> Package;
-    fn details(&self, name: &str) -> PackageDetails;
-    fn local_package(&self, path: &str) -> Result<LocalPackageInfo, String>;
-    fn is_valid_local_package(&self, path: &Path) -> bool;
-
-    fn installed_list(&self) -> Vec<Package>;
-    fn installed_names(&self) -> HashSet<String>;
-    fn updates(&self) -> Result<Vec<UpdateEntry>, String>;
-    fn downgrade_check(&self) -> Result<Vec<DowngradeEntry>, String>;
-
-    // ── Taxonomy (repositories, groups, AppStream categories) ──
-
-    fn repositories(&self) -> Vec<TaxonomyEntry>;
-    fn groups(&self) -> Vec<TaxonomyEntry>;
-    fn taxonomy(&self) -> Taxonomy;
-    fn taxonomy_section(&self, kind: TaxonomyKind) -> Vec<TaxonomyEntry>;
-    fn taxonomy_packages(&self, kind: TaxonomyKind, id: &str) -> TaxonomyPackages;
-
-    // ── Transactions ──
-
-    fn install(&self, name: &str, weights: &Weights, emit: TxEmitter) -> OperationHandle;
-    fn install_file(&self, path: &str, weights: &Weights, emit: TxEmitter) -> OperationHandle;
-    fn remove(&self, name: &str, mode: RemoveMode, emit: TxEmitter) -> OperationHandle;
-    fn system_upgrade(&self, emit: TxEmitter) -> OperationHandle;
-    fn system_downgrade(&self, emit: TxEmitter) -> OperationHandle;
-    fn downgrade(&self, packages: &[String], emit: TxEmitter) -> OperationHandle;
-
-    /// Dispatch a bus [`Operation`] to the matching typed transaction method.
-    fn run_operation(&self, op: &Operation, weights: &Weights, emit: TxEmitter) -> OperationHandle {
-        match op {
-            Operation::Install { name } => self.install(name, weights, emit),
-            Operation::InstallFile { path } => self.install_file(path, weights, emit),
-            Operation::Remove { name, mode } => self.remove(name, *mode, emit),
-            Operation::SystemUpgrade => self.system_upgrade(emit),
-            Operation::SystemDowngrade => self.system_downgrade(emit),
-            Operation::Downgrade { packages } => self.downgrade(packages, emit),
-        }
-    }
-}
 
 /// Engine implementation for recognised-but-unimplemented managers (`zypper`,
 /// `nix`) and `BackendKind::None`. Package operations are no-ops; standalone
@@ -201,8 +57,56 @@ impl PackageEngine for AddonsOnlyEngine {
         self.kind
     }
 
+    fn is_available_on_this_system(&self) -> bool {
+        match self.kind {
+            BackendKind::Zypper => in_path("zypper"),
+            BackendKind::Nix => in_path("nix") || Path::new("/nix/store").exists(),
+            _ => false,
+        }
+    }
+
     fn capabilities(&self) -> Capabilities {
         self.capabilities
+    }
+
+    fn available_engines(&self) -> Vec<EngineOption> {
+        if self.kind == BackendKind::None {
+            Vec::new()
+        } else {
+            vec![EngineOption {
+                id: self.kind.key().into(),
+                label: self.kind.display_name().into(),
+                description: "Add-ons only (package transactions are not supported yet).".into(),
+            }]
+        }
+    }
+
+    fn active_engine_id(&self) -> String {
+        self.kind.key().into()
+    }
+
+    fn ui_metadata(&self) -> BackendUiMeta {
+        BackendUiMeta {
+            console_title: format!("{} output", self.kind.display_name()),
+            taxonomy_source_labels: TaxonomySourceLabels {
+                categories: "from AppStream".into(),
+                groups: format!("from {}", self.kind.display_name()),
+                repositories: format!("from {}", self.kind.display_name()),
+            },
+            no_plan_message: format!(
+                "{} does not support package install plans yet.",
+                self.kind.display_name()
+            ),
+            meta_remove_hint: "Removing the meta package alone leaves its members installed."
+                .into(),
+            foreign_filter_label: None,
+            local_pkg_extensions: Vec::new(),
+            required_modules_hint: "Add-ons only: libtux_script.so is enough".into(),
+        }
+    }
+
+    fn package_url(&self, _repo: &str, _name: &str) -> String {
+        String::new()
     }
 
     fn search(&self, _query: &str) -> Vec<Package> {
@@ -299,10 +203,129 @@ impl PackageEngine for AddonsOnlyEngine {
     }
 }
 
+/// Construct the concrete [`PackageEngine`] for `kind`.
+///
+/// This is the single place outside the backend crates themselves that maps a
+/// detected [`BackendKind`] to its concrete engine implementation.
+pub fn build_engine(kind: BackendKind) -> Box<dyn PackageEngine> {
+    match kind {
+        BackendKind::Pacman => Box::new(tux_libalpm::ArchEngine::new()),
+        BackendKind::Libalpm => {
+            let engine = tux_libalpm::ArchEngine::new();
+            let _ = engine.set_sub_engine(tux_abi::Engine::Libalpm);
+            Box::new(engine)
+        }
+        BackendKind::Apt => Box::new(tux_apt::AptEngine::new()),
+        BackendKind::Dnf => Box::new(tux_dnf::DnfEngine::new()),
+        BackendKind::Zypper | BackendKind::Nix | BackendKind::None => {
+            Box::new(AddonsOnlyEngine::new(kind))
+        }
+    }
+}
+
+/// Detect the active package manager and return its [`PackageEngine`].
+pub fn detect_engine() -> Box<dyn PackageEngine> {
+    detect_engine_with_notice().0
+}
+
+/// Detect the active package manager, construct its [`PackageEngine`], and
+/// return any short notices the UI should show once.
+pub fn detect_engine_with_notice() -> (Box<dyn PackageEngine>, Vec<String>) {
+    let (backend, notices) = detect_with_notice();
+    (build_engine(backend.kind), notices)
+}
+
+/// The backend metadata detected on this machine (notices are omitted).
+pub fn detect() -> Backend {
+    detect_with_notice().0
+}
+
+/// Detect the backend metadata and any short notices the UI should show once.
+pub fn detect_with_notice() -> (Backend, Vec<String>) {
+    let mut notices = Vec::new();
+
+    if let Some(value) = env::var_os("TUX_BACKEND") {
+        let value = value.to_string_lossy();
+        if let Some(kind) = BackendKind::from_key(&value) {
+            if kind == BackendKind::None {
+                return (Backend::none(), notices);
+            }
+            if manager_present(kind) {
+                let backend = Backend::new(kind);
+                if let Some(text) = override_notice(kind, true) {
+                    notices.push(text);
+                }
+                return (backend, notices);
+            }
+            if let Some(text) = override_notice(kind, false) {
+                notices.push(text);
+            }
+        } else {
+            notices.push(format!(
+                "TUX_BACKEND={value:?} is not a known manager; detecting automatically"
+            ));
+        }
+    }
+
+    let backend = Backend::new(detect_automatic());
+    if let Some(text) = backend.detected_notice() {
+        notices.push(text);
+    }
+    (backend, notices)
+}
+
+/// Notice text for an override, computed from the manager's real presence.
+fn override_notice(kind: BackendKind, present: bool) -> Option<String> {
+    if kind == BackendKind::None {
+        return None;
+    }
+    if present {
+        Backend::new(kind).detected_notice()
+    } else {
+        Some(format!(
+            "{} is not available on this machine; detecting automatically",
+            kind.display_name()
+        ))
+    }
+}
+
+/// Probe registered backends in priority order using each backend's own
+/// [`PackageEngine::is_available_on_this_system`] check.
+fn detect_automatic() -> BackendKind {
+    for kind in [
+        BackendKind::Pacman,
+        BackendKind::Apt,
+        BackendKind::Dnf,
+        BackendKind::Zypper,
+        BackendKind::Nix,
+    ] {
+        if manager_present(kind) {
+            return kind;
+        }
+    }
+    BackendKind::None
+}
+
+/// Is the given manager actually installed on the host?
+pub fn manager_present(kind: BackendKind) -> bool {
+    match kind {
+        BackendKind::Pacman | BackendKind::Libalpm => {
+            tux_pacman::PacmanEngine::new().is_available_on_this_system()
+        }
+        BackendKind::Apt => tux_apt::AptEngine::new().is_available_on_this_system(),
+        BackendKind::Dnf => tux_dnf::DnfEngine::new().is_available_on_this_system(),
+        BackendKind::Zypper | BackendKind::Nix => {
+            AddonsOnlyEngine::new(kind).is_available_on_this_system()
+        }
+        BackendKind::None => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
+    use std::sync::{Arc, Mutex};
+    use tux_abi::Operation;
 
     #[test]
     fn operation_handle_waits_for_finished_and_spawned() {
@@ -343,5 +366,73 @@ mod tests {
             -1
         );
         assert_eq!(captured.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn detect_never_panics() {
+        let (b, _notices) = detect_with_notice();
+        assert!(b.is_supported() || !b.is_supported());
+        let (engine, _) = detect_engine_with_notice();
+        assert_eq!(engine.capabilities(), b.capabilities);
+    }
+
+    #[test]
+    fn every_known_key_builds_a_backend_and_engine() {
+        for key in ["pacman", "libalpm", "apt", "dnf", "zypper", "nix", "none"] {
+            let kind = BackendKind::from_key(key).unwrap();
+            let b = Backend::new(kind);
+            assert_eq!(b.kind, kind);
+
+            let engine = build_engine(kind);
+            assert_eq!(engine.capabilities(), b.capabilities);
+            if kind == BackendKind::Libalpm && !cfg!(feature = "libalpm") {
+                assert_eq!(engine.kind(), BackendKind::Pacman);
+            } else {
+                assert_eq!(engine.kind(), kind);
+            }
+        }
+    }
+
+    #[test]
+    fn non_arch_engines_never_expose_direct_pacman_option() {
+        for kind in [BackendKind::Dnf, BackendKind::Apt] {
+            let engine = build_engine(kind);
+            let options = engine.available_engines();
+            assert_eq!(options.len(), 1);
+            assert!(!options[0].label.to_lowercase().contains("pacman"));
+            assert_ne!(engine.active_engine_id(), "direct");
+        }
+    }
+
+    #[test]
+    fn override_notices() {
+        assert!(override_notice(BackendKind::None, false).is_none());
+        assert_eq!(
+            override_notice(BackendKind::Pacman, false).unwrap(),
+            "pacman is not available on this machine; detecting automatically"
+        );
+        assert!(override_notice(BackendKind::Apt, false)
+            .unwrap()
+            .starts_with("APT is not available"));
+        assert!(override_notice(BackendKind::Pacman, true).is_none());
+        assert!(override_notice(BackendKind::Apt, true).is_none());
+        assert!(override_notice(BackendKind::Dnf, true).is_none());
+        assert!(override_notice(BackendKind::Dnf, false)
+            .unwrap()
+            .starts_with("DNF is not available"));
+    }
+
+    #[test]
+    fn override_presence_rules() {
+        for kind in [BackendKind::Pacman, BackendKind::Apt, BackendKind::Dnf] {
+            if !manager_present(kind) {
+                let b = Backend::new(kind);
+                assert_eq!(
+                    b.unsupported_message().is_empty(),
+                    b.is_supported() && !b.is_addons_only()
+                );
+            }
+        }
+        assert!(!manager_present(BackendKind::None));
     }
 }

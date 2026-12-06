@@ -2,8 +2,8 @@
 //!
 //! This module is deliberately **data only**: the UI reads [`Backend`] and
 //! [`Capabilities`], but never runs a package-manager command. Detection lives
-//! in the `tux-backend` crate; the pacman-specific code lives in `tux-pacman`
-//! and `tux-libalpm`.
+//! in `tux-prime-package-manager`; concrete backends live in `tux-pacman`,
+//! `tux-libalpm`, `tux-dnf`, and `tux-apt`.
 
 use serde::{Deserialize, Serialize};
 

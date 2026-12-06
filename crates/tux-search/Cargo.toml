@@ -10,7 +10,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 tux-abi.workspace = true
-tux-backend.workspace = true
 tux-prime-package-manager.workspace = true
 serde.workspace = true
 serde_json.workspace = true

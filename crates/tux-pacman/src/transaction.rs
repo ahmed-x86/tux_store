@@ -9,8 +9,8 @@ use std::thread;
 use tux_abi::stream::{LineSplitter, Utf8Stream};
 use tux_abi::sync::lock;
 use tux_abi::text::shell_quote;
+use tux_abi::package_engine::{emit_output, emit_progress, TxEmitter, Weights};
 use tux_abi::Operation;
-use tux_prime_package_manager::{emit_output, emit_progress, TxEmitter, Weights};
 
 fn is_root() -> bool {
     // SAFETY: geteuid has no preconditions and cannot fail.

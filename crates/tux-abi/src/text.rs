@@ -92,6 +92,19 @@ pub fn shell_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
 }
 
+/// Percent-encode a package name or query token for web URLs (RFC 3986 unreserved set).
+pub fn url_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
 /// Remove ANSI escape sequences (`ESC [ ... final-byte`) from terminal output.
 pub fn strip_ansi(s: &str) -> String {
     let mut out = String::with_capacity(s.len());

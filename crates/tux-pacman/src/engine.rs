@@ -6,14 +6,16 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::thread;
+use tux_abi::package_engine::{
+    BackendUiMeta, EngineOption, LocalPackageInfo, OperationHandle, PackageEngine,
+    TaxonomyPackages, TaxonomySourceLabels, TxEmitter, Weights,
+};
+use tux_abi::paths::in_path;
 use tux_abi::sync::lock;
-use tux_abi::text::is_local_package_file_name;
+use tux_abi::text::{is_local_package_file_name, url_encode};
 use tux_abi::{
     BackendKind, Capabilities, DowngradeEntry, Engine, Operation, Package, PackageDetails,
     RemoveMode, Taxonomy, TaxonomyEntry, TaxonomyKind, UpdateEntry,
-};
-use tux_prime_package_manager::{
-    LocalPackageInfo, OperationHandle, PackageEngine, TaxonomyPackages, TxEmitter, Weights,
 };
 
 /// Direct `pacman` implementation of [`PackageEngine`].
@@ -48,8 +50,49 @@ impl PackageEngine for PacmanEngine {
         BackendKind::Pacman
     }
 
+    fn is_available_on_this_system(&self) -> bool {
+        Path::new("/var/lib/pacman").exists() || in_path("pacman")
+    }
+
     fn capabilities(&self) -> Capabilities {
         Capabilities::PACMAN
+    }
+
+    fn available_engines(&self) -> Vec<EngineOption> {
+        vec![EngineOption {
+            id: Engine::Direct.key().into(),
+            label: "Direct pacman".into(),
+            description: "Spawns pacman commands per operation.".into(),
+        }]
+    }
+
+    fn active_engine_id(&self) -> String {
+        Engine::Direct.key().into()
+    }
+
+    fn ui_metadata(&self) -> BackendUiMeta {
+        BackendUiMeta {
+            console_title: "pacman output".into(),
+            taxonomy_source_labels: TaxonomySourceLabels {
+                categories: "from AppStream".into(),
+                groups: "from pacman".into(),
+                repositories: "from pacman.conf".into(),
+            },
+            no_plan_message: "pacman could not build an install plan for this package (it is probably not in the official repositories).".into(),
+            meta_remove_hint: "Removing the meta package alone leaves its members installed. Use Complete (-Rns) to also remove members that nothing else needs and that were not installed explicitly.".into(),
+            foreign_filter_label: Some("AUR & Foreign".into()),
+            local_pkg_extensions: vec![
+                ".pkg.tar.zst".into(),
+                ".pkg.tar.xz".into(),
+                ".pkg.tar.gz".into(),
+                ".pkg.tar.bz2".into(),
+            ],
+            required_modules_hint: "Backend modules: libtux_search.so, libtux_install.so".into(),
+        }
+    }
+
+    fn package_url(&self, repo: &str, name: &str) -> String {
+        arch_package_url(repo, name)
     }
 
     fn set_sub_engine(&self, engine: Engine) -> Option<String> {
@@ -194,6 +237,45 @@ impl PackageEngine for PacmanEngine {
     }
 }
 
+const ARCH_OFFICIAL_REPOS: [&str; 6] = [
+    "core",
+    "extra",
+    "multilib",
+    "testing",
+    "extra-testing",
+    "multilib-testing",
+];
+
+fn repo_server_from_pacman_conf(repo: &str) -> Option<String> {
+    let conf = std::fs::read_to_string("/etc/pacman.conf").ok()?;
+    let mut in_repo = false;
+    for line in conf.lines().map(str::trim) {
+        if let Some(section) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            in_repo = section == repo;
+        } else if in_repo {
+            if let Some(url) = line
+                .strip_prefix("Server")
+                .and_then(|l| l.trim_start().strip_prefix('='))
+            {
+                return Some(url.trim().replace("$repo", repo).replace("$arch", "x86_64"));
+            }
+        }
+    }
+    None
+}
+
+pub fn arch_package_url(repo: &str, name: &str) -> String {
+    let n = url_encode(name);
+    if ARCH_OFFICIAL_REPOS.contains(&repo) {
+        return format!("https://archlinux.org/packages/{repo}/x86_64/{n}/");
+    }
+    if repo.contains("aur") {
+        return format!("https://aur.archlinux.org/packages/{n}");
+    }
+    repo_server_from_pacman_conf(repo)
+        .unwrap_or_else(|| format!("https://archlinux.org/packages/?q={n}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -227,5 +309,21 @@ mod tests {
         let engine = PacmanEngine::new();
         assert!(engine.set_sub_engine(Engine::Direct).is_none());
         assert!(engine.set_sub_engine(Engine::Libalpm).is_some());
+    }
+
+    #[test]
+    fn arch_package_urls_encode_and_route() {
+        assert_eq!(
+            arch_package_url("extra", "vlc"),
+            "https://archlinux.org/packages/extra/x86_64/vlc/"
+        );
+        assert_eq!(
+            arch_package_url("aur", "foo"),
+            "https://aur.archlinux.org/packages/foo"
+        );
+        assert_eq!(
+            arch_package_url("extra", "gtk+"),
+            "https://archlinux.org/packages/extra/x86_64/gtk%2B/"
+        );
     }
 }

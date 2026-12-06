@@ -230,3 +230,17 @@ pub fn addons_state_dir() -> PathBuf {
         .unwrap_or_else(|| home().join(".local/share"));
     base.join(APP_DIR).join("addons")
 }
+
+/// Is `name` an executable regular file in `$PATH`?
+pub fn in_path(name: &str) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    let Some(path) = std::env::var_os("PATH") else {
+        return false;
+    };
+    std::env::split_paths(&path).any(|dir| {
+        dir.join(name)
+            .metadata()
+            .map(|m| m.is_file() && (m.permissions().mode() & 0o111 != 0))
+            .unwrap_or(false)
+    })
+}

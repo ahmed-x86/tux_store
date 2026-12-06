@@ -48,7 +48,7 @@ pub struct SearchModule {
 
 impl Module for SearchModule {
     fn create(bus: Bus) -> Self {
-        Self::with_engine(bus, Arc::from(tux_backend::detect_engine()))
+        Self::with_engine(bus, Arc::from(tux_prime_package_manager::detect_engine()))
     }
 
     fn on_message(&self, msg: Message) {
@@ -611,7 +611,8 @@ mod tests {
         TaxonomyEntry, UpdateEntry,
     };
     use tux_prime_package_manager::{
-        LocalPackageInfo, OperationHandle, TaxonomyPackages, TxEmitter, Weights,
+        BackendUiMeta, EngineOption, LocalPackageInfo, OperationHandle, TaxonomyPackages,
+        TaxonomySourceLabels, TxEmitter, Weights,
     };
 
     struct StubEngine {
@@ -622,8 +623,31 @@ mod tests {
         fn kind(&self) -> BackendKind {
             BackendKind::Dnf
         }
+        fn is_available_on_this_system(&self) -> bool {
+            true
+        }
         fn capabilities(&self) -> Capabilities {
             Capabilities::DNF
+        }
+        fn available_engines(&self) -> Vec<EngineOption> {
+            vec![EngineOption {
+                id: "dnf".into(),
+                label: "DNF".into(),
+                description: String::new(),
+            }]
+        }
+        fn active_engine_id(&self) -> String {
+            "dnf".into()
+        }
+        fn ui_metadata(&self) -> BackendUiMeta {
+            BackendUiMeta {
+                console_title: "dnf output".into(),
+                taxonomy_source_labels: TaxonomySourceLabels::default(),
+                ..Default::default()
+            }
+        }
+        fn package_url(&self, _repo: &str, _name: &str) -> String {
+            String::new()
         }
         fn invalidate_caches(&self) {
             *lock(&self.invalidated) += 1;

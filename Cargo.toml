@@ -3,7 +3,6 @@ resolver = "2"
 members = [
     "crates/tux-abi",
     "crates/tux-prime-package-manager",
-    "crates/tux-backend",
     "crates/tux-appstream",
     "crates/tux-taxonomy",
     "crates/tux-pacman",
@@ -38,8 +37,7 @@ quick-xml = "0.41"
 slint = "1"
 slint-build = "1"
 tux-abi = { path = "crates/tux-abi" }
-tux-prime-package-manager = { path = "crates/tux-prime-package-manager" }
-tux-backend = { path = "crates/tux-backend", default-features = false }
+tux-prime-package-manager = { path = "crates/tux-prime-package-manager", default-features = false }
 tux-appstream = { path = "crates/tux-appstream" }
 tux-pacman = { path = "crates/tux-pacman" }
 tux-apt = { path = "crates/tux-apt" }

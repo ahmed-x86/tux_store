@@ -4598,7 +4598,6 @@ dependencies = [
  "libc",
  "log",
  "tux-abi",
- "tux-prime-package-manager",
 ]
 
 [[package]]
@@ -4607,18 +4606,6 @@ version = "1.0.0"
 dependencies = [
  "log",
  "tux-abi",
-]
-
-[[package]]
-name = "tux-backend"
-version = "1.0.0"
-dependencies = [
- "log",
- "tux-abi",
- "tux-apt",
- "tux-dnf",
- "tux-libalpm",
- "tux-prime-package-manager",
 ]
 
 [[package]]
@@ -4631,7 +4618,6 @@ dependencies = [
  "serde_json",
  "tux-abi",
  "tux-appstream",
- "tux-prime-package-manager",
 ]
 
 [[package]]
@@ -4647,7 +4633,6 @@ name = "tux-install"
 version = "1.0.0"
 dependencies = [
  "tux-abi",
- "tux-backend",
  "tux-prime-package-manager",
 ]
 
@@ -4662,7 +4647,6 @@ dependencies = [
  "serde_json",
  "tux-abi",
  "tux-pacman",
- "tux-prime-package-manager",
 ]
 
 [[package]]
@@ -4675,14 +4659,18 @@ dependencies = [
  "serde_json",
  "tux-abi",
  "tux-appstream",
- "tux-prime-package-manager",
 ]
 
 [[package]]
 name = "tux-prime-package-manager"
 version = "1.0.0"
 dependencies = [
+ "log",
  "tux-abi",
+ "tux-apt",
+ "tux-dnf",
+ "tux-libalpm",
+ "tux-pacman",
 ]
 
 [[package]]
@@ -4694,7 +4682,7 @@ dependencies = [
  "log",
  "serde_json",
  "tux-abi",
- "tux-backend",
+ "tux-prime-package-manager",
 ]
 
 [[package]]
@@ -4706,7 +4694,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tux-abi",
- "tux-backend",
  "tux-prime-package-manager",
 ]
 
@@ -4717,8 +4704,8 @@ dependencies = [
  "libloading",
  "serde_json",
  "tux-abi",
- "tux-backend",
  "tux-libalpm",
+ "tux-prime-package-manager",
 ]
 
 [[package]]
@@ -4739,7 +4726,7 @@ dependencies = [
  "log",
  "serde_json",
  "tux-abi",
- "tux-backend",
+ "tux-prime-package-manager",
 ]
 
 [[package]]
@@ -4753,7 +4740,7 @@ dependencies = [
  "slint",
  "slint-build",
  "tux-abi",
- "tux-backend",
+ "tux-prime-package-manager",
 ]
 
 [[package]]

@@ -6,13 +6,15 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread;
+use tux_abi::package_engine::{
+    emit_output, emit_progress, BackendUiMeta, EngineOption, LocalPackageInfo, OperationHandle,
+    PackageEngine, TaxonomyPackages, TaxonomySourceLabels, TxEmitter, Weights,
+};
+use tux_abi::paths::in_path;
+use tux_abi::text::url_encode;
 use tux_abi::{
     BackendKind, Capabilities, DowngradeEntry, Operation, Package, PackageDetails, RemoveMode,
     Taxonomy, TaxonomyEntry, TaxonomyKind, UpdateEntry,
-};
-use tux_prime_package_manager::{
-    emit_output, emit_progress, LocalPackageInfo, OperationHandle, PackageEngine,
-    TaxonomyPackages, TxEmitter, Weights,
 };
 
 /// `apt` / `dpkg` implementation of [`PackageEngine`].
@@ -40,8 +42,53 @@ impl PackageEngine for AptEngine {
         BackendKind::Apt
     }
 
+    fn is_available_on_this_system(&self) -> bool {
+        in_path("apt-get") || in_path("apt") || Path::new("/var/lib/dpkg/status").exists()
+    }
+
     fn capabilities(&self) -> Capabilities {
         Capabilities::APT
+    }
+
+    fn available_engines(&self) -> Vec<EngineOption> {
+        vec![EngineOption {
+            id: "apt".into(),
+            label: "APT".into(),
+            description: "Uses apt-cache / apt-get / dpkg.".into(),
+        }]
+    }
+
+    fn active_engine_id(&self) -> String {
+        "apt".into()
+    }
+
+    fn ui_metadata(&self) -> BackendUiMeta {
+        BackendUiMeta {
+            console_title: "apt output".into(),
+            taxonomy_source_labels: TaxonomySourceLabels {
+                categories: "from AppStream".into(),
+                groups: "from APT".into(),
+                repositories: "from sources.list".into(),
+            },
+            no_plan_message: "APT could not build an install plan for this package (it may not be in the configured repositories).".into(),
+            meta_remove_hint: "Removing the meta package alone leaves its members installed. Use Complete Uninstall to also remove members that nothing else needs and that were not installed explicitly.".into(),
+            foreign_filter_label: None,
+            local_pkg_extensions: vec![".deb".into()],
+            required_modules_hint: "Backend modules: libtux_search.so, libtux_install.so".into(),
+        }
+    }
+
+    fn package_url(&self, _repo: &str, name: &str) -> String {
+        let n = url_encode(name);
+        let distro = std::fs::read_to_string("/etc/os-release")
+            .unwrap_or_default()
+            .to_lowercase();
+        let host = if distro.contains("debian") {
+            "https://packages.debian.org/search?keywords="
+        } else {
+            "https://packages.ubuntu.com/search?keywords="
+        };
+        format!("{host}{n}")
     }
 
     fn search(&self, query: &str) -> Vec<Package> {
