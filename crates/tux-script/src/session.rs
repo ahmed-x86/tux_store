@@ -15,11 +15,12 @@ use std::thread;
 use std::time::{Duration, Instant};
 use tux_abi::receipt::{self, Receipt};
 use tux_abi::script::{
-    eval, interpolate, option_icon_key, Button, ButtonStyle, CheckStep, ChoiceStep, CommandSpec, DialogStep, FinishStep,
-    LoadedScript, Mark, Origin, ProgressMode, RecordStep, RunStep, Step, Tone, Vars,
+    eval, interpolate, option_icon_key, skipped_var_name, Button, ButtonStyle, CheckStep, ChoiceStep, CommandSpec,
+    DialogStep, FinishStep, InputKind, InputRules, LoadedScript, Mark, Origin, PathPickerStep, ProgressMode,
+    RecordStep, RunStep, Step, TextInputStep, Tone, Vars,
 };
 use tux_abi::text::is_valid_package_name;
-use tux_abi::{Bus, Message, ScriptButtonView, ScriptOptionView, ScriptViewData};
+use tux_abi::{Bus, Message, ScriptButtonView, ScriptInputView, ScriptOptionView, ScriptViewData};
 
 /// Protection against endless `goto` loops in a faulty script.
 const MAX_HOPS: usize = 2_000;
@@ -32,6 +33,25 @@ pub struct Input {
     pub selected: Option<usize>,
     /// The ticked options of a check-box list.
     pub checked: Vec<usize>,
+    /// What is in the text box of a `text_input` / `path_picker` screen.
+    pub text: String,
+}
+
+/// What the UI sends while a screen is up: a button press, or — on a
+/// text-input screen — the box's *current* text after an edit, so the engine
+/// can re-validate it (rules + `validate` command) at once instead of
+/// trusting a value picked or typed earlier.
+pub enum InputMsg {
+    Action(Input),
+    Edited { seq: u64, text: String },
+}
+
+/// How waiting on a text-input screen ended: a button press, a re-judgement
+/// of edited text (re-publish the screen with the new verdict), or shutdown.
+enum CheckOutcome {
+    Action(Input),
+    Republish(String, String, bool),
+    Shutdown,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -47,7 +67,7 @@ pub struct Session {
     mode: Mode,
     loaded: LoadedScript,
     vars: Vars,
-    rx: Receiver<Input>,
+    rx: Receiver<InputMsg>,
     seq: u64,
     /// Overall progress of the add-on, 0.0–1.0; never goes backwards.
     progress: f64,
@@ -65,7 +85,7 @@ fn clip(s: &str, max: usize) -> String {
 }
 
 impl Session {
-    pub fn new(bus: Bus, loaded: LoadedScript, rx: Receiver<Input>, mode: Mode) -> Self {
+    pub fn new(bus: Bus, loaded: LoadedScript, rx: Receiver<InputMsg>, mode: Mode) -> Self {
         let mut vars = loaded.script.vars.clone();
         if mode == Mode::Uninstall {
             // The uninstall flow sees what the install chose and recorded.
@@ -136,6 +156,8 @@ impl Session {
             let next = match step {
                 Step::Dialog(d) => self.dialog(&d)?,
                 Step::Choice(c) => self.choice(&c)?,
+                Step::TextInput(t) => self.text_input(&t)?,
+                Step::PathPicker(p) => self.path_picker(&p)?,
                 Step::Check(c) => self.check(&c),
                 Step::Run(r) => self.run_step(&r),
                 Step::Branch(b) => {
@@ -201,6 +223,7 @@ impl Session {
             busy: false,
             link_label: top.map(|b| b.label.clone()).unwrap_or_default(),
             link_url: top.map(|b| b.url.clone()).unwrap_or_default(),
+            input: None,
         }
     }
 
@@ -218,9 +241,135 @@ impl Session {
     /// Wait for an action on screen `seq`; `None` = the host is shutting down.
     fn wait(&self, seq: u64) -> Option<Input> {
         loop {
-            let input = self.rx.recv().ok()?;
-            if input.seq == seq {
-                return Some(input);
+            // Live edits only matter on a text-input screen (handled there);
+            // anywhere else they are stale by definition — ignore them.
+            if let InputMsg::Action(input) = self.rx.recv().ok()? {
+                if input.seq == seq {
+                    return Some(input);
+                }
+            }
+        }
+    }
+
+    /// The "Skip" button of a `skippable` field, always right after Continue.
+    fn skip_button_view() -> ScriptButtonView {
+        ScriptButtonView { label: "Skip".into(), style: ButtonStyle::Secondary, needs_selection: false }
+    }
+
+    /// Record a field's answer: the value itself, plus — for a `skippable`
+    /// field only — `<store_as>_skipped` = `"true"`/`"false"`, so later
+    /// steps can branch on whether the user skipped it.
+    fn store_answer(&mut self, store_as: &str, value: &str, skippable: bool, skipped: bool) {
+        self.vars.insert(store_as.to_string(), clip(value, MAX_VAR_LEN));
+        if skippable {
+            self.vars.insert(skipped_var_name(store_as), if skipped { "true".into() } else { "false".into() });
+        }
+    }
+
+    /// Run a field's `validate` command on one candidate value. `Ok` = the
+    /// exit code was 0; `Err` is the message to show (the step's
+    /// `error_validate`, else the command's first output line, else a
+    /// built-in text). The candidate travels as environment data
+    /// (`$TUX_VAR_<STORE_AS>`, `$TUX_VAR_VALUE`, `$TUX_VAR_INPUT_VALUE`)
+    /// and `${store_as}` in `args` — never pasted into a shell line.
+    fn run_validate(
+        &self,
+        cmd: &CommandSpec,
+        error_validate: Option<&str>,
+        store_as: &str,
+        candidate: &str,
+    ) -> Result<(), String> {
+        let mut vars = self.vars.clone();
+        vars.insert(store_as.to_string(), candidate.to_string());
+        vars.insert("input_value".into(), candidate.to_string());
+        vars.insert("value".into(), candidate.to_string());
+        let out = match crate::addonscript::resolve(cmd, &self.loaded.path, &vars) {
+            Ok(spec) => run_check(&spec, &vars),
+            Err(e) => crate::runner::Outcome { code: -1, stdout: e, timed_out: false },
+        };
+        if out.code == 0 && !out.timed_out {
+            return Ok(());
+        }
+        Err(match error_validate {
+            Some(m) => interpolate(m, &vars),
+            None => out
+                .stdout
+                .lines()
+                .map(str::trim)
+                .find(|l| !l.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| "The validation script rejected this value.".to_string()),
+        })
+    }
+
+    /// Judge one candidate the way a Continue press would: blank-on-a-
+    /// skippable field passes outright; otherwise the declarative rules and
+    /// then the `validate` command (if any) must pass.
+    fn check_candidate(
+        &self,
+        rules: &InputRules,
+        validate: Option<&CommandSpec>,
+        error_validate: Option<&str>,
+        store_as: &str,
+        candidate: &str,
+    ) -> Result<(), String> {
+        if rules.skippable && rules.is_blank(candidate) {
+            return Ok(());
+        }
+        rules.validate(candidate)?;
+        if let Some(cmd) = validate {
+            self.run_validate(cmd, error_validate, store_as, candidate)?;
+        }
+        Ok(())
+    }
+
+    /// Wait for the next button press on screen `seq`, re-judging the current
+    /// text whenever the box changes. Edits are drained to the *latest* one
+    /// before judging, so a fast typist costs one validation run, not one
+    /// per keystroke; anything still arriving afterwards is judged in the
+    /// next round. The `validate` command runs here, on the new value —
+    /// never again on the value from before the edit.
+    #[allow(clippy::too_many_arguments)]
+    fn recv_input(
+        &self,
+        seq: u64,
+        rules: &InputRules,
+        validate: Option<&CommandSpec>,
+        error_validate: Option<&str>,
+        store_as: &str,
+        normalize: &dyn Fn(&str) -> String,
+        kind_name: &str,
+        view_title: &str,
+    ) -> CheckOutcome {
+        loop {
+            match self.rx.recv() {
+                Ok(InputMsg::Action(a)) if a.seq == seq => return CheckOutcome::Action(a),
+                Ok(InputMsg::Action(_)) => continue,
+                Err(_) => return CheckOutcome::Shutdown,
+                Ok(InputMsg::Edited { seq: s, text }) if s == seq => {
+                    // No `validate` command: the UI already checked the
+                    // declarative rules live; nothing to round-trip.
+                    let Some(cmd) = validate else { continue };
+                    let mut candidate = normalize(&text);
+                    while let Ok(m) = self.rx.try_recv() {
+                        if let InputMsg::Edited { seq: s2, text: t2 } = m {
+                            if s2 == seq {
+                                candidate = normalize(&t2);
+                            }
+                        }
+                        // A drained action belongs to the screen about to be
+                        // re-published (new seq) — stale and dropped; the
+                        // button was disabled while the value was unchecked.
+                    }
+                    return match self.check_candidate(rules, Some(cmd), error_validate, store_as, &candidate) {
+                        Ok(()) => CheckOutcome::Republish(candidate, String::new(), true),
+                        Err(e) => {
+                            self.out.note(&format!("[{kind_name}] {view_title}: refused ({e})"));
+                            CheckOutcome::Republish(candidate, e, false)
+                        }
+                    };
+                }
+                Ok(InputMsg::Edited { .. }) => continue,
             }
         }
     }
@@ -323,11 +472,22 @@ impl Session {
             style: ButtonStyle::Primary,
             needs_selection: true,
         });
+        if c.skippable {
+            v.buttons.push(Self::skip_button_view());
+        }
         v.buttons.extend(self.button_views(&c.buttons));
         let title = v.title.clone();
         let seq = self.publish(v);
+        // Button layout: 0 = Continue, 1 = Skip (skippable fields only),
+        // then the step's own buttons.
+        let extra_offset = 1 + usize::from(c.skippable);
         loop {
             let input = self.wait(seq)?;
+            if c.skippable && input.button == 1 {
+                self.store_answer(&c.store_as, "", true, true);
+                self.out.note(&format!("[choice] {title}: {} skipped", c.store_as));
+                return Some(Next::Goto(c.next.clone()));
+            }
             if input.button == 0 {
                 if c.multiple {
                     // the ticked boxes, in the order of the options, each once
@@ -339,7 +499,7 @@ impl Session {
                     }
                     let opts: Vec<_> = picked.iter().map(|&n| c.options[visible[n]].clone()).collect();
                     let joined = opts.iter().map(|o| o.value.as_str()).collect::<Vec<_>>().join(" ");
-                    self.vars.insert(c.store_as.clone(), clip(&joined, MAX_VAR_LEN));
+                    self.store_answer(&c.store_as, &joined, c.skippable, false);
                     for o in &opts {
                         for (k, val) in &o.set {
                             let val = interpolate(val, &self.vars);
@@ -352,7 +512,7 @@ impl Session {
                 let Some(opt) = input.selected.and_then(|s| visible.get(s)).map(|&i| c.options[i].clone()) else {
                     continue; // nothing selected: ignore
                 };
-                self.vars.insert(c.store_as.clone(), opt.value.clone());
+                self.store_answer(&c.store_as, &opt.value.clone(), c.skippable, false);
                 for (k, val) in &opt.set {
                     let val = interpolate(val, &self.vars);
                     self.vars.insert(k.clone(), clip(&val, MAX_VAR_LEN));
@@ -360,9 +520,169 @@ impl Session {
                 self.out.note(&format!("[choice] {title}: {} = {:?}", c.store_as, opt.value));
                 return Some(Next::Goto(opt.goto.clone().unwrap_or_else(|| c.next.clone())));
             }
-            if let Some(b) = c.buttons.get(input.button - 1) {
+            if let Some(b) = input.button.checked_sub(extra_offset).and_then(|i| c.buttons.get(i)) {
                 let b = b.clone();
                 self.out.note(&format!("[button] {title} → {}", self.txt(&b.label)));
+                return Some(self.press(&b));
+            }
+        }
+    }
+
+    fn text_input(&mut self, t: &TextInputStep) -> Option<Next> {
+        self.input_step(
+            &t.title,
+            &t.message.joined(),
+            t.tone,
+            &t.rules(),
+            t.default.as_deref(),
+            t.placeholder.as_deref(),
+            t.validate.as_ref(),
+            t.error_validate.as_deref(),
+            &t.store_as,
+            &t.next,
+            t.continue_label.as_deref(),
+            &t.buttons,
+        )
+    }
+
+    fn path_picker(&mut self, p: &PathPickerStep) -> Option<Next> {
+        self.input_step(
+            &p.title,
+            &p.message.joined(),
+            p.tone,
+            &p.rules(),
+            p.default.as_deref(),
+            p.placeholder.as_deref(),
+            p.validate.as_ref(),
+            p.error_validate.as_deref(),
+            &p.store_as,
+            &p.next,
+            p.continue_label.as_deref(),
+            &p.buttons,
+        )
+    }
+
+    /// Shared screen of `text_input` and `path_picker`: a text box, the
+    /// declarative [`InputRules`] checked on every attempt (the UI checks them
+    /// while typing; the engine is the authority and shows the refusal under
+    /// the box, keeping what was typed), then the optional `validate`
+    /// command — a silent check in the `check` step's sense (exit 0 =
+    /// accepted, never root), with the candidate as `$TUX_VAR_<STORE_AS>`
+    /// and `$TUX_VAR_VALUE` so it can never be pasted into a shell line.
+    #[allow(clippy::too_many_arguments)]
+    fn input_step(
+        &mut self,
+        title: &str,
+        message: &str,
+        tone: Tone,
+        rules: &InputRules,
+        default: Option<&str>,
+        placeholder: Option<&str>,
+        validate: Option<&CommandSpec>,
+        error_validate: Option<&str>,
+        store_as: &str,
+        next: &str,
+        continue_label: Option<&str>,
+        buttons: &[Button],
+    ) -> Option<Next> {
+        let kind_name = if rules.kind == InputKind::Path { "path_picker" } else { "text_input" };
+        let normalize = |raw: &str| -> String {
+            if rules.kind == InputKind::Path {
+                raw.trim().to_string()
+            } else {
+                raw.to_string()
+            }
+        };
+        let mut value = default.map(|d| self.txt(d)).unwrap_or_default();
+        let mut error = String::new();
+        // The `validate` command has accepted exactly this value (no command
+        // = trivially verified). Any edit clears it until the engine checks
+        // the new text — Continue is gated on the *current* value, never on
+        // one picked or typed earlier.
+        let mut verified = validate.is_none();
+        let mut verified_value: Option<String> = None;
+        // Button layout: 0 = Continue, 1 = Skip (skippable fields only),
+        // then the step's own buttons.
+        let extra_offset = 1 + usize::from(rules.skippable);
+        'publish: loop {
+            let mut v = self.base_view(title, message, tone);
+            let view_title = v.title.clone();
+            v.input = Some(ScriptInputView {
+                rules: rules.clone(),
+                value: value.clone(),
+                placeholder: placeholder.map(|p| self.txt(p)).unwrap_or_default(),
+                error: error.clone(),
+                has_validate: validate.is_some(),
+                verified,
+            });
+            v.buttons.push(ScriptButtonView {
+                label: self.txt(continue_label.unwrap_or("Continue")),
+                style: ButtonStyle::Primary,
+                needs_selection: true,
+            });
+            if rules.skippable {
+                v.buttons.push(Self::skip_button_view());
+            }
+            v.buttons.extend(self.button_views(buttons));
+            let seq = self.publish(v);
+            let input = match self.recv_input(seq, rules, validate, error_validate, store_as, &normalize, &kind_name, &view_title) {
+                // The box was edited and re-judged: show the fresh verdict.
+                CheckOutcome::Republish(new_value, new_error, ok) => {
+                    value = new_value;
+                    error = new_error;
+                    verified = ok;
+                    verified_value = if ok { Some(value.clone()) } else { None };
+                    continue 'publish;
+                }
+                CheckOutcome::Action(a) => a,
+                CheckOutcome::Shutdown => return None,
+            };
+            if rules.skippable && input.button == 1 {
+                self.store_answer(store_as, "", true, true);
+                self.out.note(&format!("[{kind_name}] {view_title}: {store_as} skipped"));
+                return Some(Next::Goto(next.to_string()));
+            }
+            if input.button == 0 {
+                let candidate = normalize(&input.text);
+                if rules.skippable && rules.is_blank(&candidate) {
+                    self.store_answer(store_as, "", true, true);
+                    self.out.note(&format!("[{kind_name}] {view_title}: {store_as} skipped (left empty)"));
+                    return Some(Next::Goto(next.to_string()));
+                }
+                if let Err(e) = rules.validate(&candidate) {
+                    self.out.note(&format!("[{kind_name}] {view_title}: refused ({e})"));
+                    value = candidate;
+                    verified = false;
+                    verified_value = None;
+                    error = e;
+                    continue 'publish;
+                }
+                if let Some(cmd) = validate {
+                    let already = verified && verified_value.as_deref() == Some(candidate.as_str());
+                    if !already {
+                        let label = if cmd.label.is_empty() {
+                            "Checking…".to_string()
+                        } else {
+                            self.txt(&cmd.label)
+                        };
+                        self.busy_screen(&label, "");
+                        if let Err(e) = self.run_validate(cmd, error_validate, store_as, &candidate) {
+                            self.out.note(&format!("[{kind_name}] {view_title}: validation script refused it ({e})"));
+                            value = candidate;
+                            verified = false;
+                            verified_value = None;
+                            error = e;
+                            continue 'publish;
+                        }
+                    }
+                }
+                self.store_answer(store_as, &candidate, rules.skippable, false);
+                self.out.note(&format!("[{kind_name}] {view_title}: {store_as} = {candidate:?}"));
+                return Some(Next::Goto(next.to_string()));
+            }
+            if let Some(b) = input.button.checked_sub(extra_offset).and_then(|i| buttons.get(i)) {
+                let b = b.clone();
+                self.out.note(&format!("[button] {view_title} → {}", self.txt(&b.label)));
                 return Some(self.press(&b));
             }
         }
@@ -743,7 +1063,7 @@ mod tests {
     fn play_mode(json: &str, origin: Origin, mode: Mode, answer: impl Fn(&ScriptViewData) -> (usize, Option<usize>) + Send + 'static) -> (Option<bool>, Vec<Message>) {
         play_full(json, origin, mode, move |v| {
             let (button, selected) = answer(v);
-            (button, selected, Vec::new())
+            (button, selected, Vec::new(), String::new())
         })
     }
 
@@ -759,13 +1079,40 @@ mod tests {
         .clone()
     }
 
-    /// Like `play_mode`, and the answer may also tick check boxes.
+    /// Like `play_mode`, and the answer may also tick check boxes and type
+    /// into a text box.
     fn play_full(
         json: &str,
         origin: Origin,
         mode: Mode,
-        answer: impl Fn(&ScriptViewData) -> (usize, Option<usize>, Vec<usize>) + Send + 'static,
+        answer: impl Fn(&ScriptViewData) -> (usize, Option<usize>, Vec<usize>, String) + Send + 'static,
     ) -> (Option<bool>, Vec<Message>) {
+        play_impl(json, origin, mode, answer, |_| None)
+    }
+
+    /// Like `play_full`, plus live edits: on each screen `edits(view)`
+    /// returning `Some(text)` sends that text as an edit (instead of a
+    /// button press) — the engine re-judges it and re-publishes the screen.
+    fn play_edits(
+        json: &str,
+        origin: Origin,
+        mode: Mode,
+        answer: impl Fn(&ScriptViewData) -> (usize, Option<usize>, Vec<usize>, String) + Send + 'static,
+        edits: impl Fn(&ScriptViewData) -> Option<String> + Send + 'static,
+    ) -> (Option<bool>, Vec<Message>) {
+        play_impl(json, origin, mode, answer, edits)
+    }
+
+    fn play_impl<E>(
+        json: &str,
+        origin: Origin,
+        mode: Mode,
+        answer: impl Fn(&ScriptViewData) -> (usize, Option<usize>, Vec<usize>, String) + Send + 'static,
+        edits: E,
+    ) -> (Option<bool>, Vec<Message>)
+    where
+        E: Fn(&ScriptViewData) -> Option<String> + Send + 'static,
+    {
         isolate_logs();
         let log: &'static Log = Box::leak(Box::new(Mutex::new(Vec::new())));
         let api = HostApi { abi_version: 1, log_level: 0, ctx: log as *const Log as *mut c_void, publish, log: nolog };
@@ -785,8 +1132,12 @@ mod tests {
                     });
                     if let Some(v) = next {
                         answered = v.seq;
-                        let (button, selected, checked) = answer(&v);
-                        let _ = tx.send(Input { seq: v.seq, button, selected, checked });
+                        if let Some(text) = edits(&v) {
+                            let _ = tx.send(InputMsg::Edited { seq: v.seq, text });
+                        } else {
+                            let (button, selected, checked, text) = answer(&v);
+                            let _ = tx.send(InputMsg::Action(Input { seq: v.seq, button, selected, checked, text }));
+                        }
                     }
                     thread::sleep(Duration::from_millis(10));
                 }
@@ -958,9 +1309,9 @@ mod tests {
                 assert!(v.options[1].icon.starts_with("multi-test-1.opt-"), "{:?}", v.options[1].icon);
                 assert!(v.options[0].icon.is_empty() && v.options[2].icon.is_empty());
                 // ticked out of order, one twice, one that does not exist
-                (0, None, vec![2, 0, 0, 9])
+                (0, None, vec![2, 0, 0, 9], String::new())
             }
-            _ => (0, None, Vec::new()),
+            _ => (0, None, Vec::new(), String::new()),
         });
         assert_eq!(res, Some(true));
         // option order, each once, and the `set` of every ticked option applied
@@ -970,7 +1321,7 @@ mod tests {
     #[test]
     fn multiple_choice_may_end_empty_when_min_select_is_zero() {
         let json = MULTI.replace(r#""min_select":1,"#, "").replace(r#""default":"b c","#, "");
-        let (res, msgs) = play_full(&json, Origin::System, Mode::Install, |_| (0, None, Vec::new()));
+        let (res, msgs) = play_full(&json, Origin::System, Mode::Install, |_| (0, None, Vec::new(), String::new()));
         assert_eq!(res, Some(true));
         assert_eq!(titles(&msgs), ["Pick some", "Got |"]);
     }
@@ -1081,5 +1432,224 @@ mod tests {
         let (res, _) = play(json, Origin::System, |_| (0, None));
         assert_eq!(res, Some(false));
         assert!(find_log(&dir, "Log-None-Demo").is_none());
+    }
+
+    // ───────────────────────── text_input / path_picker ─────────────────────────
+
+    const INPUTS: &str = r#"{"schema":2,"id":"inputs-1","title":"Inputs","start":"name","steps":{
+      "name":{"type":"text_input","title":"Code name","store_as":"code_name","required":true,
+        "forbidden_characters":"/ ","starts_with":"hey-","ends_with":"!",
+        "validate":{"shell":"case \"$TUX_VAR_VALUE\" in *secret*) echo \"No secrets here.\"; exit 1;; *) exit 0;; esac"},
+        "next":"colour"},
+      "colour":{"type":"text_input","title":"Colour word","store_as":"colour","exact_match":["blue","sky"],"next":"folder"},
+      "folder":{"type":"path_picker","title":"Folder","store_as":"dest","target":"folder","must_exist":false,"next":"photo"},
+      "photo":{"type":"path_picker","title":"Photo","store_as":"photo","target":"file","extensions":".jpg","must_exist":false,"next":"app"},
+      "app":{"type":"path_picker","title":"Installer","store_as":"app","target":"file","extensions":[".AppImage",".deb"],"must_exist":false,"next":"end"},
+      "end":{"type":"finish","title":"Got ${code_name}|${colour}|${dest}|${photo}|${app}"}}}"#;
+
+    #[test]
+    fn text_and_path_inputs_refuse_then_accept_and_are_stored() {
+        use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
+        let tries = Arc::new(AtomicUsize::new(0));
+        let tries2 = tries.clone();
+        let (res, msgs) = play_full(INPUTS, Origin::System, Mode::Install, move |v| {
+            let input = v.input.as_ref().cloned().unwrap_or_default();
+            match v.title.as_str() {
+                // first: wrong start; then a value the validate script refuses; then good
+                "Code name" => {
+                    let n = tries2.fetch_add(1, AtomicOrdering::SeqCst);
+                    let text = match n {
+                        0 => "me!".to_string(),
+                        1 => {
+                            assert!(input.error.contains("start with"), "error shown: {:?}", input.error);
+                            assert_eq!(input.value, "me!", "the refused text is kept");
+                            "hey-secret!".to_string()
+                        }
+                        _ => {
+                            assert!(input.error.contains("No secrets"), "script message shown: {:?}", input.error);
+                            "hey-me@tux!".to_string()
+                        }
+                    };
+                    (0, None, Vec::new(), text)
+                }
+                "Colour word" => {
+                    let text = if input.error.is_empty() { "green".to_string() } else { "sky".to_string() };
+                    (0, None, Vec::new(), text)
+                }
+                "Folder" => (0, None, Vec::new(), "  /some/future/folder  ".to_string()),
+                "Photo" => {
+                    let text = if input.error.is_empty() {
+                        "/tmp/pic.png".to_string()
+                    } else {
+                        "/tmp/pic.JPG".to_string()
+                    };
+                    (0, None, Vec::new(), text)
+                }
+                _ => (0, None, Vec::new(), "/tmp/tool.AppImage".to_string()),
+            }
+        });
+        assert_eq!(res, Some(true));
+        assert_eq!(
+            titles(&msgs).last().map(String::as_str),
+            Some("Got hey-me@tux!|sky|/some/future/folder|/tmp/pic.JPG|/tmp/tool.AppImage")
+        );
+        // the refused screens really were shown again with their errors
+        let errors: Vec<String> = msgs
+            .iter()
+            .filter_map(|m| match m {
+                Message::ScriptView { view } => view.input.as_ref().map(|i| i.error.clone()),
+                _ => None,
+            })
+            .filter(|e| !e.is_empty())
+            .collect();
+        assert!(errors.iter().any(|e| e.contains("start with")), "{errors:?}");
+        assert!(errors.iter().any(|e| e.contains("No secrets")), "{errors:?}");
+        assert!(errors.iter().any(|e| e.contains(".jpg")), "{errors:?}");
+    }
+
+    #[test]
+    fn input_back_button_leaves_without_storing() {
+        let json = r#"{"schema":2,"id":"inputs-2","title":"Inputs","start":"ask","steps":{
+          "ask":{"type":"text_input","title":"Name","store_as":"name","next":"end",
+            "buttons":[{"label":"Back","goto":"end"}]},
+          "end":{"type":"finish","title":"Name is [${name}]"}}}"#;
+        let (res, msgs) = play_full(json, Origin::System, Mode::Install, |v| {
+            if v.title == "Name" {
+                (1, None, Vec::new(), "typed but abandoned".to_string())
+            } else {
+                (0, None, Vec::new(), String::new())
+            }
+        });
+        assert_eq!(res, Some(true));
+        assert_eq!(titles(&msgs), ["Name", "Name is []"]);
+    }
+
+    #[test]
+    fn edits_are_rejudged_live_against_current_text() {
+        use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
+        let step = Arc::new(AtomicUsize::new(0));
+        let step2 = step.clone();
+        let json = r#"{"schema":2,"id":"inputs-3","title":"Inputs","start":"name","steps":{
+          "name":{"type":"text_input","title":"Code name","store_as":"code_name","required":true,
+            "starts_with":"hey-","ends_with":"!",
+            "validate":{"shell":"case \"$TUX_VAR_VALUE\" in *secret*) echo \"No secrets here.\"; exit 1;; *) exit 0;; esac"},
+            "next":"end"},
+          "end":{"type":"finish","title":"Got ${code_name}"}}}"#;
+        let (res, msgs) = play_edits(
+            json,
+            Origin::System,
+            Mode::Install,
+            |v| {
+                match &v.input {
+                    Some(input) => {
+                        assert!(input.verified, "Continue is only answered once the current text verified");
+                        (0, None, Vec::new(), input.value.clone())
+                    }
+                    None => (0, None, Vec::new(), String::new()),
+                }
+            },
+            move |v| {
+                if v.title != "Code name" {
+                    return None;
+                }
+                match step2.fetch_add(1, AtomicOrdering::SeqCst) {
+                    0 => Some("me!".to_string()),
+                    1 => {
+                        let i = v.input.as_ref().unwrap();
+                        assert!(!i.verified && i.error.contains("start with"), "{i:?}");
+                        Some("hey-secret!".to_string())
+                    }
+                    2 => {
+                        let i = v.input.as_ref().unwrap();
+                        assert!(!i.verified && i.error.contains("No secrets"), "{i:?}");
+                        Some("hey-me!".to_string())
+                    }
+                    _ => None,
+                }
+            },
+        );
+        assert_eq!(res, Some(true));
+        assert_eq!(titles(&msgs).last().map(String::as_str), Some("Got hey-me!"));
+        let verdicts: Vec<(bool, String)> = msgs
+            .iter()
+            .filter_map(|m| match m {
+                Message::ScriptView { view } => view.input.as_ref().map(|i| (i.verified, i.error.clone())),
+                _ => None,
+            })
+            .collect();
+        assert!(verdicts.iter().any(|(ok, e)| !ok && e.contains("start with")), "{verdicts:?}");
+        assert!(verdicts.iter().any(|(ok, e)| !ok && e.contains("No secrets")), "{verdicts:?}");
+        assert_eq!(verdicts.last().map(|(ok, _)| *ok), Some(true));
+    }
+
+    #[test]
+    fn skippable_choice_text_and_path_skip_with_marker() {
+        let json = r#"{"schema":2,"id":"inputs-4","title":"Inputs","start":"pick","steps":{
+          "pick":{"type":"choice","title":"Pick","store_as":"flavour","skippable":true,"next":"nick",
+            "options":[{"value":"a","label":"A"},{"value":"b","label":"B"}],
+            "buttons":[{"label":"Back","goto":"end"}]},
+          "nick":{"type":"text_input","title":"Nickname","store_as":"nickname","skippable":true,"next":"dest"},
+          "dest":{"type":"path_picker","title":"Folder","store_as":"dest","target":"folder","skippable":true,"next":"end"},
+          "end":{"type":"finish","title":"f=[${flavour}]/${flavour_skipped} n=${nickname}/${nickname_skipped} d=[${dest}]/${dest_skipped}"}}}"#;
+        let (res, msgs) = play_full(json, Origin::System, Mode::Install, |v| match v.title.as_str() {
+            "Pick" => {
+                let labels: Vec<&str> = v.buttons.iter().map(|b| b.label.as_str()).collect();
+                assert_eq!(labels, ["Continue", "Skip", "Back"]);
+                (1, None, Vec::new(), String::new()) // Skip
+            }
+            "Nickname" => {
+                let labels: Vec<&str> = v.buttons.iter().map(|b| b.label.as_str()).collect();
+                assert_eq!(labels, ["Continue", "Skip"]);
+                (0, None, Vec::new(), "bob".to_string())
+            }
+            _ => (1, None, Vec::new(), String::new()), // Skip the folder
+        });
+        assert_eq!(res, Some(true));
+        assert_eq!(titles(&msgs).last().map(String::as_str), Some("f=[]/true n=bob/false d=[]/true"));
+    }
+
+    #[test]
+    fn skippable_field_still_validates_when_filled() {
+        let json = r#"{"schema":2,"id":"inputs-5","title":"Inputs","start":"photo","steps":{
+          "photo":{"type":"path_picker","title":"Photo","store_as":"photo","target":"file","extensions":".jpg","must_exist":false,"skippable":true,"next":"end"},
+          "end":{"type":"finish","title":"p=[${photo}] skipped=${photo_skipped}"}}}"#;
+        let (res, msgs) = play_full(json, Origin::System, Mode::Install, |v| {
+            let error = v.input.as_ref().map(|i| i.error.clone()).unwrap_or_default();
+            if error.is_empty() {
+                (0, None, Vec::new(), "/tmp/x.png".to_string())
+            } else {
+                assert!(error.contains(".jpg"), "{error}");
+                (1, None, Vec::new(), String::new()) // Skip instead
+            }
+        });
+        assert_eq!(res, Some(true));
+        assert_eq!(titles(&msgs).last().map(String::as_str), Some("p=[] skipped=true"));
+    }
+
+    #[test]
+    fn nonexistent_path_cannot_continue_by_default() {
+        // The reported bug: pick a file, edit the name into a path that does
+        // not exist — Continue must refuse (must_exist defaults to true),
+        // until an existing path is entered.
+        let real = std::env::temp_dir().join("tux-picked-real-file.pptx");
+        std::fs::write(&real, "x").unwrap();
+        let json = r#"{"schema":2,"id":"inputs-6","title":"Inputs","start":"any","steps":{
+          "any":{"type":"path_picker","title":"Pick any file","store_as":"picked","target":"file","extensions":"*","next":"end"},
+          "end":{"type":"finish","title":"Got ${picked}"}}}"#;
+        let real_s = real.to_string_lossy().into_owned();
+        let (res, msgs) = play_full(json, Origin::System, Mode::Install, move |v| {
+            let input = v.input.as_ref().cloned().unwrap_or_default();
+            if input.error.is_empty() {
+                // as if the picked name was edited into a typo
+                (0, None, Vec::new(), "/definitely/not/here.pptx".to_string())
+            } else {
+                assert!(input.error.contains("does not exist"), "{:?}", input.error);
+                (0, None, Vec::new(), real_s.clone())
+            }
+        });
+        assert_eq!(res, Some(true));
+        let expected = format!("Got {}", real.to_string_lossy());
+        assert_eq!(titles(&msgs).last().map(String::as_str), Some(expected.as_str()));
+        let _ = std::fs::remove_file(&real);
     }
 }

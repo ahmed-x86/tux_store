@@ -218,7 +218,7 @@ every other key added after their release.
 
 ## 4. Variables
 
-- Declared in `vars`, set by `choice` (`store_as`), `check` (`capture`), `set`, `record` and button `set`.
+- Declared in `vars`, set by `choice`, `text_input` and `path_picker` (`store_as`), `check` (`capture`), `set`, `record` and button `set`.
 - Names: start with a lowercase letter, then lowercase letters, digits, `_` (max 48 chars).
 - In JSON **text** (titles, messages, `argv` items, conditions) write `${name}`. An unknown variable is empty. `$$` is a literal `$`.
 - In **shell text** `${name}` is deliberately **not** replaced. The value arrives as the environment variable `TUX_VAR_NAME` (upper-case). Always quote it: `"$TUX_VAR_NAME"`. This way a value can never change the structure of a command.
@@ -259,6 +259,79 @@ Every step has `"type"`. Text fields accept a string **or an array of lines** (j
   "buttons": [ { "label": "Back", "goto": "welcome" } ] }
 ```
 The chosen `value` goes into `store_as`. An option's `set` is applied when picked; its `goto` overrides `next`. Values must be unique and non-empty.
+
+Two more input steps follow the same shape (`title`, `message`, `tone`, `store_as`, `next`, `continue_label`, extra `buttons`). **Neither is mandatory**: keep using plain `choice` everywhere, or mix text boxes and path pickers in wherever they make sense. Existing scripts keep working unchanged; a store older than the release that adds them rejects a script that uses them (unknown step type), like every other key added after its release.
+
+**Required by default; `"skippable": true` per field.** Every input field (`choice`, `text_input`, `path_picker`) is required unless its own step says `"skippable": true`: the user must give a valid answer before continuing (for a `multiple` choice, `min_select` still applies). A skippable field shows a **Skip** button beside Continue; pressing it — or, on a text/path field, leaving the box empty and pressing Continue — moves on with `store_as` empty and a tell-tale marker variable set: `<store_as>_skipped` is `"true"` after a skip and `"false"` after a real answer (set only for skippable fields), so later steps branch on it:
+
+```json
+{ "type": "branch", "cases": [ { "when": { "var": "nickname_skipped", "eq": "true" }, "goto": "no_nickname" } ], "default": "has_nickname" }
+```
+
+Skipping only waives the *requirement to answer*: a skippable field the user does fill in goes through full validation exactly as a required one (rules, extension filter, `validate` command). When the key is omitted the field is required, so existing scripts are unaffected.
+
+### `text_input` — type free text
+```json
+{ "type": "text_input", "title": "Code name", "store_as": "code_name",
+  "placeholder": "hey-you@tux-3!", "required": true,
+  "forbidden_characters": "/\"' ", "required_characters": "@",
+  "required_substring": "tux", "starts_with": "hey-", "ends_with": "!",
+  "error_starts_with": "The code name must start with “hey-”.",
+  "next": "confirm", "continue_label": "Continue" }
+```
+The user types into a text box (`placeholder` is the grey hint, `default` prefills the box, interpolated like a choice `default`). The typed text — exactly as typed — goes into `store_as`.
+
+Every rule is **optional**, and they combine freely (use none and any text is accepted):
+
+- `required` (default `false`): refuse an empty answer. Without it, an empty answer is accepted and **no other rule runs on it**.
+- `forbidden_characters`: a string whose characters must **not** appear anywhere in the text (for example `"/\"' "` forbids slashes, quotes and spaces).
+- `required_characters`: a string whose characters must **every one** appear somewhere in the text.
+- `required_substring`: text that must appear somewhere — one string, or a list in which **every** entry must appear.
+- `starts_with` / `ends_with`: the text must begin / end with that string.
+- `exact_match`: a list (one value, two, or any number up to 64; unique and non-empty) — the typed text must match **exactly one** entry, character for character. This turns free typing into "type one of these N exact strings, with no modification".
+
+Rules are checked in this order and the first failure is shown under the box: required → exact_match → forbidden_characters → required_characters → required_substring → starts_with → ends_with. Each failure has a built-in message naming the problem; override any of them with `error_required`, `error_forbidden_characters`, `error_required_characters`, `error_required_substring`, `error_starts_with`, `error_ends_with` or `error_exact_match`.
+
+While the user types, the window already checks the rules (Continue stays disabled and the refusal is shown as soon as the text is wrong); the engine checks again on Continue — it is the authority — and, on a refusal, shows the same screen again with the typed text kept, so the user only corrects the mistake. An optional `validate` command (below) runs after these rules pass.
+
+**The current text is what counts — always.** Validation is re-run on *every* change (each keystroke, paste, or dialog pick), never just once when a value was first picked or typed: edit a valid answer into an invalid one and Continue disables at once, with the error updated live under the box; edit it back to valid and it enables again. This includes the `validate` command: the window asks the engine to judge the new text (and shows its refusal inline), and Continue stays disabled while the verdict is pending or negative — a previously accepted value confers nothing after an edit. Only a field declared `"skippable": true` may be continued past empty (see the note above `text_input`).
+
+### `path_picker` — type or browse for a path
+```json
+{ "type": "path_picker", "title": "Installer file", "store_as": "app_file",
+  "target": "file", "extensions": [".AppImage", ".deb", ".rpm"],
+  "placeholder": "/path/to/app.AppImage", "next": "confirm" }
+```
+The screen shows a text box — type or paste a path (`~/…` is understood) — **and a small folder icon beside it** that opens the desktop's file dialog (`zenity --file-selection`, or `kdialog` when zenity is missing) to browse instead. The picked or typed path (surrounding white space trimmed) goes into `store_as`, like an answered `choice`. `default` prefills the box and is also where the dialog opens (the folder itself, or a file's parent folder).
+
+- `target`: `"folder"` (default) or `"file"` — what the dialog asks for, and what the path is checked against: a path that exists but is a file where a folder was asked (or the reverse) is refused.
+- `required` (default **`true`** for a path picker): refuse an empty answer.
+- `must_exist` (default **`true`**): refuse a path that does not exist — so a picked path edited into a nonexistent one (a mistyped name, say) blocks Continue at once, with “This path does not exist.” shown under the box. Set `"must_exist": false` only when the path may legitimately not exist yet (for example a folder the script will create); even then, a path that *does* exist is still checked against `target`.
+
+For `target: "file"` the name filter is a **suffix** match, case-insensitive (so `".tar.gz"` works as one suffix):
+
+| Form | Meaning |
+|---|---|
+| `"extensions": "*"` (or `".*"`, or omitted) | any file extension |
+| `"extensions": ".jpg"` | only that suffix (`"jpg"` and `"*.jpg"` are read as `".jpg"`) |
+| `"extensions": [".AppImage", ".deb", ".rpm"]` | any one of the listed suffixes |
+| `"exclude_extensions": [".jpg", ".png"]` | any extension **except** these |
+
+Precedence, so the intent is never ambiguous: an *exclude* list only makes sense with `"*"`/omitted extensions, and combining it with a restrictive allow list is a validation error (the allow list already says what is accepted); `"*"` inside `exclude_extensions` is likewise rejected (it would forbid everything), and `extensions` on a folder step is an error. The native dialog receives the allow list as its filter when one exists; an exclude list cannot be expressed natively, so the dialog opens unfiltered and a picked excluded file is refused with an error the user can correct by re-picking. Custom refusal texts: `error_required`, `error_extension`, `error_exclude_extension`, `error_not_folder`, `error_not_file`, `error_not_exist`.
+
+### Validation scripts (`validate`) — for `text_input` and `path_picker`
+Both steps accept an optional `validate` command, for checks the built-in rules cannot express (needs a digit, is a real URL, the folder is writable…). It is an ordinary command object — `shell`, `argv`, or `script` + `args` from the add-on's own folder — run silently and **never as root** (the usual check timeouts apply), exactly like a `check` step's command:
+
+```json
+"validate": { "label": "Checking the code name", "script": "check-code-name.sh", "args": ["${code_name}"] }
+```
+
+- The candidate value is available as `$TUX_VAR_<STORE_AS>` (upper-case, e.g. `$TUX_VAR_CODE_NAME`), `$TUX_VAR_VALUE` and `$TUX_VAR_INPUT_VALUE`, and in `args` as `${store_as}` — as data, never pasted into a shell line.
+- **It runs live, on the current text.** Whenever the box changes and the declarative rules pass, the engine runs the command on the new value (rapid typing is drained to the latest text, so a slow typist costs one run, not one per keystroke) and shows the verdict inline. **Continue stays disabled until this exact text has been accepted**: editing a picked path into one the script rejects (wrong extension, a path that does not exist, refused here) blocks continuing exactly like typing a fresh invalid value — the engine also re-checks on Continue itself, so no race can slip a stale value through. Keep validation scripts fast: while one runs, Continue waits.
+- **Exit code 0 accepts** the value; any other exit (or a timeout) refuses it: the same screen is shown again with the text kept and an error under the box, and the script does not go on until an accepted value is entered (or a `Back`, `Skip`, or exit button is pressed).
+- The error shown is `error_validate` when the step sets one, else the **first line of the command's output** (so a script can print its own refusal reason), else a built-in message.
+
+`data/scripts/hello-test-id-2.json` demonstrates all of this end to end (code name with every text rule + `check-code-name.sh`, an exact_match word, a folder picker, and the `"*"`, single, list and exclude file pickers).
 
 ### `check` — silent command
 ```json

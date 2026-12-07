@@ -8,12 +8,12 @@
       "width": 760,
       "height": 220,
       "color": "2",
-      "text": "# 🧩 Hello test script\n`hello-test-id-2` — any\nA tiny harmless script to try the script system. It only prints a few lines.\n\nابدأ: `welcome` · إزالة: `un_confirm`"
+      "text": "# 🧩 Hello test script\n`hello-test-id-2` — any\nA tiny harmless script to try the script system. It only prints a few lines, and asks you to type and pick a few things along the way.\n\nابدأ: `welcome` · إزالة: `un_confirm`"
     },
     {
       "id": "__uninstall_label",
       "type": "text",
-      "x": 9480,
+      "x": 16280,
       "y": -260,
       "width": 560,
       "height": 120,
@@ -43,22 +43,22 @@
     {
       "id": "run",
       "type": "text",
-      "x": 5440,
+      "x": 12240,
       "y": 0,
       "width": 520,
       "height": 320,
       "color": "2",
-      "text": "### ⚙️ run\n`run`\n**Working…**\n- Saying hello\n- Running greet.sh from the add-on's folder\n- Creating a small file\n- Waiting a moment"
+      "text": "### ⚙️ run\n`run`\n**Working…**\n- Saying hello\n- Echoing the typed and picked answers\n- Running greet.sh from the add-on's folder\n- Creating a small file\n- Waiting a moment"
     },
     {
       "id": "done",
       "type": "text",
-      "x": 6800,
+      "x": 13600,
       "y": 0,
       "width": 520,
       "height": 320,
       "color": "4",
-      "text": "### 🏁 done\n`finish`\n**All done**\nmark → `installed`\n${helper_msg} ⏎  ⏎ You picked “${greeting}”. A small file was created in ~/.local/share/tux-hello …"
+      "text": "### 🏁 done\n`finish`\n**All done**\nmark → `installed`\n${helper_msg} ⏎  ⏎ You picked “${greeting}”. Code: ${code_name} · ${nickname_msg} · Folder: ${demo_folder} … A small file was created …"
     },
     {
       "id": "detect_helpers",
@@ -131,19 +131,129 @@
       "text": "### 💬 helper_result\n`dialog`\n**AUR helpers**\n${helper_msg}\n- [Continue] → pick\n- [Cancel] ⏹ خروج"
     },
     {
-      "id": "say_in_terminal",
+      "id": "ask_code_name",
       "type": "text",
       "x": 4760,
       "y": 0,
       "width": 520,
       "height": 320,
+      "color": "6",
+      "text": "### ⌨️ ask_code_name\n`text_input`\n**Type a code name**\nيُخزَّن في: `code_name` — إلزامي (`required`)\n- starts_with `hey-` · ends_with `!`\n- required: `@` + `tux` · ممنوع: `/` `\"` `'` مسافة\n- validate → `check-code-name.sh` (لازم رقم، ممنوع `secret`)"
+    },
+    {
+      "id": "ask_exact_word",
+      "type": "text",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### ⌨️ ask_exact_word\n`text_input`\n**Type a colour word**\nيُخزَّن في: `colour_word` — إلزامي\n- `exact_match`: [`blue`, `sky`] حرفيًا"
+    },
+    {
+      "id": "ask_nickname",
+      "type": "text",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### ⌨️ ask_nickname\n`text_input`\n**Type a nickname (optional)**\nيُخزَّن في: `nickname` — قابل للتخطي (`skippable`)\n- زر Skip أو فراغ = `nickname_skipped=true`\n- عند الكتابة: ممنوع `/` `\"` `'` مسافة"
+    },
+    {
+      "id": "nickname_branch",
+      "type": "text",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 nickname_branch\n`branch`\n- إذا nickname_skipped = true → nickname_was_skipped\n- غير ذلك → nickname_given"
+    },
+    {
+      "id": "nickname_was_skipped",
+      "type": "text",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
       "color": "3",
-      "text": "### 🖨️ say_in_terminal\n`print`\nhello add-on: the user picked ${greeting}"
+      "text": "### 📝 nickname_was_skipped\n`set`\n- nickname_msg = Nickname: (skipped)"
+    },
+    {
+      "id": "nickname_given",
+      "type": "text",
+      "x": 7480,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 nickname_given\n`set`\n- nickname_msg = Nickname: ${nickname}"
+    },
+    {
+      "id": "ask_folder",
+      "type": "text",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 📂 ask_folder\n`path_picker`\n**Pick a folder**\nيُخزَّن في: `demo_folder` — `target: folder`\n- `must_exist: true` (الافتراضي) + أيقونة مجلد 📁"
+    },
+    {
+      "id": "ask_any_file",
+      "type": "text",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 📂 ask_any_file\n`path_picker`\n**Pick any file**\nيُخزَّن في: `any_file` — `target: file`, `extensions: \"*\"`\n- `must_exist: true`: تحرير الاسم إلى غير موجود يمنع Continue"
+    },
+    {
+      "id": "ask_photo",
+      "type": "text",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 📂 ask_photo\n`path_picker`\n**Pick a photo**\nيُخزَّن في: `photo_file` — إلزامي\n- `extensions: \".jpg\"` واحدة فقط · `must_exist: true`"
+    },
+    {
+      "id": "ask_app_file",
+      "type": "text",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 📂 ask_app_file\n`path_picker`\n**Pick an installer file**\nيُخزَّن في: `app_file`\n- `extensions`: [.AppImage, .deb, .rpm]"
+    },
+    {
+      "id": "ask_not_picture",
+      "type": "text",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 📂 ask_not_picture\n`path_picker`\n**Pick anything but a picture**\nيُخزَّن في: `not_picture_file`\n- `extensions: \"*\"` + `exclude_extensions`: [.jpg, .png]"
+    },
+    {
+      "id": "say_in_terminal",
+      "type": "text",
+      "x": 11560,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 🖨️ say_in_terminal\n`print`\nhello add-on: greeting=${greeting} extras=${extras}/${extras_skipped} code=${code_name} colour=${colour_word} ${nickname_msg} folder=${demo_folder} …"
     },
     {
       "id": "remember",
       "type": "text",
-      "x": 6120,
+      "x": 12920,
       "y": 0,
       "width": 520,
       "height": 320,
@@ -153,7 +263,7 @@
     {
       "id": "un_confirm",
       "type": "text",
-      "x": 9520,
+      "x": 16320,
       "y": 0,
       "width": 520,
       "height": 320,
@@ -163,7 +273,7 @@
     {
       "id": "un_run",
       "type": "text",
-      "x": 10200,
+      "x": 17000,
       "y": 0,
       "width": 520,
       "height": 320,
@@ -173,7 +283,7 @@
     {
       "id": "un_done",
       "type": "text",
-      "x": 10880,
+      "x": 17680,
       "y": 0,
       "width": 520,
       "height": 320,
@@ -188,7 +298,7 @@
       "width": 520,
       "height": 320,
       "color": "4",
-      "text": "### 🔀 pick_extras\n`choice`\n**Pick some extras**\nيُخزَّن في: `extras` \"اختيار متعدد\"\n- Wave\n- Cheers\n- Goodbye"
+      "text": "### 🔀 pick_extras\n`choice`\n**Pick some extras**\nيُخزَّن في: `extras` \"اختيار متعدد\"\n- Wave\n- Cheers\n- Goodbye\nقابل للتخطي (`skippable`) — زر Skip + `extras_skipped`"
     }
   ],
   "edges": [
@@ -333,10 +443,106 @@
     {
       "id": "e19",
       "fromNode": "pick_extras",
-      "toNode": "say_in_terminal",
+      "toNode": "ask_code_name",
       "fromSide": "right",
       "toSide": "left",
       "label": "متابعة"
+    },
+    {
+      "id": "e20",
+      "fromNode": "ask_code_name",
+      "toNode": "ask_exact_word",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e21",
+      "fromNode": "ask_exact_word",
+      "toNode": "ask_nickname",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e22",
+      "fromNode": "ask_nickname",
+      "toNode": "nickname_branch",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue / Skip"
+    },
+    {
+      "id": "e23",
+      "fromNode": "nickname_branch",
+      "toNode": "nickname_was_skipped",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "nickname_skipped = true"
+    },
+    {
+      "id": "e24",
+      "fromNode": "nickname_branch",
+      "toNode": "nickname_given",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "غير ذلك"
+    },
+    {
+      "id": "e25",
+      "fromNode": "nickname_was_skipped",
+      "toNode": "ask_folder",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e26",
+      "fromNode": "nickname_given",
+      "toNode": "ask_folder",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "متابعة"
+    },
+    {
+      "id": "e27",
+      "fromNode": "ask_folder",
+      "toNode": "ask_any_file",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e28",
+      "fromNode": "ask_any_file",
+      "toNode": "ask_photo",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e29",
+      "fromNode": "ask_photo",
+      "toNode": "ask_app_file",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e30",
+      "fromNode": "ask_app_file",
+      "toNode": "ask_not_picture",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
+    },
+    {
+      "id": "e31",
+      "fromNode": "ask_not_picture",
+      "toNode": "say_in_terminal",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "Continue"
     }
   ]
 }

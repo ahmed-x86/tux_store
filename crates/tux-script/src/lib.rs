@@ -21,7 +21,7 @@ mod runner;
 mod session;
 
 use crossbeam_channel::{unbounded, Sender};
-use session::{Input, Mode, Session};
+use session::{Input, InputMsg, Mode, Session};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -32,7 +32,7 @@ use tux_abi::{Bus, Message, Module};
 pub struct ScriptModule {
     bus: Bus,
     busy: Arc<AtomicBool>,
-    input: Arc<Mutex<Option<Sender<Input>>>>,
+    input: Arc<Mutex<Option<Sender<InputMsg>>>>,
 }
 
 impl Module for ScriptModule {
@@ -48,9 +48,14 @@ impl Module for ScriptModule {
                 let bus = self.bus;
                 thread::spawn(move || eval::run(bus, &id, confirmed));
             }
-            Message::ScriptAction { seq, button, selected, checked } => {
+            Message::ScriptAction { seq, button, selected, checked, text } => {
                 if let Some(tx) = lock(&self.input).as_ref() {
-                    let _ = tx.send(Input { seq, button, selected, checked });
+                    let _ = tx.send(InputMsg::Action(Input { seq, button, selected, checked, text }));
+                }
+            }
+            Message::ScriptInputEdited { seq, text } => {
+                if let Some(tx) = lock(&self.input).as_ref() {
+                    let _ = tx.send(InputMsg::Edited { seq, text });
                 }
             }
             _ => {}

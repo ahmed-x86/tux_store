@@ -37,6 +37,16 @@ fn targets(step: &Step) -> Vec<&str> {
             v.push(b.default.as_str());
             v
         }
+        Step::TextInput(t) => {
+            let mut v = vec![t.next.as_str()];
+            v.extend(t.buttons.iter().filter_map(|b| b.goto.as_deref()));
+            v
+        }
+        Step::PathPicker(p) => {
+            let mut v = vec![p.next.as_str()];
+            v.extend(p.buttons.iter().filter_map(|b| b.goto.as_deref()));
+            v
+        }
         Step::Set(s) => vec![s.next.as_str()],
         Step::Print(p) => vec![p.next.as_str()],
         Step::Record(r) => vec![r.next.as_str()],
@@ -74,7 +84,7 @@ fn hint(err: &str) -> Option<&'static str> {
     } else if err.contains("missing field") {
         Some("a required key is missing in that step (see DOCS/SCRIPTS_SYSTEM.md, section 5)")
     } else if err.contains("unknown variant") {
-        Some("\"type\" must be one of: dialog, choice, check, run, branch, set, print, record, finish")
+        Some("\"type\" must be one of: dialog, choice, text_input, path_picker, check, run, branch, set, print, record, finish")
     } else if err.contains("EOF") || err.contains("expected") {
         Some("the file is not valid JSON (a missing comma, quote or bracket); a JSON linter will point at the exact spot")
     } else {
@@ -162,6 +172,8 @@ pub fn check_named(text: &str, dir: &Path, stem: Option<&str>) -> Report {
         match step {
             Step::Run(r) => wanted.extend(r.commands.iter().filter_map(|c| c.script.as_deref())),
             Step::Check(c) => wanted.extend(c.command.script.as_deref()),
+            Step::TextInput(t) => wanted.extend(t.validate.as_ref().and_then(|c| c.script.as_deref())),
+            Step::PathPicker(p) => wanted.extend(p.validate.as_ref().and_then(|c| c.script.as_deref())),
             _ => {}
         }
     }

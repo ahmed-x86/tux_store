@@ -85,6 +85,9 @@ export component MainWindow inherits Window {
     in property <UiScriptInfo> current-script-info;
     in-out property <int> script-selected: -1;
     in property <int> script-checked-count;
+    in-out property <string> script-input-text;
+    in property <string> script-input-error;
+    in property <bool> script-input-valid: true;
     in property <float> script-progress;
     in property <string> script-progress-label;
     in property <bool> script-has-output;
@@ -159,6 +162,8 @@ export component MainWindow inherits Window {
     callback clear-icon-cache();
     callback script-button-clicked(int);
     callback script-option-toggled(int);
+    callback script-input-edited(string);
+    callback script-pick-clicked();
     callback run-script-clicked();
     callback uninstall-script-clicked();
     callback eval-script-clicked();
@@ -721,7 +726,12 @@ export component MainWindow inherits Window {
         has-output: root.script-has-output;
         selected <=> root.script-selected;
         checked-count: root.script-checked-count;
+        input-text <=> root.script-input-text;
+        input-error: root.script-input-error;
+        input-valid: root.script-input-valid;
         option-toggled(i) => { root.script-option-toggled(i); }
+        input-edited(t) => { root.script-input-edited(t); }
+        pick-clicked => { root.script-pick-clicked(); }
         button-clicked(i) => { root.script-button-clicked(i); }
         details-clicked => { root.show-console = true; }
         minimize-clicked => { root.script-minimized = true; }

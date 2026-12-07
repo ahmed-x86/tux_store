@@ -1996,11 +1996,18 @@ export component ScriptDialog inherits Rectangle {
     in property <bool> has-output;
     in-out property <int> selected: -1;
     in property <int> checked-count;
+    // A text_input / path_picker screen: the box, its live error, whether the
+    // declarative rules accept it. Rust owns the rules and re-checks them.
+    in-out property <string> input-text;
+    in property <string> input-error;
+    in property <bool> input-valid: true;
     callback option-toggled(int);
     callback button-clicked(int);
     callback details-clicked();
     callback minimize-clicked();
     callback link-clicked();
+    callback input-edited(string);
+    callback pick-clicked();
 
     property <color> tone-color: root.view.tone == 1 ? Theme.warning
         : (root.view.tone == 2 ? Theme.red
@@ -2098,6 +2105,72 @@ export component ScriptDialog inherits Rectangle {
                             }
                         }
 
+                        // text_input: a plain text box. path_picker: the same
+                        // box with a folder icon that opens the file dialog.
+                        if root.view.input-kind != 0 : VerticalLayout {
+                            spacing: 8px;
+                            HorizontalLayout {
+                                spacing: 10px;
+                                input-box := Rectangle {
+                                    horizontal-stretch: 1;
+                                    height: 42px;
+                                    background: Theme.surface0;
+                                    border-radius: 10px;
+                                    border-width: 1px;
+                                    border-color: input.has-focus ? Theme.blue : (root.input-error != "" ? Theme.red : Theme.surface1);
+                                    animate border-color { duration: 150ms; }
+                                    HorizontalLayout {
+                                        padding-left: 12px;
+                                        padding-right: 12px;
+                                        Rectangle {
+                                            input := TextInput {
+                                                text <=> root.input-text;
+                                                color: Theme.text;
+                                                font-size: 14px;
+                                                vertical-alignment: center;
+                                                edited => { root.input-edited(self.text); }
+                                                accepted => { if root.input-valid { root.button-clicked(0); } }
+                                            }
+                                            if root.input-text == "" : Text {
+                                                text: root.view.input-placeholder;
+                                                color: Theme.overlay0;
+                                                font-size: 14px;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.view.input-kind == 2 : Rectangle {
+                                    width: 42px;
+                                    height: 42px;
+                                    border-radius: 10px;
+                                    border-width: 1px;
+                                    border-color: Theme.surface1;
+                                    background: pick-ta.has-hover ? Theme.surface1 : Theme.surface0;
+                                    animate background { duration: 150ms; }
+                                    Image {
+                                        source: @image-url("folder.svg");
+                                        width: 20px;
+                                        height: 20px;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
+                                        colorize: pick-ta.has-hover ? Theme.blue : Theme.text;
+                                        animate colorize { duration: 150ms; }
+                                    }
+                                    pick-ta := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.pick-clicked(); }
+                                    }
+                                }
+                            }
+                            if root.input-error != "" : Text {
+                                text: root.input-error;
+                                color: Theme.red;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                        }
+
                         if root.view.busy : VerticalLayout {
                             spacing: 8px;
                             padding-top: 6px;
@@ -2150,7 +2223,8 @@ export component ScriptDialog inherits Rectangle {
                     primary: b.style == 0 || b.style == 2;
                     accent: b.style == 2 ? Theme.red : Theme.blue;
                     enabled: !b.needs-selection
-                        || (root.view.multi ? root.checked-count >= root.view.min-select : root.selected >= 0);
+                        || (root.view.input-kind != 0 ? root.input-valid
+                            : (root.view.multi ? root.checked-count >= root.view.min-select : root.selected >= 0));
                     clicked => { root.button-clicked(i); }
                 }
             }

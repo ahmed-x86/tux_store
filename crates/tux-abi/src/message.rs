@@ -7,7 +7,7 @@
 
 use crate::backend::{BackendKind, Feature};
 use crate::engine::Engine;
-use crate::script::{ButtonStyle, Tone};
+use crate::script::{ButtonStyle, InputRules, Tone};
 use serde::{Deserialize, Serialize};
 
 // ───────────────────────────── data types ─────────────────────────────
@@ -302,6 +302,35 @@ pub struct ScriptButtonView {
     pub needs_selection: bool,
 }
 
+/// The text box of a `text_input` / `path_picker` screen: its starting value,
+/// hint and the declarative [`InputRules`] (so the UI can validate while the
+/// user types, with the same code the engine re-checks on Continue). `error`
+/// is a refusal from the engine (a rule, or the field's `validate` command)
+/// that the user must correct before the script goes on.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScriptInputView {
+    #[serde(default)]
+    pub rules: InputRules,
+    /// Text to start from (the author's `default`, or the rejected attempt
+    /// when the screen is shown again after a refusal).
+    #[serde(default)]
+    pub value: String,
+    #[serde(default)]
+    pub placeholder: String,
+    #[serde(default)]
+    pub error: String,
+    /// The field has a `validate` command: the UI asks the engine to run it
+    /// for the *current* text (see `ScriptInputEdited`) whenever it changes,
+    /// and Continue stays disabled until it passes.
+    #[serde(default)]
+    pub has_validate: bool,
+    /// The engine has run that command on exactly `value` and it accepted
+    /// (always true when there is no command). After any edit it is false
+    /// again until the engine answers.
+    #[serde(default)]
+    pub verified: bool,
+}
+
 /// Everything the UI needs to draw the current screen of a running script.
 /// The UI is deliberately dumb: it renders this and reports button clicks.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -332,6 +361,10 @@ pub struct ScriptViewData {
     /// Where that button leads (`http(s)://` only; already validated).
     #[serde(default)]
     pub link_url: String,
+    /// The text box of a `text_input` / `path_picker` screen; `None` on every
+    /// other screen.
+    #[serde(default)]
+    pub input: Option<ScriptInputView>,
 }
 
 // ───────────────────────────── the bus message ─────────────────────────────
@@ -450,13 +483,26 @@ pub enum Message {
         id: String,
     },
     /// A button was pressed on screen `seq` (`selected` = the chosen option of
-    /// a radio list, `checked` = the ticked options of a check-box list).
+    /// a radio list, `checked` = the ticked options of a check-box list,
+    /// `text` = what is in the text box of a `text_input` / `path_picker`).
     ScriptAction {
         seq: u64,
         button: usize,
         selected: Option<usize>,
         #[serde(default)]
         checked: Vec<usize>,
+        #[serde(default)]
+        text: String,
+    },
+    /// The text of a `text_input` / `path_picker` box on screen `seq` just
+    /// changed (a keystroke, a paste, or a dialog pick). The script engine
+    /// re-validates this *current* value — declarative rules plus the field's
+    /// optional `validate` command — and answers by publishing the screen
+    /// again with `ScriptInputView.verified` / `.error` corrected, so
+    /// Continue can never be enabled for a stale, previously-valid value.
+    ScriptInputEdited {
+        seq: u64,
+        text: String,
     },
 
     // ── answers (backends → UI) ──

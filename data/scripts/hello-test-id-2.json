@@ -3,7 +3,7 @@
   "package_manager": "any",
   "id": "hello-test-id-2",
   "title": "Hello test script",
-  "description": "A tiny harmless script to try the script system. It only prints a few lines.",
+  "description": "A tiny harmless script to try the script system. It only prints a few lines, and asks you to type and pick a few things along the way.",
   "version": {
     "label": "Today's version",
     "script": "today-s-version.sh"
@@ -87,6 +87,14 @@
           "percent": 40
         },
         {
+          "label": "Echoing the typed and picked answers",
+          "argv": [
+            "echo",
+            "code=${code_name} colour=${colour_word} nickname=${nickname} nickname_skipped=${nickname_skipped} folder=${demo_folder} any=${any_file} photo=${photo_file} app=${app_file} not-picture=${not_picture_file}"
+          ],
+          "percent": 45
+        },
+        {
           "label": "Running greet.sh from the add-on's folder",
           "script": "greet.sh",
           "args": [
@@ -113,7 +121,7 @@
     "done": {
       "type": "finish",
       "title": "All done",
-      "message": "${helper_msg}\n\nYou picked “${greeting}”. A small file was created in ~/.local/share/tux-hello (you can remove it with Uninstall).",
+      "message": "${helper_msg}\n\nYou picked “${greeting}”.\nCode name: ${code_name}\nColour word: ${colour_word}\n${nickname_msg}\nFolder: ${demo_folder}\nAny file: ${any_file}\nPhoto: ${photo_file}\nInstaller file: ${app_file}\nNot a picture: ${not_picture_file}\n\nA small file was created in ~/.local/share/tux-hello (you can remove it with Uninstall).",
       "mark": "installed"
     },
     "detect_helpers": {
@@ -199,7 +207,7 @@
     },
     "say_in_terminal": {
       "type": "print",
-      "text": "hello add-on: the user picked ${greeting}",
+      "text": "hello add-on: greeting=${greeting} extras=${extras} extras_skipped=${extras_skipped} code_name=${code_name} colour_word=${colour_word} nickname_msg=${nickname_msg} folder=${demo_folder} any=${any_file} photo=${photo_file} app=${app_file} not_picture=${not_picture_file}",
       "next": "run"
     },
     "remember": {
@@ -247,11 +255,12 @@
     "pick_extras": {
       "type": "choice",
       "title": "Pick some extras",
-      "message": "Check boxes: tick any number.",
+      "message": "Check boxes: tick any number. This choice is skippable: the Skip button moves on with no extras at all.",
       "multiple": true,
+      "skippable": true,
       "store_as": "extras",
       "default": "waves",
-      "next": "say_in_terminal",
+      "next": "ask_code_name",
       "continue_label": "Continue",
       "options": [
         {
@@ -273,6 +282,152 @@
           "hint": "For the end."
         }
       ]
+    },
+    "ask_code_name": {
+      "type": "text_input",
+      "title": "Type a code name",
+      "message": "This is a text_input. It must start with “hey-”, end with “!”, contain “@” and “tux”, and contain no “/”, quotes or spaces. A small script in this add-on's folder (check-code-name.sh) must also accept it: it must contain a digit and not the word “secret”.",
+      "store_as": "code_name",
+      "placeholder": "hey-you@tux-3!",
+      "required": true,
+      "forbidden_characters": "/\"' ",
+      "required_characters": "@",
+      "required_substring": "tux",
+      "starts_with": "hey-",
+      "ends_with": "!",
+      "error_forbidden_characters": "No slashes, quotes or spaces in the code name.",
+      "error_starts_with": "The code name must start with “hey-”.",
+      "validate": {
+        "label": "Checking the code name",
+        "script": "check-code-name.sh",
+        "args": [
+          "${code_name}"
+        ]
+      },
+      "next": "ask_exact_word",
+      "buttons": [
+        {
+          "label": "Back",
+          "goto": "pick_extras"
+        }
+      ]
+    },
+    "ask_exact_word": {
+      "type": "text_input",
+      "title": "Type a colour word",
+      "message": "This text_input uses exact_match: type one of the listed words exactly as written, nothing added and nothing missing.",
+      "store_as": "colour_word",
+      "placeholder": "blue",
+      "required": true,
+      "exact_match": [
+        "blue",
+        "sky"
+      ],
+      "error_exact_match": "Type “blue” or “sky” exactly (lower-case).",
+      "next": "ask_nickname"
+    },
+    "ask_nickname": {
+      "type": "text_input",
+      "title": "Type a nickname (optional)",
+      "message": "This text_input is skippable: press the Skip button — or leave the box empty and press Continue — to move on with no nickname. The steps after this one branch on the nickname_skipped variable. If you do type a nickname it is still validated: no slashes, quotes or spaces.",
+      "store_as": "nickname",
+      "placeholder": "optional nickname",
+      "skippable": true,
+      "forbidden_characters": "/\"' ",
+      "error_forbidden_characters": "No slashes, quotes or spaces in the nickname.",
+      "next": "nickname_branch"
+    },
+    "nickname_branch": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "nickname_skipped",
+            "eq": "true"
+          },
+          "goto": "nickname_was_skipped"
+        }
+      ],
+      "default": "nickname_given"
+    },
+    "nickname_was_skipped": {
+      "type": "set",
+      "vars": {
+        "nickname_msg": "Nickname: (skipped)"
+      },
+      "next": "ask_folder"
+    },
+    "nickname_given": {
+      "type": "set",
+      "vars": {
+        "nickname_msg": "Nickname: ${nickname}"
+      },
+      "next": "ask_folder"
+    },
+    "ask_folder": {
+      "type": "path_picker",
+      "title": "Pick a folder",
+      "message": "This path_picker asks for an existing folder. Type or paste a path, or press the folder icon and choose one. Editing it into a folder that does not exist disables Continue until it points at a real folder again. Nothing is created — the value is only echoed later.",
+      "store_as": "demo_folder",
+      "target": "folder",
+      "must_exist": true,
+      "placeholder": "/path/to/an/existing/folder",
+      "next": "ask_any_file"
+    },
+    "ask_any_file": {
+      "type": "path_picker",
+      "title": "Pick any file",
+      "message": "A file picker with \"extensions\": \"*\" — every file extension is accepted, but the path must exist: pick a file, then edit the name, and Continue stays disabled while the path points nowhere.",
+      "store_as": "any_file",
+      "target": "file",
+      "must_exist": true,
+      "extensions": "*",
+      "placeholder": "/path/to/any.file",
+      "next": "ask_photo"
+    },
+    "ask_photo": {
+      "type": "path_picker",
+      "title": "Pick a photo",
+      "message": "A required file picker with one extension, \"extensions\": \".jpg\" — only that suffix is accepted. The current text is re-validated on every edit: pick a photo, then edit it into a .png and Continue stays disabled until it ends with .jpg again.",
+      "store_as": "photo_file",
+      "target": "file",
+      "required": true,
+      "must_exist": true,
+      "extensions": ".jpg",
+      "placeholder": "/path/to/photo.jpg",
+      "error_extension": "A photo here ends with .jpg.",
+      "next": "ask_app_file"
+    },
+    "ask_app_file": {
+      "type": "path_picker",
+      "title": "Pick an installer file",
+      "message": "A file picker with a list of extensions — any one of them is accepted.",
+      "store_as": "app_file",
+      "target": "file",
+      "must_exist": true,
+      "extensions": [
+        ".AppImage",
+        ".deb",
+        ".rpm"
+      ],
+      "placeholder": "/path/to/app.AppImage",
+      "next": "ask_not_picture"
+    },
+    "ask_not_picture": {
+      "type": "path_picker",
+      "title": "Pick anything but a picture",
+      "message": "The exclude form: \"extensions\": \"*\" with an exclude_extensions list — everything is accepted except those suffixes.",
+      "store_as": "not_picture_file",
+      "target": "file",
+      "must_exist": true,
+      "extensions": "*",
+      "exclude_extensions": [
+        ".jpg",
+        ".png"
+      ],
+      "placeholder": "/path/to/not-a-picture.txt",
+      "error_exclude_extension": "Pictures are not accepted here: choose a file that does not end with .jpg or .png.",
+      "next": "say_in_terminal"
     }
   },
   "info": {

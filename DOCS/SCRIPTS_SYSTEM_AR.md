@@ -61,6 +61,26 @@ data/pacman/addon_categories/artcraft/artcraft.svg
 
 المتغيرات: في النصوص `${name}`، وفي أوامر الـ shell تُقرأ من `"$TUX_VAR_NAME"` (بين علامتي تنصيص دائمًا).
 
+### حقول إدخال جديدة: `text_input` و`path_picker` (اختيارية تمامًا)
+بجانب `choice` يوجد نوعان إضافيان لطلب إدخال من المستخدم، ولا شيء منهما إلزامي — السكربتات القديمة تعمل كما هي، ويمكنك استخدام أي منهما أو كليهما أو لا شيء:
+
+- **`text_input`**: مربع يكتب فيه المستخدم نصًا حرًا. قواعد تحقق اختيارية وقابلة للدمج: `forbidden_characters` (حروف ممنوعة)، `required_characters` و`required_substring` (محتوى لازم)، `starts_with` و`ends_with`، و`exact_match` (قائمة قيم يجب كتابة واحدة منها حرفيًا). لكل قاعدة رسالة خطأ مخصصة اختيارية (`error_…`) وإلا تُبنى رسالة تلقائية. تظهر النتيجة في `store_as` كما في `choice`.
+- **`path_picker`**: مربع مسار (كتابة أو لصق) مع أيقونة مجلد بجانبه تفتح حوار الملفات الافتراضي. `"target": "folder"` أو `"file"`، وللملفات مرشح امتدادات: `"*"` (الكل)، امتداد واحد مثل `".jpg"`، قائمة مثل `[".AppImage", ".deb"]`، أو قائمة استبعاد `exclude_extensions` (الكل عدا هذه؛ ولا تُجمع مع قائمة سماح مقيِّدة).
+
+```json
+{ "type": "text_input", "title": "Code name", "store_as": "code_name", "required": true,
+  "forbidden_characters": "/\"' ", "required_characters": "@", "starts_with": "hey-", "ends_with": "!",
+  "next": "ask_folder" }
+{ "type": "text_input", "title": "Colour word", "store_as": "colour_word",
+  "exact_match": ["blue", "sky"], "next": "ask_folder" }
+{ "type": "path_picker", "title": "Photo", "store_as": "photo", "target": "file",
+  "extensions": ".jpg", "next": "done" }
+```
+
+- **`validate` (اختياري لكليهما)**: أمر صامت (`shell`/`argv`/`script` من مجلد الإضافة، لا يعمل بـ root أبدًا) يحكم على القيمة: رمز خروج 0 = قبول، وغيره = رفض وإعادة عرض الشاشة مع بقاء ما كتبه المستخدم. القيمة في `$TUX_VAR_<STORE_AS>` و`$TUX_VAR_VALUE`. مثال حي في `hello-test-id-2.json` مع `check-code-name.sh`.
+- **إعادة تحقق مباشرة**: يُعاد فحص *النص الحالي* مع كل تحرير (كتابة أو لصق أو انتقاء)، بما فيه أمر `validate`، ويبقى Continue معطّلًا حتى يقبل النص الحالي بعينه — تحرير مسار منتقى إلى مسار غير صالح يمنع المتابعة فورًا مع خطأ مباشر تحت المربع.
+- **`"skippable": true` لكل حقل**: افتراضيًا كل حقل (`choice` و`text_input` و`path_picker`) إلزامي. والقابل للتخطي يُظهر زر Skip، وعند تخطيه تكون قيمته فارغة مع `<store_as>_skipped` = `"true"` (و`"false"` عند إجابة حقيقية) لتتفرع عليه الخطوات التالية. والحقل المملوء يمر بالتحقق الكامل كالعادة.
+
 ## 3) التثبيت
 `start` → `dialog` (شرح) → `check` (فحص الأدوات/الإنترنت) → `run` (التنفيذ) → **`record`** (تسجيل ما تم) → `finish` مع `"mark": "installed"`.
 ضع `record` **بعد نجاح الأوامر** مباشرة قبل `finish`.

@@ -164,6 +164,504 @@ pub struct Choice {
     pub icon: Option<IconSpec>,
 }
 
+/// One string, or a list of strings. Used where a script author may give a
+/// single value (`"required_substring": "@tux"`, `"extensions": ".jpg"`) or
+/// several (`"required_substring": ["@tux", "!"]`, `"extensions": [".deb", ".rpm"]`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum StringOrList {
+    One(String),
+    Many(Vec<String>),
+}
+
+impl StringOrList {
+    pub fn into_vec(self) -> Vec<String> {
+        match self {
+            StringOrList::One(s) => vec![s],
+            StringOrList::Many(v) => v,
+        }
+    }
+
+    pub fn as_vec(&self) -> Vec<String> {
+        match self {
+            StringOrList::One(s) => vec![s.clone()],
+            StringOrList::Many(v) => v.clone(),
+        }
+    }
+}
+
+/// Which kind of free-form answer a step collects: typed text, or a path
+/// picked with the file dialog / typed into the box.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InputKind {
+    #[default]
+    Text,
+    Path,
+}
+
+/// Whether a `path_picker` step asks for a folder or for a file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PathTarget {
+    #[default]
+    Folder,
+    File,
+}
+
+/// Normalise one extensionfilter entry to `"*"` (any) or a lower-case suffix
+/// starting with `.` (`.jpg`). Accepts `"*"`, `".*"`, `"*.jpg"`, `".jpg"` and
+/// `"jpg"`. Returns `None` for anything else (empty, white space, a path…).
+pub fn normalize_extension(ext: &str) -> Option<String> {
+    let e = ext.trim().to_ascii_lowercase();
+    if e == "*" || e == ".*" {
+        return Some("*".into());
+    }
+    let body = e.strip_prefix("*.").or_else(|| e.strip_prefix('.')).unwrap_or(&e);
+    if body.is_empty()
+        || body.len() > 32
+        || !body.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'-' | b'_'))
+        || body.starts_with('.')
+        || body.ends_with('.')
+    {
+        return None;
+    }
+    Some(format!(".{body}"))
+}
+
+/// The declarative rules of a `text_input` / `path_picker` step, in one place:
+/// the script engine carries these to the UI (in
+/// [`crate::ScriptInputView`]) so both validate with the very same code
+/// ([`InputRules::validate`]). The optional `validate` *command* is not part
+/// of this — only the engine runs it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InputRules {
+    #[serde(default)]
+    pub kind: InputKind,
+    /// An empty answer is refused. Checked first; when it is not required an
+    /// empty answer is accepted and no other rule runs.
+    #[serde(default)]
+    pub required: bool,
+    /// The field may be left empty (the UI shows a "Skip" button): an empty
+    /// answer is then accepted — and recorded as skipped, see
+    /// [`skipped_var_name`] — even when `required` is set. A *filled* answer
+    /// still goes through every rule below. Default `false` (the field is
+    /// required, exactly as scripts written before this key behaved).
+    #[serde(default)]
+    pub skippable: bool,
+    // ── text_input rules ──
+    #[serde(default)]
+    pub forbidden_characters: String,
+    #[serde(default)]
+    pub required_characters: String,
+    #[serde(default)]
+    pub required_substrings: Vec<String>,
+    #[serde(default)]
+    pub starts_with: Option<String>,
+    #[serde(default)]
+    pub ends_with: Option<String>,
+    /// The answer must be exactly one of these strings (case-sensitive).
+    #[serde(default)]
+    pub exact_match: Vec<String>,
+    // ── path_picker rules ──
+    /// Folders: only meaningful for kind `path`.
+    #[serde(default)]
+    pub target_folder: bool,
+    /// Normalised allow list (`"*"` = any). Empty = any extension.
+    #[serde(default)]
+    pub allow_extensions: Vec<String>,
+    /// Normalised deny list. Only used when the allow list is `"*"`/empty.
+    #[serde(default)]
+    pub exclude_extensions: Vec<String>,
+    #[serde(default)]
+    pub must_exist: bool,
+    // ── custom error messages (empty = the built-in default) ──
+    #[serde(default)]
+    pub error_required: String,
+    #[serde(default)]
+    pub error_forbidden_characters: String,
+    #[serde(default)]
+    pub error_required_characters: String,
+    #[serde(default)]
+    pub error_required_substring: String,
+    #[serde(default)]
+    pub error_starts_with: String,
+    #[serde(default)]
+    pub error_ends_with: String,
+    #[serde(default)]
+    pub error_exact_match: String,
+    #[serde(default)]
+    pub error_extension: String,
+    #[serde(default)]
+    pub error_exclude_extension: String,
+    #[serde(default)]
+    pub error_not_folder: String,
+    #[serde(default)]
+    pub error_not_file: String,
+    #[serde(default)]
+    pub error_not_exist: String,
+}
+
+/// The variable that records *whether a skippable field was skipped*:
+/// `<store_as>_skipped` is `"true"` after a skip and `"false"` after a real
+/// answer (only ever set for fields declared `"skippable": true`). Later
+/// steps branch on it, e.g. `{"var": "nickname_skipped", "eq": "true"}`.
+pub fn skipped_var_name(store_as: &str) -> String {
+    format!("{store_as}_skipped")
+}
+
+fn pick(custom: &str, fallback: String) -> String {
+    if custom.is_empty() {
+        fallback
+    } else {
+        custom.to_string()
+    }
+}
+
+/// Expand a leading `~/` (the stored value itself is kept exactly as typed).
+fn expand_home(v: &str) -> PathBuf {
+    if let Some(rest) = v.strip_prefix("~/") {
+        crate::paths::home().join(rest)
+    } else if v == "~" {
+        crate::paths::home()
+    } else {
+        PathBuf::from(v)
+    }
+}
+
+impl InputRules {
+    /// Is this answer the empty one? (A path is trimmed first; text is taken
+    /// exactly as typed, so spaces are content there.)
+    pub fn is_blank(&self, value: &str) -> bool {
+        if self.kind == InputKind::Path {
+            value.trim().is_empty()
+        } else {
+            value.is_empty()
+        }
+    }
+
+    /// Does this (possibly empty) answer satisfy the field — the rules, or,
+    /// for a `skippable` field, simply being left empty? This is the check
+    /// the UI applies to the *current* text on every edit, and the engine
+    /// re-applies it on Continue. (The optional `validate` command is not
+    /// part of this; only the engine runs it.)
+    pub fn accepts(&self, value: &str) -> bool {
+        (self.skippable && self.is_blank(value)) || self.validate(value).is_ok()
+    }
+
+    /// Validate one answer against these rules. `Err` is a ready-to-show
+    /// message: the author's own `error_…` text when given, else a built-in
+    /// one naming the problem. Rules run in a fixed order — required,
+    /// exact_match, forbidden, required characters, required substrings,
+    /// starts/ends with (text); required, exists, folder/file, extension,
+    /// excluded extension (path) — so the first failure is the one shown.
+    /// A `path` answer is trimmed of surrounding white space first; a `text`
+    /// answer is taken exactly as typed.
+    pub fn validate(&self, value: &str) -> Result<(), String> {
+        let v = if self.kind == InputKind::Path { value.trim() } else { value };
+        if v.is_empty() {
+            if self.required {
+                return Err(pick(&self.error_required, "Please enter a value.".into()));
+            }
+            return Ok(());
+        }
+        match self.kind {
+            InputKind::Text => {
+                if !self.exact_match.is_empty() && !self.exact_match.iter().any(|x| x == v) {
+                    return Err(pick(
+                        &self.error_exact_match,
+                        format!("Type exactly one of: {}", self.exact_match.join(", ")),
+                    ));
+                }
+                if let Some(c) = v.chars().find(|c| self.forbidden_characters.contains(*c)) {
+                    return Err(pick(
+                        &self.error_forbidden_characters,
+                        format!("The text must not contain “{c}”."),
+                    ));
+                }
+                for c in self.required_characters.chars() {
+                    if !v.contains(c) {
+                        return Err(pick(
+                            &self.error_required_characters,
+                            format!("The text must contain “{c}”."),
+                        ));
+                    }
+                }
+                for sub in &self.required_substrings {
+                    if !v.contains(sub.as_str()) {
+                        return Err(pick(
+                            &self.error_required_substring,
+                            format!("The text must contain “{sub}”."),
+                        ));
+                    }
+                }
+                if let Some(s) = &self.starts_with {
+                    if !v.starts_with(s.as_str()) {
+                        return Err(pick(&self.error_starts_with, format!("The text must start with “{s}”.")));
+                    }
+                }
+                if let Some(s) = &self.ends_with {
+                    if !v.ends_with(s.as_str()) {
+                        return Err(pick(&self.error_ends_with, format!("The text must end with “{s}”.")));
+                    }
+                }
+                Ok(())
+            }
+            InputKind::Path => {
+                let meta = fs::metadata(expand_home(v)).ok();
+                if self.must_exist && meta.is_none() {
+                    return Err(pick(&self.error_not_exist, "This path does not exist.".into()));
+                }
+                if let Some(m) = &meta {
+                    if self.target_folder && !m.is_dir() {
+                        return Err(pick(&self.error_not_folder, "Choose a folder, not a file.".into()));
+                    }
+                    if !self.target_folder && !m.is_file() {
+                        return Err(pick(&self.error_not_file, "Choose a file, not a folder.".into()));
+                    }
+                }
+                if !self.target_folder {
+                    let name = Path::new(v)
+                        .file_name()
+                        .map(|n| n.to_string_lossy().to_ascii_lowercase())
+                        .unwrap_or_default();
+                    let any = self.allow_extensions.is_empty() || self.allow_extensions.iter().any(|e| e == "*");
+                    if !any && !self.allow_extensions.iter().any(|e| name.ends_with(e.as_str())) {
+                        return Err(pick(
+                            &self.error_extension,
+                            format!("The file name must end with {}", self.allow_extensions.join(", ")),
+                        ));
+                    }
+                    if let Some(hit) = self.exclude_extensions.iter().find(|e| name.ends_with(e.as_str())) {
+                        return Err(pick(
+                            &self.error_exclude_extension,
+                            format!("Files ending with “{hit}” are not accepted."),
+                        ));
+                    }
+                }
+                Ok(())
+            }
+        }
+    }
+}
+
+/// A free-text answer: the user types into a text box instead of picking from
+/// a list. The typed value goes into `store_as`, exactly like a `choice`.
+/// Every rule is optional and combinable; `validate` (a silent command, see
+/// the `check` step conventions: exit 0 = accepted) may add checks that the
+/// declarative rules cannot express.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextInputStep {
+    pub title: String,
+    #[serde(default)]
+    pub message: Text,
+    #[serde(default)]
+    pub tone: Tone,
+    /// Variable that receives the typed text.
+    pub store_as: String,
+    /// Grey hint inside the empty box.
+    #[serde(default)]
+    pub placeholder: Option<String>,
+    /// Text to start from (interpolated, e.g. `"${suggested}"`).
+    #[serde(default)]
+    pub default: Option<String>,
+    /// Refuse an empty answer (default: an empty answer is allowed and no
+    /// other rule runs on it).
+    #[serde(default)]
+    pub required: bool,
+    /// `"skippable": true` shows a "Skip" button and lets the user move on
+    /// with no value (`<store_as>` empty, `<store_as>_skipped` = `"true"`).
+    /// A filled answer is still fully validated. Default `false`.
+    #[serde(default)]
+    pub skippable: bool,
+    /// Any of these characters must not appear anywhere in the text
+    /// (a plain string: every character in it is forbidden).
+    #[serde(default)]
+    pub forbidden_characters: String,
+    /// Every character in this string must appear somewhere in the text.
+    #[serde(default)]
+    pub required_characters: String,
+    /// Text that must appear somewhere in the answer: one string, or a list
+    /// of strings that must *all* appear.
+    #[serde(default)]
+    pub required_substring: Option<StringOrList>,
+    #[serde(default)]
+    pub starts_with: Option<String>,
+    #[serde(default)]
+    pub ends_with: Option<String>,
+    /// The answer must match exactly one of these strings, character for
+    /// character (one entry, two, or any number).
+    #[serde(default)]
+    pub exact_match: Vec<String>,
+    #[serde(default)]
+    pub error_required: Option<String>,
+    #[serde(default)]
+    pub error_forbidden_characters: Option<String>,
+    #[serde(default)]
+    pub error_required_characters: Option<String>,
+    #[serde(default)]
+    pub error_required_substring: Option<String>,
+    #[serde(default)]
+    pub error_starts_with: Option<String>,
+    #[serde(default)]
+    pub error_ends_with: Option<String>,
+    #[serde(default)]
+    pub error_exact_match: Option<String>,
+    /// Optional silent command that judges the typed value (exit 0 =
+    /// accepted). The value is in `$TUX_VAR_<STORE_AS>` (upper-case),
+    /// `$TUX_VAR_VALUE`, and in `args` as `${store_as}`. Never runs as root.
+    #[serde(default)]
+    pub validate: Option<CommandSpec>,
+    /// Shown when `validate` rejects the value (else its first output line,
+    /// else a built-in message).
+    #[serde(default)]
+    pub error_validate: Option<String>,
+    pub next: String,
+    #[serde(default)]
+    pub continue_label: Option<String>,
+    /// Extra buttons beside "Continue".
+    #[serde(default)]
+    pub buttons: Vec<Button>,
+}
+
+impl TextInputStep {
+    pub fn rules(&self) -> InputRules {
+        let err = |o: &Option<String>| o.clone().unwrap_or_default();
+        InputRules {
+            kind: InputKind::Text,
+            required: self.required,
+            skippable: self.skippable,
+            forbidden_characters: self.forbidden_characters.clone(),
+            required_characters: self.required_characters.clone(),
+            required_substrings: self.required_substring.as_ref().map(|r| r.as_vec()).unwrap_or_default(),
+            starts_with: self.starts_with.clone(),
+            ends_with: self.ends_with.clone(),
+            exact_match: self.exact_match.clone(),
+            error_required: err(&self.error_required),
+            error_forbidden_characters: err(&self.error_forbidden_characters),
+            error_required_characters: err(&self.error_required_characters),
+            error_required_substring: err(&self.error_required_substring),
+            error_starts_with: err(&self.error_starts_with),
+            error_ends_with: err(&self.error_ends_with),
+            error_exact_match: err(&self.error_exact_match),
+            ..Default::default()
+        }
+    }
+}
+
+/// A path answer: a text box (type or paste a path) with a folder icon beside
+/// it that opens the desktop's file dialog. The chosen path goes into
+/// `store_as`, exactly like a `choice`. `target` is `"folder"` (default) or
+/// `"file"`; for a file, `extensions` / `exclude_extensions` filter by name
+/// suffix (see [`normalize_extension`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PathPickerStep {
+    pub title: String,
+    #[serde(default)]
+    pub message: Text,
+    #[serde(default)]
+    pub tone: Tone,
+    /// Variable that receives the chosen path.
+    pub store_as: String,
+    /// `"folder"` (default) or `"file"`.
+    #[serde(default)]
+    pub target: PathTarget,
+    /// File-name suffixes accepted for `target: "file"`: `"*"`/`".*"` = any,
+    /// one suffix (`".jpg"`), or a list (`[".deb", ".rpm"]`). `"jpg"` and
+    /// `"*.jpg"` are read as `".jpg"`. Matching is case-insensitive and by
+    /// suffix, so `".tar.gz"` works. Omit for any extension. Cannot be
+    /// combined with a restrictive `exclude_extensions`, and does not apply
+    /// to a folder.
+    #[serde(default)]
+    pub extensions: Option<StringOrList>,
+    /// Suffixes refused (`[".jpg", ".png"]`). Only meaningful when
+    /// `extensions` is `"*"` or omitted; the native dialog cannot express
+    /// this, so such a pick is refused with an error the user can correct.
+    #[serde(default)]
+    pub exclude_extensions: Option<StringOrList>,
+    /// Refuse a path that does not exist. Default `true`: a picked or typed
+    /// path must exist — and be a folder (or file) as asked — before the
+    /// user can continue, so editing a picked path into a nonexistent one
+    /// blocks at once. Set `"must_exist": false` only when the path may
+    /// legitimately not exist yet (e.g. a folder the script will create);
+    /// a path that *does* exist is still checked against `target`.
+    #[serde(default = "yes")]
+    pub must_exist: bool,
+    /// Refuse an empty answer. Default `true` for a path picker.
+    #[serde(default = "yes")]
+    pub required: bool,
+    /// `"skippable": true` shows a "Skip" button beside the folder icon and
+    /// lets the user move on with no path (`<store_as>` empty,
+    /// `<store_as>_skipped` = `"true"`), overriding `required` for the empty
+    /// answer. A filled answer is still fully validated. Default `false`.
+    #[serde(default)]
+    pub skippable: bool,
+    /// Grey hint inside the empty box.
+    #[serde(default)]
+    pub placeholder: Option<String>,
+    /// Path to start from (interpolated, e.g. `"${suggested_dir}"`); also the
+    /// folder the dialog opens in when it is a folder (or file's parent).
+    #[serde(default)]
+    pub default: Option<String>,
+    #[serde(default)]
+    pub error_required: Option<String>,
+    #[serde(default)]
+    pub error_extension: Option<String>,
+    #[serde(default)]
+    pub error_exclude_extension: Option<String>,
+    #[serde(default)]
+    pub error_not_folder: Option<String>,
+    #[serde(default)]
+    pub error_not_file: Option<String>,
+    #[serde(default)]
+    pub error_not_exist: Option<String>,
+    /// Optional silent command that judges the picked path (exit 0 =
+    /// accepted), exactly as on `text_input`. Never runs as root.
+    #[serde(default)]
+    pub validate: Option<CommandSpec>,
+    #[serde(default)]
+    pub error_validate: Option<String>,
+    pub next: String,
+    #[serde(default)]
+    pub continue_label: Option<String>,
+    /// Extra buttons beside "Continue".
+    #[serde(default)]
+    pub buttons: Vec<Button>,
+}
+
+fn normalized_extensions(spec: &Option<StringOrList>) -> Vec<String> {
+    let mut out: Vec<String> = spec
+        .as_ref()
+        .map(|s| s.as_vec().into_iter().filter_map(|e| normalize_extension(&e)).collect())
+        .unwrap_or_default();
+    out.dedup();
+    out
+}
+
+impl PathPickerStep {
+    pub fn rules(&self) -> InputRules {
+        let err = |o: &Option<String>| o.clone().unwrap_or_default();
+        InputRules {
+            kind: InputKind::Path,
+            required: self.required,
+            skippable: self.skippable,
+            target_folder: self.target == PathTarget::Folder,
+            allow_extensions: normalized_extensions(&self.extensions),
+            exclude_extensions: normalized_extensions(&self.exclude_extensions),
+            must_exist: self.must_exist,
+            error_required: err(&self.error_required),
+            error_extension: err(&self.error_extension),
+            error_exclude_extension: err(&self.error_exclude_extension),
+            error_not_folder: err(&self.error_not_folder),
+            error_not_file: err(&self.error_not_file),
+            error_not_exist: err(&self.error_not_exist),
+            ..Default::default()
+        }
+    }
+}
+
 fn one() -> u32 {
     1
 }
@@ -296,6 +794,13 @@ pub struct ChoiceStep {
     /// "Continue" is enabled (default 0 = may continue with nothing ticked).
     #[serde(default)]
     pub min_select: u32,
+    /// `"skippable": true` shows a "Skip" button: the user may move on with
+    /// no choice at all (`<store_as>` empty, `<store_as>_skipped` = `"true"`;
+    /// see [`skipped_var_name`]), bypassing the selection/`min_select`
+    /// requirement. Default `false` — the field is required, exactly as
+    /// scripts written before this key behaved.
+    #[serde(default)]
+    pub skippable: bool,
     /// Step to go to after a choice (unless the option has its own `goto`).
     pub next: String,
     #[serde(default)]
@@ -414,6 +919,8 @@ fn yes() -> bool {
 pub enum Step {
     Dialog(DialogStep),
     Choice(ChoiceStep),
+    TextInput(TextInputStep),
+    PathPicker(PathPickerStep),
     Check(CheckStep),
     Run(RunStep),
     Branch(BranchStep),
@@ -1040,6 +1547,78 @@ impl Script {
                 self.require_step(&c.next, "next")?;
                 self.check_buttons(&c.buttons)
             }
+            Step::TextInput(t) => {
+                if !is_valid_var_name(&t.store_as) {
+                    return Err(format!("invalid store_as {:?}", t.store_as));
+                }
+                if t.exact_match.len() > 64 {
+                    return Err("exact_match is limited to 64 values".into());
+                }
+                let mut seen = HashSet::new();
+                for v in &t.exact_match {
+                    if v.is_empty() || !seen.insert(v.as_str()) {
+                        return Err(format!("empty or duplicate exact_match value {v:?}"));
+                    }
+                }
+                for (what, s) in [
+                    ("starts_with", &t.starts_with),
+                    ("ends_with", &t.ends_with),
+                ] {
+                    if s.as_deref().is_some_and(|s| s.is_empty()) {
+                        return Err(format!("{what} must not be empty"));
+                    }
+                }
+                if let Some(r) = &t.required_substring {
+                    if r.as_vec().iter().any(|s| s.is_empty()) {
+                        return Err("required_substring must not be empty".into());
+                    }
+                }
+                if let Some(c) = &t.validate {
+                    self.check_command(c, false).map_err(|e| format!("validate command: {e}"))?;
+                }
+                self.require_step(&t.next, "next")?;
+                self.check_buttons(&t.buttons)
+            }
+            Step::PathPicker(p) => {
+                if !is_valid_var_name(&p.store_as) {
+                    return Err(format!("invalid store_as {:?}", p.store_as));
+                }
+                let list = |what: &str, spec: &Option<StringOrList>| -> Result<Vec<String>, String> {
+                    let Some(spec) = spec else { return Ok(Vec::new()) };
+                    let raw = spec.as_vec();
+                    if raw.is_empty() || raw.len() > 64 {
+                        return Err(format!("{what} needs 1..=64 entries"));
+                    }
+                    let mut out = Vec::new();
+                    for e in &raw {
+                        match normalize_extension(e) {
+                            Some(n) => {
+                                if !out.contains(&n) {
+                                    out.push(n);
+                                }
+                            }
+                            None => return Err(format!("{what} entry {e:?} is not an extension like \".jpg\" (or \"*\" for any)")),
+                        }
+                    }
+                    Ok(out)
+                };
+                let allow = list("extensions", &p.extensions)?;
+                let exclude = list("exclude_extensions", &p.exclude_extensions)?;
+                if exclude.contains(&"*".to_string()) {
+                    return Err("exclude_extensions cannot contain \"*\" (that would forbid every file)".into());
+                }
+                if p.target == PathTarget::Folder && (p.extensions.is_some() || p.exclude_extensions.is_some()) {
+                    return Err("extensions / exclude_extensions only apply when \"target\" is \"file\"".into());
+                }
+                if !exclude.is_empty() && allow.iter().any(|e| e != "*") {
+                    return Err("exclude_extensions only makes sense when extensions is \"*\" or omitted (otherwise the allow list already says what is accepted)".into());
+                }
+                if let Some(c) = &p.validate {
+                    self.check_command(c, false).map_err(|e| format!("validate command: {e}"))?;
+                }
+                self.require_step(&p.next, "next")?;
+                self.check_buttons(&p.buttons)
+            }
             Step::Check(c) => {
                 self.check_command(&c.command, false)?;
                 if let Some(v) = &c.capture {
@@ -1661,6 +2240,180 @@ mod tests {
         assert!(mk(r#","progress":"percent""#).is_ok());
         assert!(mk(r#","progress":"estimate""#).is_ok());
         assert!(mk(r#","progress":"magic""#).is_err());
+    }
+
+    fn input_script(step: &str) -> Result<Script, String> {
+        let s: Script = serde_json::from_str(&format!(
+            r#"{{"schema":2,"id":"in-1","title":"t","start":"ask","steps":{{
+              "ask":{step},
+              "end":{{"type":"finish","title":"t"}}}}}}"#
+        ))
+        .map_err(|e| e.to_string())?;
+        s.validate().map(|_| s)
+    }
+
+    #[test]
+    fn text_input_rules_validate_and_report() {
+        let s = input_script(
+            r#"{"type":"text_input","title":"Code","store_as":"code","next":"end",
+               "required":true,"forbidden_characters":"/ ","required_characters":"@",
+               "required_substring":"tux","starts_with":"hey-","ends_with":"!",
+               "error_starts_with":"Must start with hey- please."}"#,
+        )
+        .unwrap();
+        let Step::TextInput(t) = &s.steps["ask"] else { panic!("text_input step") };
+        let r = t.rules();
+        assert!(r.validate("hey-me@tux!").is_ok());
+        assert_eq!(r.validate("").unwrap_err(), "Please enter a value.");
+        assert!(r.validate("hey-me@tux").unwrap_err().contains("must end with"));
+        assert!(r.validate("me@tux!").unwrap_err().contains("hey-"), "custom message wins");
+        assert!(r.validate("hey-m/e@tux!").unwrap_err().contains("must not contain"));
+        assert!(r.validate("hey-me!").unwrap_err().contains("must contain “@”"));
+        assert!(r.validate("hey-me@x!").unwrap_err().contains("must contain “tux”"));
+    }
+
+    #[test]
+    fn text_input_exact_match_and_optional_empty() {
+        let s = input_script(
+            r#"{"type":"text_input","title":"Colour","store_as":"colour","next":"end","exact_match":["blue"]}"#,
+        )
+        .unwrap();
+        let Step::TextInput(t) = &s.steps["ask"] else { panic!() };
+        let r = t.rules();
+        assert!(r.validate("blue").is_ok(), "one allowed value");
+        assert!(r.validate("Blue").is_err(), "exact means exact");
+        assert!(r.validate("").is_ok(), "not required: empty skips the rules");
+
+        let s = input_script(
+            r#"{"type":"text_input","title":"Colour","store_as":"colour","next":"end","exact_match":["blue","sky","red"]}"#,
+        )
+        .unwrap();
+        let Step::TextInput(t) = &s.steps["ask"] else { panic!() };
+        assert!(t.rules().validate("sky").is_ok());
+        assert!(t.rules().validate("green").is_err());
+
+        // empty or duplicate whitelist entries are author errors
+        assert!(input_script(r#"{"type":"text_input","title":"t","store_as":"c","next":"end","exact_match":[""]}"#).is_err());
+        assert!(input_script(r#"{"type":"text_input","title":"t","store_as":"c","next":"end","exact_match":["a","a"]}"#).is_err());
+        assert!(input_script(r#"{"type":"text_input","title":"t","store_as":"c","next":"end","starts_with":""}"#).is_err());
+        // a validate command is a silent check: never root
+        assert!(input_script(r#"{"type":"text_input","title":"t","store_as":"c","next":"end","validate":{"shell":"true","root":true}}"#).is_err());
+        assert!(input_script(r#"{"type":"text_input","title":"t","store_as":"c","next":"end","validate":{"shell":"true"}}"#).is_ok());
+        // unknown keys stay errors on the new steps too
+        assert!(input_script(r#"{"type":"text_input","title":"t","store_as":"c","next":"end","exact_mach":["a"]}"#).is_err());
+    }
+
+    #[test]
+    fn extension_forms_normalise() {
+        for (raw, want) in [
+            ("*", "*"),
+            (".*", "*"),
+            (".JPG", ".jpg"),
+            ("jpg", ".jpg"),
+            ("*.AppImage", ".appimage"),
+            (".tar.gz", ".tar.gz"),
+        ] {
+            assert_eq!(normalize_extension(raw).as_deref(), Some(want), "{raw}");
+        }
+        for bad in ["", ".", "/", "a/b.jpg", "a b.jpg", "*."] {
+            assert_eq!(normalize_extension(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn path_picker_extension_forms() {
+        let rules = |step: &str| -> InputRules {
+            let s = input_script(step).unwrap();
+            match &s.steps["ask"] {
+                Step::PathPicker(p) => p.rules(),
+                other => panic!("path_picker, got {other:?}"),
+            }
+        };
+        // "*" / omitted accept anything; the single, list and exclude forms.
+        // (must_exist:false here — these guard the *name* rules on fake paths;
+        // existence itself has its own test below.)
+        let any = rules(r#"{"type":"path_picker","title":"t","store_as":"f","target":"file","extensions":"*","must_exist":false,"next":"end"}"#);
+        assert!(any.validate("/tmp/a.txt").is_ok() && any.validate("/tmp/noext").is_ok());
+        let one = rules(r#"{"type":"path_picker","title":"t","store_as":"f","target":"file","extensions":".jpg","must_exist":false,"next":"end"}"#);
+        assert!(one.validate("/tmp/a.JPG").is_ok());
+        assert!(one.validate("/tmp/a.png").is_err());
+        let many = rules(r#"{"type":"path_picker","title":"t","store_as":"f","target":"file","extensions":[".AppImage",".deb"],"must_exist":false,"next":"end"}"#);
+        assert!(many.validate("/tmp/a.deb").is_ok() && many.validate("/tmp/a.rpm").is_err());
+        let excl = rules(r#"{"type":"path_picker","title":"t","store_as":"f","target":"file","extensions":"*","exclude_extensions":[".jpg",".png"],"must_exist":false,"next":"end"}"#);
+        assert!(excl.validate("/tmp/a.gif").is_ok());
+        assert!(excl.validate("/tmp/a.png").is_err());
+        let excl2 = rules(r#"{"type":"path_picker","title":"t","store_as":"f","target":"file","exclude_extensions":".jpg","must_exist":false,"next":"end"}"#);
+        assert!(excl2.validate("/tmp/a.jpg").is_err() && excl2.validate("/tmp/a.txt").is_ok());
+
+        // restrictive allow + exclude is ambiguous: rejected at load time
+        assert!(input_script(r#"{"type":"path_picker","title":"t","store_as":"f","target":"file","extensions":".jpg","exclude_extensions":[".png"],"next":"end"}"#).is_err());
+        // extensions on a folder are an author mistake
+        assert!(input_script(r#"{"type":"path_picker","title":"t","store_as":"f","target":"folder","extensions":".jpg","next":"end"}"#).is_err());
+        assert!(input_script(r#"{"type":"path_picker","title":"t","store_as":"f","target":"file","extensions":"a/b","next":"end"}"#).is_err());
+        assert!(input_script(r#"{"type":"path_picker","title":"t","store_as":"f","target":"directory","next":"end"}"#).is_err());
+    }
+
+    #[test]
+    fn path_picker_checks_kind_existence_and_required() {
+        let s = input_script(
+            r#"{"type":"path_picker","title":"t","store_as":"f","target":"folder","must_exist":true,"next":"end"}"#,
+        )
+        .unwrap();
+        let Step::PathPicker(p) = &s.steps["ask"] else { panic!() };
+        let r = p.rules();
+        assert!(r.required, "a path picker is required by default");
+        let dir = std::env::temp_dir();
+        let file = dir.join("tux-input-rules-test.txt");
+        std::fs::write(&file, "x").unwrap();
+        assert!(r.validate(&dir.to_string_lossy()).is_ok());
+        assert!(r.validate(&file.to_string_lossy()).unwrap_err().contains("folder"));
+        assert!(r.validate("/definitely/not/here-tux").unwrap_err().contains("does not exist"));
+        assert!(r.validate("").is_err());
+        // Existence is the default: omitting must_exist still refuses a
+        // nonexistent (e.g. edited-after-picking) path, whatever the target.
+        let s = input_script(r#"{"type":"path_picker","title":"t","store_as":"f","target":"file","next":"end"}"#).unwrap();
+        let Step::PathPicker(p) = &s.steps["ask"] else { panic!() };
+        assert!(p.must_exist && p.rules().must_exist, "must_exist defaults to true");
+        assert!(p.rules().validate("/definitely/not/here-tux.obj").unwrap_err().contains("does not exist"));
+        assert!(p.rules().validate(&file.to_string_lossy()).is_ok());
+        // only an explicit must_exist:false lets a not-yet-created path through
+        let s = input_script(r#"{"type":"path_picker","title":"t","store_as":"f","target":"folder","must_exist":false,"next":"end"}"#).unwrap();
+        let Step::PathPicker(p) = &s.steps["ask"] else { panic!() };
+        assert!(p.rules().validate("/some/future/folder").is_ok());
+        assert!(p.rules().validate(&file.to_string_lossy()).is_err());
+        let _ = std::fs::remove_file(&file);
+    }
+
+    #[test]
+    fn skippable_defaults_to_required_and_only_excuses_empty() {
+        // Omitted on every field type: not skippable (existing behaviour).
+        let s = input_script(r#"{"type":"choice","title":"t","store_as":"c","next":"end","options":[{"value":"a","label":"A"}]}"#).unwrap();
+        let Step::Choice(c) = &s.steps["ask"] else { panic!() };
+        assert!(!c.skippable);
+        let s = input_script(r#"{"type":"text_input","title":"t","store_as":"c","next":"end"}"#).unwrap();
+        let Step::TextInput(t) = &s.steps["ask"] else { panic!() };
+        assert!(!t.skippable);
+
+        // Skippable: blank accepts, filled still must pass every rule.
+        let s = input_script(
+            r#"{"type":"text_input","title":"t","store_as":"c","required":true,"skippable":true,"exact_match":["blue"],"next":"end"}"#,
+        )
+        .unwrap();
+        let Step::TextInput(t) = &s.steps["ask"] else { panic!() };
+        let r = t.rules();
+        assert!(r.skippable && r.accepts(""));
+        assert!(!r.accepts("green"));
+        assert!(r.accepts("blue"));
+        assert_eq!(skipped_var_name("colour"), "colour_skipped");
+
+        let s = input_script(
+            r#"{"type":"path_picker","title":"t","store_as":"f","target":"file","extensions":".jpg","skippable":true,"must_exist":false,"next":"end"}"#,
+        )
+        .unwrap();
+        let Step::PathPicker(p) = &s.steps["ask"] else { panic!() };
+        assert!(p.rules().accepts(""));
+        assert!(!p.rules().accepts("/tmp/x.png"));
+        assert!(p.rules().accepts("/tmp/x.jpg"));
     }
 }
 

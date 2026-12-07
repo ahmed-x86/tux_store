@@ -7,7 +7,7 @@ use crate::{
 use slint::{Image, ModelRc, VecModel};
 use std::rc::Rc;
 use tux_abi::text::{format_size, prettify_name};
-use tux_abi::script::{ButtonStyle, Tone};
+use tux_abi::script::{ButtonStyle, InputKind, Tone};
 use tux_abi::{
     DowngradeEntry, MetaMember, Package, PackageDetails, ScriptViewData, SpecialCase,
     TaxonomyEntry, UpdateEntry,
@@ -233,6 +233,12 @@ pub fn script_view(
         min_select: v.min_select as i32,
         link_label: v.link_label.as_str().into(),
         link_url: v.link_url.as_str().into(),
+        input_kind: match &v.input {
+            None => 0,
+            Some(i) if i.rules.kind == InputKind::Path => 2,
+            Some(_) => 1,
+        },
+        input_placeholder: v.input.as_ref().map_or("", |i| i.placeholder.as_str()).into(),
     };
     (view, options)
 }

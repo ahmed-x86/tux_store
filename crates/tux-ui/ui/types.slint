@@ -151,6 +151,8 @@ export struct UiScriptView {
     min-select: int,       // check boxes: how many must be ticked to continue
     link-label: string,    // top-right link button; empty = no button
     link-url: string,
+    input-kind: int,       // 0 no text box · 1 text_input · 2 path_picker
+    input-placeholder: string,
 }
 
 // Extra facts on an add-on package's own page.

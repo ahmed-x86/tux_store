@@ -18,6 +18,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
+use tux_abi::script::InputRules;
 use tux_abi::text::prettify_name;
 use tux_abi::{
     Backend, BackendKind, Bus, Cover, DowngradeEntry, Engine, Feature, Message, Operation,
@@ -459,6 +460,16 @@ pub struct State {
     script_page: Option<ScriptPage>,
     /// Options of the script screen on display (to tick boxes / add pictures).
     script_options: Option<Rc<VecModel<UiScriptOption>>>,
+    /// Rules of the text box on display (`text_input` / `path_picker`): the
+    /// UI validates with them while typing, the engine re-checks on Continue.
+    script_input_rules: Option<InputRules>,
+    /// That field has a `validate` command whose verdict on the *current*
+    /// text gates Continue, and whether it has accepted the current text.
+    script_input_has_validate: bool,
+    script_input_verified: bool,
+    /// Title of that screen (the file dialog's title); a dialog is open now.
+    script_input_title: String,
+    script_picking: bool,
 
     /// Counters for `TUX_LAZY_STATS`; no behavioural effect.
     stats: LazyStats,
@@ -591,6 +602,11 @@ impl State {
             script_running: false,
             script_page: None,
             script_options: None,
+            script_input_rules: None,
+            script_input_has_validate: false,
+            script_input_verified: false,
+            script_input_title: String::new(),
+            script_picking: false,
             stats: LazyStats::default(),
             mem_baseline_kb: 0,
         }
@@ -1425,6 +1441,38 @@ impl State {
         let Some(ui) = self.ui.upgrade() else { return };
         ui.set_script_selected(view.preselected.map_or(-1, |i| i as i32));
         ui.set_script_checked_count(view.options.iter().filter(|o| o.checked).count() as i32);
+        match &view.input {
+            Some(input) => {
+                self.script_input_rules = Some(input.rules.clone());
+                self.script_input_has_validate = input.has_validate;
+                self.script_input_verified = input.verified;
+                self.script_input_title = view.title.clone();
+                // Re-published verdicts carry the text the user already has:
+                // leave it (and the cursor) alone when it is unchanged.
+                if ui.get_script_input_text().as_str() != input.value {
+                    ui.set_script_input_text(input.value.as_str().into());
+                }
+                let blank = input.rules.is_blank(&input.value);
+                ui.set_script_input_error(if blank { "".into() } else { input.error.as_str().into() });
+                ui.set_script_input_valid(input_valid_now(&input.rules, input.has_validate, input.verified, &input.value));
+                // A validate command exists and has not judged this text yet
+                // (and this publish is not already its refusal): ask the
+                // engine to judge the current value now.
+                if input.has_validate && !input.verified && input.error.is_empty() {
+                    self.bus.publish(&Message::ScriptInputEdited {
+                        seq: view.seq,
+                        text: input.value.clone(),
+                    });
+                }
+            }
+            None => {
+                self.script_input_rules = None;
+                self.script_input_has_validate = false;
+                self.script_input_verified = false;
+                ui.set_script_input_valid(true);
+                ui.set_script_input_error("".into());
+            }
+        }
         let (ui_view, options) = convert::script_view(&view, |k| self.icons.get(k).cloned());
         self.script_options = Some(options);
         ui.set_script_view(ui_view);
@@ -1466,12 +1514,91 @@ impl State {
         }
     }
 
+    /// The text box changed (keystroke, paste, or a dialog pick): validate
+    /// the *current* text. Any earlier verdict — a pick that was valid a
+    /// moment ago, a script check that passed — is void from this instant:
+    /// Continue stays disabled until the declarative rules pass *and* (when
+    /// the field has a `validate` command) the engine has accepted this new
+    /// text. An untouched empty box stays silent (no error text), it just
+    /// stays disabled.
+    pub fn script_input_edited(&mut self, text: &str) {
+        let Some(rules) = self.script_input_rules.clone() else {
+            return;
+        };
+        let Some(ui) = self.ui.upgrade() else { return };
+        self.script_input_verified = false;
+        ui.set_script_input_valid(input_valid_now(&rules, self.script_input_has_validate, false, text));
+        match rules.validate(text) {
+            Ok(()) => ui.set_script_input_error("".into()),
+            Err(e) => {
+                let blank = rules.is_blank(text);
+                ui.set_script_input_error(if blank { "".into() } else { e.into() });
+            }
+        }
+        // Declaratively acceptable (or a skippable blank): let the engine run
+        // the field's validate command on this text and answer with a fresh
+        // verdict. Declaratively refused text never reaches the script.
+        if self.script_input_has_validate && rules.accepts(text) {
+            self.bus.publish(&Message::ScriptInputEdited {
+                seq: self.script_seq,
+                text: text.to_string(),
+            });
+        }
+    }
+
+    /// The folder icon beside a `path_picker` box: open the desktop's dialog
+    /// on its own thread (it waits for the user) and put the answer back
+    /// into the box on the UI thread.
+    pub fn script_pick_path(&mut self) {
+        let Some(rules) = self.script_input_rules.clone() else {
+            return;
+        };
+        if self.script_picking {
+            return;
+        }
+        let Some(ui) = self.ui.upgrade() else { return };
+        self.script_picking = true;
+        let current = ui.get_script_input_text().to_string();
+        let title = self.script_input_title.clone();
+        std::thread::spawn(move || {
+            let picked = crate::picker::pick_blocking(&rules, &title, &current);
+            let _ = slint::invoke_from_event_loop(move || {
+                with_state(|st| st.script_picked(picked));
+            });
+        });
+    }
+
+    fn script_picked(&mut self, picked: crate::picker::Pick) {
+        self.script_picking = false;
+        use crate::picker::Pick;
+        match picked {
+            Pick::Path(p) => {
+                if let Some(ui) = self.ui.upgrade() {
+                    ui.set_script_input_text(p.as_str().into());
+                }
+                self.script_input_edited(&p);
+            }
+            Pick::Cancelled => {}
+            Pick::Unavailable(msg) => {
+                if let Some(ui) = self.ui.upgrade() {
+                    ui.set_script_input_error(msg.into());
+                }
+            }
+        }
+    }
+
     fn on_script_ended(&mut self, success: bool) {
         self.script_running = false;
+        self.script_input_rules = None;
+        self.script_input_has_validate = false;
+        self.script_input_verified = false;
+        self.script_picking = false;
         let Some(ui) = self.ui.upgrade() else { return };
         ui.set_script_active(false);
         ui.set_script_minimized(false);
         ui.set_script_running_id("".into());
+        ui.set_script_input_valid(true);
+        ui.set_script_input_error("".into());
         // The install record may have changed: refresh the open add-on page.
         if let Some(cur) = self.current.clone().filter(|c| c.repo == "script") {
             self.bus
@@ -1715,6 +1842,20 @@ impl State {
     /// A button of the script dialog (the option selection lives in Slint).
     pub fn script_button(&mut self, button: usize) {
         let Some(ui) = self.ui.upgrade() else { return };
+        // Hard gate, whatever the button's enabled state claims: on a
+        // text-input screen, Continue (button 0) is only ever published with
+        // a *currently* valid text — declarative rules passed and, when the
+        // field has a validate command, the engine has accepted this exact
+        // text. An edit after a pick therefore cannot sneak through.
+        if button == 0 {
+            if let Some(rules) = self.script_input_rules.clone() {
+                let text = ui.get_script_input_text().to_string();
+                if !input_valid_now(&rules, self.script_input_has_validate, self.script_input_verified, &text) {
+                    self.script_input_edited(&text);
+                    return;
+                }
+            }
+        }
         let sel = ui.get_script_selected();
         let selected = usize::try_from(sel).ok();
         let checked: Vec<usize> = self
@@ -1731,6 +1872,7 @@ impl State {
             button,
             selected,
             checked,
+            text: ui.get_script_input_text().to_string(),
         });
     }
 
@@ -2891,6 +3033,22 @@ impl State {
     }
 }
 
+/// May Continue be enabled for this text right now? The declarative rules
+/// must accept it ([`InputRules::accepts`], which also accepts the empty
+/// answer of a `skippable` field) and — when the field carries a `validate`
+/// command — the engine must have accepted *this exact text* (`verified`
+/// is cleared on every edit). A value that was valid before an edit never
+/// counts again.
+fn input_valid_now(rules: &InputRules, has_validate: bool, verified: bool, text: &str) -> bool {
+    if !rules.accepts(text) {
+        return false;
+    }
+    if rules.skippable && rules.is_blank(text) {
+        return true;
+    }
+    !has_validate || verified
+}
+
 /// `2026-11-03` from Unix seconds (UTC), without a date library.
 fn ymd(secs: u64) -> String {
     let z = (secs / 86_400) as i64 + 719_468;
@@ -2930,6 +3088,66 @@ mod lazy_tests {
         assert!(names_in_range(&m, 3, 4).is_empty());
         assert!(names_in_range(&m, 2, 1).is_empty());
         assert!(names_in_range(&model(&[]), 0, 10).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod input_tests {
+    use super::*;
+    use tux_abi::script::InputKind;
+
+    #[test]
+    fn edited_to_invalid_text_blocks_continue() {
+        // A path field (existence required, as by default) that accepted a
+        // picked .jpg…
+        let picked = std::env::temp_dir().join("tux-ui-picked-test.jpg");
+        std::fs::write(&picked, "x").unwrap();
+        let picked = picked.to_string_lossy().into_owned();
+        let rules = InputRules {
+            kind: InputKind::Path,
+            required: true,
+            must_exist: true,
+            allow_extensions: vec![".jpg".into()],
+            ..Default::default()
+        };
+        assert!(input_valid_now(&rules, false, false, &picked));
+        // …edited afterwards: the current text is judged, not the pick —
+        // wrong extension, and a right-extension path that does not exist,
+        // both block.
+        assert!(!input_valid_now(&rules, false, false, &picked.replace(".jpg", ".png")));
+        assert!(!input_valid_now(&rules, false, false, "/definitely/not/here.jpg"));
+        assert!(!input_valid_now(&rules, false, false, ""));
+        let _ = std::fs::remove_file(&picked);
+    }
+
+    #[test]
+    fn validate_command_verdict_is_required_and_cleared_on_edit() {
+        let rules = InputRules {
+            kind: InputKind::Text,
+            required: true,
+            starts_with: Some("hey-".into()),
+            ..Default::default()
+        };
+        // Declaratively fine but the engine has not accepted this text.
+        assert!(!input_valid_now(&rules, true, false, "hey-you"));
+        assert!(input_valid_now(&rules, true, true, "hey-you"));
+        // An edit clears `verified` (see script_input_edited): blocked again.
+        assert!(!input_valid_now(&rules, true, false, "hey-you2"));
+        assert!(!input_valid_now(&rules, true, true, "yo"));
+    }
+
+    #[test]
+    fn skippable_blank_passes_but_filled_text_must_validate() {
+        let rules = InputRules {
+            kind: InputKind::Text,
+            required: true,
+            skippable: true,
+            exact_match: vec!["blue".into()],
+            ..Default::default()
+        };
+        assert!(input_valid_now(&rules, true, false, ""), "empty = skipped, no script check needed");
+        assert!(!input_valid_now(&rules, false, false, "green"), "filled wrongly is still refused");
+        assert!(input_valid_now(&rules, false, false, "blue"));
     }
 }
 

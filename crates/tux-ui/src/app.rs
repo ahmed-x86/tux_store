@@ -228,6 +228,12 @@ fn wire(ui: &MainWindow) {
     ui.on_script_option_toggled(|i| {
         with_state(|st| st.script_option_toggled(usize::try_from(i).unwrap_or(usize::MAX)));
     });
+    ui.on_script_input_edited(|text| {
+        with_state(|st| st.script_input_edited(&text));
+    });
+    ui.on_script_pick_clicked(|| {
+        with_state(|st| st.script_pick_path());
+    });
     ui.on_back_clicked(|| {
         with_state(|st| st.back());
     });
