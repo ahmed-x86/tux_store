@@ -1699,6 +1699,20 @@ mod shipped {
             "vectorcraft",
             "wordcraft",
         ];
+        // Add-ons that were once Arch-only and now ship an apt and a dnf
+        // variant as well.
+        const PORTED: [&str; 10] = [
+            "dev-toolchain",
+            "flatpak-setup",
+            "fonts-pack",
+            "gaming-setup",
+            "laravel-php",
+            "misterdownloadmanager",
+            "multimedia-codecs",
+            "paper-desktop",
+            "peazip",
+            "podman-containers",
+        ];
 
         let mut other: Vec<String> = found
             .iter()
@@ -1710,7 +1724,7 @@ mod shipped {
             .into_iter()
             .map(str::to_string)
             .collect();
-        for repo in CRAFT {
+        for repo in CRAFT.iter().chain(PORTED.iter()) {
             expected.push(format!("{repo}-apt-id-1"));
             expected.push(format!("{repo}-dnf-id-1"));
         }
@@ -1726,8 +1740,16 @@ mod shipped {
         };
         let apt = ids_for(BackendKind::Apt);
         let dnf = ids_for(BackendKind::Dnf);
-        assert_eq!(apt.len(), 2 + 1 + CRAFT.len(), "two `any`, Docker and every ArtCraft app on apt");
-        assert_eq!(dnf.len(), 2 + 1 + CRAFT.len(), "two `any`, Docker and every ArtCraft app on dnf");
+        assert_eq!(
+            apt.len(),
+            2 + 1 + CRAFT.len() + PORTED.len(),
+            "two `any`, Docker, every ArtCraft app and every ported add-on on apt"
+        );
+        assert_eq!(
+            dnf.len(),
+            2 + 1 + CRAFT.len() + PORTED.len(),
+            "two `any`, Docker, every ArtCraft app and every ported add-on on dnf"
+        );
 
         for repo in CRAFT {
             assert!(found.iter().any(|l| l.script.id == format!("{repo}-id-1")), "{repo}-id-1 is missing");

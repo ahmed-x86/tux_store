@@ -1,0 +1,8 @@
+#!/bin/bash
+name="${TUX_VAR_PKG_NAME:-}"
+[ -n "$name" ] || exit 0
+status="$(dpkg-query -W -f='${Status}' "$name" 2>/dev/null || true)"
+if [ "$status" = "install ok installed" ]; then
+    dpkg-query -W -f='${Version}' "$name" 2>/dev/null | head -n1 | cut -d- -f1
+fi
+exit 0
