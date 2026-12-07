@@ -1,0 +1,1110 @@
+{
+  "nodes": [
+    {
+      "type": "text",
+      "id": "__title",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install Podman\n`podman-containers-dnf-id-1` — dnf\nGuided installation of Podman, the rootless container engine, with optional compose, Docker compatibility, image tools and a ready-to-use rootless setup."
+    },
+    {
+      "type": "text",
+      "id": "__uninstall_label",
+      "x": 21720,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "type": "text",
+      "id": "welcome",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Before you install**\nThis guide installs Podman, a container engine that works like Docker but needs no background daemon and runs containers as your normal user (rootless).\n\nIt will check your system, install only what is missing, give your user the sub-ID range that rootless containers need, and apply the options you pick.\n\nMake sure your system is fully updated first.\n- [Continue] → preflight\n- [I'll come back later] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "preflight",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "type": "text",
+      "id": "preflight_result",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed"
+    },
+    {
+      "type": "text",
+      "id": "preflight_failed",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "detect_user",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_user\n`check`\nLooking for your user name…\ncapture → `login_user`"
+    },
+    {
+      "type": "text",
+      "id": "detect_docker",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_docker\n`check`\nLooking for Docker…\ncapture → `has_docker`"
+    },
+    {
+      "type": "text",
+      "id": "detect_podman",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_podman\n`check`\nLooking for Podman…\ncapture → `current_podman`"
+    },
+    {
+      "type": "text",
+      "id": "detect_socket_before",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_socket_before\n`check`\nChecking podman.socket…\ncapture → `was_socket`"
+    },
+    {
+      "type": "text",
+      "id": "detect_linger_before",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_linger_before\n`check`\nChecking linger…\ncapture → `was_linger`"
+    },
+    {
+      "type": "text",
+      "id": "detect_subid",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_subid\n`check`\nChecking your sub-ID range…\ncapture → `subid_new`"
+    },
+    {
+      "type": "text",
+      "id": "subid_gate",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 subid_gate\n`branch`\n- إذا subid_new ≠  → subid_missing"
+    },
+    {
+      "type": "text",
+      "id": "subid_missing",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 subid_missing\n`set`\n- subid_line = Rootless setup: your user has no sub-UID/GID range yet; I will add ${subid_new}."
+    },
+    {
+      "type": "text",
+      "id": "subid_ok",
+      "x": 6800,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 subid_ok\n`set`\n- subid_line = Rootless setup: your user already has a sub-UID/GID range."
+    },
+    {
+      "type": "text",
+      "id": "choose_tools",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_tools\n`choice`\n**Extra tools**\nيُخزَّن في: `tools` \"اختيار متعدد\"\n- podman-compose\n- podman-docker\n- buildah\n- skopeo\nPodman itself is always installed. Tick any extra tools you want. Packages that are already installed are skipped."
+    },
+    {
+      "type": "text",
+      "id": "choose_setup",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_setup\n`choice`\n**Setup options**\nيُخزَّن في: `setup` \"اختيار متعدد\"\n- Search Docker Hub for short image names\n- Docker-compatible socket\n- Let containers use ports 80 and up\n- Keep my containers running after I log out\nTick what you want me to set up. Everything here is undone when you uninstall."
+    },
+    {
+      "type": "text",
+      "id": "plan",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 plan\n`check`\nWorking out what is missing…\ncapture → `new_pkgs`"
+    },
+    {
+      "type": "text",
+      "id": "plan_failed",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 plan_failed\n`dialog`\n**Cannot prepare the installation**\n${new_pkgs}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "plan_gate",
+      "x": 9520,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 plan_gate\n`branch`\n- إذا new_pkgs =  → plan_none"
+    },
+    {
+      "type": "text",
+      "id": "plan_none",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 plan_none\n`set`\n- pkg_line = Everything you chose is already installed. I will only apply the setup options."
+    },
+    {
+      "type": "text",
+      "id": "plan_some",
+      "x": 10200,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 plan_some\n`set`\n- pkg_line = Packages to install: ${new_pkgs}"
+    },
+    {
+      "type": "text",
+      "id": "detect_need_root",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_need_root\n`check`\nChecking what needs administrator rights…\ncapture → `need_root`"
+    },
+    {
+      "type": "text",
+      "id": "confirm",
+      "x": 11560,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Are you sure?**\nYou are about to set up Podman:\n${pkg_line}\n${subid_line}\nExtra tools: ${tools}\nSetup options: ${setup}\n\nYour user (${login_user}) is the only one affected; no group change and no logout are needed.\n\nDo you want to continue?\n- [Yes] → gate_install\n- [I'll come back later] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "gate_install",
+      "x": 12240,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 gate_install\n`branch`\n- إذا new_pkgs ≠  → install_packages"
+    },
+    {
+      "type": "text",
+      "id": "install_packages",
+      "x": 12920,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install_packages\n`run`\n**Installing packages…**\n- Installing ${new_pkgs} \"root\""
+    },
+    {
+      "type": "text",
+      "id": "record_packages",
+      "x": 13600,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_packages\n`record`\npackages: ['${new_pkgs}']"
+    },
+    {
+      "type": "text",
+      "id": "record_state",
+      "x": 12920,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_state\n`record`\n- login_user = ${login_user}\n- was_socket = ${was_socket}\n- was_linger = ${was_linger}"
+    },
+    {
+      "type": "text",
+      "id": "configure_system",
+      "x": 13600,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ configure_system\n`run`\n**Setting up your system…**\n- Applying the system settings \"root\""
+    },
+    {
+      "type": "text",
+      "id": "configure_account",
+      "x": 14280,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ configure_account\n`run`\n**Setting up your account…**\n- Applying your account settings"
+    },
+    {
+      "type": "text",
+      "id": "install_failed",
+      "x": 13600,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong while installing (step: ${last_failed}). Use “Show details” to read the output.\n\nThe package manager stops on errors, so your system is normally unchanged. Make sure the system is updated and try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "config_failed",
+      "x": 14280,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 config_failed\n`dialog`\n**The setup did not finish**\nThe packages are installed, but a setup step failed (step: ${last_failed}). Use “Show details” to read the output.\n\nYou can open this add-on again to remove what was installed, or fix the problem and run the install again: it is safe to repeat.\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "verify",
+      "x": 14960,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nChecking that rootless Podman starts…\ncapture → `verify_msg`"
+    },
+    {
+      "type": "text",
+      "id": "verify_failed",
+      "x": 15640,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 verify_failed\n`dialog`\n**Rootless Podman does not start**\n${verify_msg}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "detect_registries",
+      "x": 15640,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_registries\n`check`\ndetecting-the-registries-file.sh\ncapture → `registries_conf`"
+    },
+    {
+      "type": "text",
+      "id": "detect_ports",
+      "x": 16320,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_ports\n`check`\ndetecting-the-ports-file.sh\ncapture → `ports_conf`"
+    },
+    {
+      "type": "text",
+      "id": "detect_socket",
+      "x": 17000,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_socket\n`check`\ndetecting-the-socket-we-enabled.sh\ncapture → `socket_by_us`"
+    },
+    {
+      "type": "text",
+      "id": "detect_linger",
+      "x": 17680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_linger\n`check`\ndetecting-linger-we-enabled.sh\ncapture → `linger_by_us`"
+    },
+    {
+      "type": "text",
+      "id": "read_version",
+      "x": 18360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 read_version\n`check`\nReading the installed version…\ncapture → `installed_version`"
+    },
+    {
+      "type": "text",
+      "id": "record_final",
+      "x": 19040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_final\n`record`\n- subid_range = ${subid_new}\n- registries_conf = ${registries_conf}\n- ports_conf = ${ports_conf}\n- socket_by_us = ${socket_by_us}\n- linger_by_us = ${linger_by_us}\n- tools = ${tools}\n- setup = ${setup}"
+    },
+    {
+      "type": "text",
+      "id": "note_gate",
+      "x": 19720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 note_gate\n`branch`\n- إذا socket_by_us = yes → note_yes"
+    },
+    {
+      "type": "text",
+      "id": "note_yes",
+      "x": 20400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 note_yes\n`set`\n- socket_note = Docker-compatible socket is on. For tools that need it: export DOCKER_HOST=unix://$$XDG_RUNTIME_DIR/podman/podman.sock"
+    },
+    {
+      "type": "text",
+      "id": "note_no",
+      "x": 20400,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 note_no\n`set`\n- socket_note = "
+    },
+    {
+      "type": "text",
+      "id": "done",
+      "x": 21080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**Podman is ready**\nmark → `installed`\nPodman ${installed_version} is installed and rootless containers work for your user.\n\nTry it in a terminal:\n  podman run --rm docker.io/library/hello-world\n\n${socket_note}"
+    },
+    {
+      "type": "text",
+      "id": "error_generic",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n“${last_failed}” did not work (exit code ${last_exit_code}).\n\n${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_confirm",
+      "x": 21760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove Podman?**\nThis removes the packages this guide installed: ${recorded_packages}\n\nIt also undoes the options this guide turned on (socket, linger, port setting, registries file).\n\nYour containers, images and volumes live in ~/.local/share/containers. Choose below whether to keep or delete them.\n\nDo not turn off the computer while it is working.\n- [Remove, keep my containers and images] → un_preflight\n- [Remove and DELETE all my containers, images and volumes] → un_preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_preflight",
+      "x": 22440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 un_preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "type": "text",
+      "id": "un_preflight_result",
+      "x": 23120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed"
+    },
+    {
+      "type": "text",
+      "id": "un_run",
+      "x": 23800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing Podman…**\n- Deleting your containers, images and volumes\n- Undoing your account settings\n- Undoing the system settings \"root\"\n- Removing the packages \"root\""
+    },
+    {
+      "type": "text",
+      "id": "un_done",
+      "x": 24480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Podman removed**\nmark → `uninstalled`\nThe packages and the settings this guide added were removed.\n\nIf you kept your containers and images, they are still in ~/.local/share/containers and your sub-ID range was left in place, so a later reinstall finds them again."
+    },
+    {
+      "type": "text",
+      "id": "un_failed",
+      "x": 24480,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**Podman could not be removed**\nStep: ${last_failed}. Use “Show details” to read the output.\n\nAnother program may depend on one of these packages. Nothing is marked as removed, so you can try again later.\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "fromSide": "right",
+      "toNode": "preflight",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e2",
+      "fromNode": "preflight",
+      "fromSide": "right",
+      "toNode": "preflight_result",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight_result",
+      "fromSide": "right",
+      "toNode": "preflight_failed",
+      "toSide": "left",
+      "label": "preflight ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_result",
+      "fromSide": "right",
+      "toNode": "detect_user",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e6",
+      "fromNode": "detect_user",
+      "fromSide": "right",
+      "toNode": "detect_docker",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e7",
+      "fromNode": "detect_user",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e8",
+      "fromNode": "detect_docker",
+      "fromSide": "right",
+      "toNode": "detect_podman",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e9",
+      "fromNode": "detect_docker",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e10",
+      "fromNode": "detect_podman",
+      "fromSide": "right",
+      "toNode": "detect_socket_before",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e11",
+      "fromNode": "detect_podman",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e12",
+      "fromNode": "detect_socket_before",
+      "fromSide": "right",
+      "toNode": "detect_linger_before",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e13",
+      "fromNode": "detect_socket_before",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e14",
+      "fromNode": "detect_linger_before",
+      "fromSide": "right",
+      "toNode": "detect_subid",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e15",
+      "fromNode": "detect_linger_before",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e16",
+      "fromNode": "detect_subid",
+      "fromSide": "right",
+      "toNode": "subid_gate",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e17",
+      "fromNode": "detect_subid",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e18",
+      "fromNode": "subid_gate",
+      "fromSide": "right",
+      "toNode": "subid_missing",
+      "toSide": "left",
+      "label": "subid_new ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e19",
+      "fromNode": "subid_gate",
+      "fromSide": "right",
+      "toNode": "subid_ok",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e20",
+      "fromNode": "subid_missing",
+      "fromSide": "right",
+      "toNode": "choose_tools",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e21",
+      "fromNode": "subid_ok",
+      "fromSide": "right",
+      "toNode": "choose_tools",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e22",
+      "fromNode": "choose_tools",
+      "fromSide": "right",
+      "toNode": "choose_setup",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e23",
+      "fromNode": "choose_setup",
+      "fromSide": "right",
+      "toNode": "plan",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e24",
+      "fromNode": "plan",
+      "fromSide": "right",
+      "toNode": "plan_gate",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e25",
+      "fromNode": "plan",
+      "fromSide": "right",
+      "toNode": "plan_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e26",
+      "fromNode": "plan_gate",
+      "fromSide": "right",
+      "toNode": "plan_none",
+      "toSide": "left",
+      "label": "new_pkgs = ",
+      "color": "2"
+    },
+    {
+      "id": "e27",
+      "fromNode": "plan_gate",
+      "fromSide": "right",
+      "toNode": "plan_some",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e28",
+      "fromNode": "plan_none",
+      "fromSide": "right",
+      "toNode": "detect_need_root",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e29",
+      "fromNode": "plan_some",
+      "fromSide": "right",
+      "toNode": "detect_need_root",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e30",
+      "fromNode": "detect_need_root",
+      "fromSide": "right",
+      "toNode": "confirm",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e31",
+      "fromNode": "detect_need_root",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e32",
+      "fromNode": "confirm",
+      "fromSide": "right",
+      "toNode": "gate_install",
+      "toSide": "left",
+      "label": "Yes",
+      "color": "2"
+    },
+    {
+      "id": "e33",
+      "fromNode": "gate_install",
+      "fromSide": "right",
+      "toNode": "install_packages",
+      "toSide": "left",
+      "label": "new_pkgs ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e34",
+      "fromNode": "gate_install",
+      "fromSide": "right",
+      "toNode": "record_state",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e35",
+      "fromNode": "install_packages",
+      "fromSide": "right",
+      "toNode": "record_packages",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e36",
+      "fromNode": "install_packages",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e37",
+      "fromNode": "record_packages",
+      "fromSide": "right",
+      "toNode": "record_state",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e38",
+      "fromNode": "record_state",
+      "fromSide": "right",
+      "toNode": "configure_system",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e39",
+      "fromNode": "configure_system",
+      "fromSide": "right",
+      "toNode": "configure_account",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e40",
+      "fromNode": "configure_system",
+      "fromSide": "right",
+      "toNode": "config_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e41",
+      "fromNode": "configure_account",
+      "fromSide": "right",
+      "toNode": "verify",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e42",
+      "fromNode": "configure_account",
+      "fromSide": "right",
+      "toNode": "config_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e43",
+      "fromNode": "verify",
+      "fromSide": "right",
+      "toNode": "detect_registries",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e44",
+      "fromNode": "verify",
+      "fromSide": "right",
+      "toNode": "verify_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e45",
+      "fromNode": "detect_registries",
+      "fromSide": "right",
+      "toNode": "detect_ports",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e46",
+      "fromNode": "detect_registries",
+      "fromSide": "right",
+      "toNode": "detect_ports",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e47",
+      "fromNode": "detect_ports",
+      "fromSide": "right",
+      "toNode": "detect_socket",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e48",
+      "fromNode": "detect_ports",
+      "fromSide": "right",
+      "toNode": "detect_socket",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e49",
+      "fromNode": "detect_socket",
+      "fromSide": "right",
+      "toNode": "detect_linger",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e50",
+      "fromNode": "detect_socket",
+      "fromSide": "right",
+      "toNode": "detect_linger",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e51",
+      "fromNode": "detect_linger",
+      "fromSide": "right",
+      "toNode": "read_version",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e52",
+      "fromNode": "detect_linger",
+      "fromSide": "right",
+      "toNode": "read_version",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e53",
+      "fromNode": "read_version",
+      "fromSide": "right",
+      "toNode": "record_final",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e54",
+      "fromNode": "read_version",
+      "fromSide": "right",
+      "toNode": "record_final",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e55",
+      "fromNode": "record_final",
+      "fromSide": "right",
+      "toNode": "note_gate",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e56",
+      "fromNode": "note_gate",
+      "fromSide": "right",
+      "toNode": "note_yes",
+      "toSide": "left",
+      "label": "socket_by_us = yes",
+      "color": "2"
+    },
+    {
+      "id": "e57",
+      "fromNode": "note_gate",
+      "fromSide": "right",
+      "toNode": "note_no",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e58",
+      "fromNode": "note_yes",
+      "fromSide": "right",
+      "toNode": "done",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e59",
+      "fromNode": "note_no",
+      "fromSide": "right",
+      "toNode": "done",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e60",
+      "fromNode": "un_confirm",
+      "fromSide": "right",
+      "toNode": "un_preflight",
+      "toSide": "left",
+      "label": "Remove, keep my containers and images",
+      "color": "2"
+    },
+    {
+      "id": "e61",
+      "fromNode": "un_confirm",
+      "fromSide": "right",
+      "toNode": "un_preflight",
+      "toSide": "left",
+      "label": "Remove and DELETE all my containers, images and volumes",
+      "color": "2"
+    },
+    {
+      "id": "e62",
+      "fromNode": "un_preflight",
+      "fromSide": "right",
+      "toNode": "un_preflight_result",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e63",
+      "fromNode": "un_preflight",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e64",
+      "fromNode": "un_preflight_result",
+      "fromSide": "right",
+      "toNode": "preflight_failed",
+      "toSide": "left",
+      "label": "preflight ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e65",
+      "fromNode": "un_preflight_result",
+      "fromSide": "right",
+      "toNode": "un_run",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e66",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_done",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e67",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    }
+  ]
+}

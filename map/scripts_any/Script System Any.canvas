@@ -1,0 +1,13 @@
+{
+	"nodes":[
+		{"type":"group","id":"grp_any","x":1050,"y":0,"width":1620,"height":330,"color":"3","label":"📦 scripts any — مشتركة بين كل الـ backends \"2\""},
+		{"type":"text","id":"name_hello-test-id-2","text":"`hello-test-id-2`\nHello test script","x":1080,"y":90,"width":250,"height":150,"color":"4"},
+		{"type":"file","id":"file_hello-test-id-2","file":"hello-test-id-2.canvas","x":1350,"y":90,"width":460,"height":150,"color":"4"},
+		{"type":"text","id":"name_winrar-wine-id-1","text":"`winrar-wine-id-1`\nInstall WinRAR (Wine)","x":1880,"y":90,"width":250,"height":150,"color":"4"},
+		{"type":"file","id":"file_winrar-wine-id-1","file":"winrar-wine-id-1.canvas","x":2150,"y":90,"width":460,"height":150,"color":"4"}
+	],
+	"edges":[
+		{"id":"e_name_hello-test-id-2","fromNode":"name_hello-test-id-2","fromSide":"right","toNode":"file_hello-test-id-2","toSide":"left","color":"4"},
+		{"id":"e_name_winrar-wine-id-1","fromNode":"name_winrar-wine-id-1","fromSide":"right","toNode":"file_winrar-wine-id-1","toSide":"left","color":"4"}
+	]
+}

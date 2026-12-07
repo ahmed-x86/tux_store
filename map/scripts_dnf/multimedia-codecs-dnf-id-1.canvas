@@ -1,0 +1,544 @@
+{
+  "nodes": [
+    {
+      "type": "text",
+      "id": "__title",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install multimedia codecs\n`multimedia-codecs-dnf-id-1` — dnf\nPlay MP3, AAC, FLAC, H.264 and more. Installs the audio and video codec packages from the official repositories, and can remove them again."
+    },
+    {
+      "type": "text",
+      "id": "__uninstall_label",
+      "x": 8120,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "type": "text",
+      "id": "welcome",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Install multimedia codecs**\nCodecs let your system play and create common audio and video formats: MP3, AAC, FLAC, Vorbis, Theora, H.264 and more.\n\nWithout them some videos and songs may not play, or play without sound.\nThis add-on installs them from the official Fedora repositories with dnf. Some additional codecs may need RPM Fusion enabled.\n- [Continue] → choose\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "choose",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose\n`choice`\n**What do you want to install?**\nيُخزَّن في: `profile`\n- Basic codecs\n- Full (basic + ffmpeg and GStreamer plugins)\nYou can run this again later to add the other set."
+    },
+    {
+      "type": "text",
+      "id": "preflight",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "type": "text",
+      "id": "preflight_gate",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_gate\n`branch`\n- إذا preflight ≠  → problem"
+    },
+    {
+      "type": "text",
+      "id": "problem",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 problem\n`dialog`\n**Cannot continue**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "find_missing",
+      "x": 2720,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 find_missing\n`check`\nLooking at what is already installed…\ncapture → `new_pkgs`"
+    },
+    {
+      "type": "text",
+      "id": "find_skipped",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 find_skipped\n`check`\nChecking the repositories…\ncapture → `skipped_pkgs`"
+    },
+    {
+      "type": "text",
+      "id": "missing_gate",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 missing_gate\n`branch`\n- إذا new_pkgs =  → already_done\n- إذا skipped_pkgs ≠  → skipped_line"
+    },
+    {
+      "type": "text",
+      "id": "skipped_line",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 skipped_line\n`set`\n- skipped_text = Not in your repositories (skipped): ${skipped_pkgs}"
+    },
+    {
+      "type": "text",
+      "id": "already_done",
+      "x": 4760,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 already_done\n`finish`\n**Already installed**\nmark → `installed`\nEverything in this set is already on your system, so nothing was changed.\nIf a video still does not play, restart the application."
+    },
+    {
+      "type": "text",
+      "id": "confirm",
+      "x": 4760,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Ready to install**\nThese packages will be installed:\n${new_pkgs}\n\n${skipped_text}\n\nYou will be asked for your password.\n- [Install] → install\n- [Back] → choose\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "install",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install\n`run`\n**Installing codecs…**\n- Installing multimedia codecs \"root\""
+    },
+    {
+      "type": "text",
+      "id": "verify",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nChecking the result…\ncapture → `verify_msg`"
+    },
+    {
+      "type": "text",
+      "id": "record_install",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['${new_pkgs}']\n- installed_profile = ${profile}"
+    },
+    {
+      "type": "text",
+      "id": "done",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**Codecs installed**\nmark → `installed`\nThe multimedia codecs are ready.\nRestart your browser or video player so it can find them."
+    },
+    {
+      "type": "text",
+      "id": "install_failed",
+      "x": 6120,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**Installation failed**\n${last_failed}\n${verify_msg}\n\n${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "error_generic",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**Something went wrong**\nThe system check could not run. Please try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_start",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_start\n`branch`\n- إذا recorded_packages =  → un_nothing"
+    },
+    {
+      "type": "text",
+      "id": "un_nothing",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_nothing\n`finish`\n**Nothing to remove**\nmark → `uninstalled`\nThese codecs were already on your system before this add-on, so Tux Store keeps them.\nThis add-on is now marked as not installed."
+    },
+    {
+      "type": "text",
+      "id": "un_confirm",
+      "x": 8840,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove the codecs?**\nThese packages were installed by this add-on and will be removed:\n${recorded_packages}\n\nA package that other software still needs is kept, so nothing breaks.\n\nYou will be asked for your password.\n- [Remove] → un_preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_preflight",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 un_preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "type": "text",
+      "id": "un_gate",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_gate\n`branch`\n- إذا preflight ≠  → problem"
+    },
+    {
+      "type": "text",
+      "id": "un_run",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing codecs…**\n- Removing the codec packages \"root\""
+    },
+    {
+      "type": "text",
+      "id": "un_done",
+      "x": 11560,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Codecs removed**\nmark → `uninstalled`\nThe packages this add-on installed were removed. Packages that other software needs were kept."
+    },
+    {
+      "type": "text",
+      "id": "un_failed",
+      "x": 11560,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**Removal failed**\n${last_failed}\n\n${last_output}\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "fromSide": "right",
+      "toNode": "choose",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e2",
+      "fromNode": "choose",
+      "fromSide": "right",
+      "toNode": "preflight",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "fromSide": "right",
+      "toNode": "preflight_gate",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_gate",
+      "fromSide": "right",
+      "toNode": "problem",
+      "toSide": "left",
+      "label": "preflight ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e6",
+      "fromNode": "preflight_gate",
+      "fromSide": "right",
+      "toNode": "find_missing",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e7",
+      "fromNode": "find_missing",
+      "fromSide": "right",
+      "toNode": "find_skipped",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e8",
+      "fromNode": "find_missing",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e9",
+      "fromNode": "find_skipped",
+      "fromSide": "right",
+      "toNode": "missing_gate",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e10",
+      "fromNode": "find_skipped",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e11",
+      "fromNode": "missing_gate",
+      "fromSide": "right",
+      "toNode": "already_done",
+      "toSide": "left",
+      "label": "new_pkgs = ",
+      "color": "2"
+    },
+    {
+      "id": "e12",
+      "fromNode": "missing_gate",
+      "fromSide": "right",
+      "toNode": "skipped_line",
+      "toSide": "left",
+      "label": "skipped_pkgs ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e13",
+      "fromNode": "missing_gate",
+      "fromSide": "right",
+      "toNode": "confirm",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e14",
+      "fromNode": "skipped_line",
+      "fromSide": "right",
+      "toNode": "confirm",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e15",
+      "fromNode": "confirm",
+      "fromSide": "right",
+      "toNode": "install",
+      "toSide": "left",
+      "label": "Install",
+      "color": "2"
+    },
+    {
+      "id": "e16",
+      "fromNode": "confirm",
+      "fromSide": "right",
+      "toNode": "choose",
+      "toSide": "left",
+      "label": "Back",
+      "color": "2"
+    },
+    {
+      "id": "e17",
+      "fromNode": "install",
+      "fromSide": "right",
+      "toNode": "verify",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e18",
+      "fromNode": "install",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e19",
+      "fromNode": "verify",
+      "fromSide": "right",
+      "toNode": "record_install",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e20",
+      "fromNode": "verify",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e21",
+      "fromNode": "record_install",
+      "fromSide": "right",
+      "toNode": "done",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e22",
+      "fromNode": "un_start",
+      "fromSide": "right",
+      "toNode": "un_nothing",
+      "toSide": "left",
+      "label": "recorded_packages = ",
+      "color": "2"
+    },
+    {
+      "id": "e23",
+      "fromNode": "un_start",
+      "fromSide": "right",
+      "toNode": "un_confirm",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e24",
+      "fromNode": "un_confirm",
+      "fromSide": "right",
+      "toNode": "un_preflight",
+      "toSide": "left",
+      "label": "Remove",
+      "color": "2"
+    },
+    {
+      "id": "e25",
+      "fromNode": "un_preflight",
+      "fromSide": "right",
+      "toNode": "un_gate",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e26",
+      "fromNode": "un_preflight",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e27",
+      "fromNode": "un_gate",
+      "fromSide": "right",
+      "toNode": "problem",
+      "toSide": "left",
+      "label": "preflight ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e28",
+      "fromNode": "un_gate",
+      "fromSide": "right",
+      "toNode": "un_run",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e29",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_done",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e30",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    }
+  ]
+}

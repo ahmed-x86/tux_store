@@ -1,0 +1,413 @@
+{
+  "nodes": [
+    {
+      "type": "text",
+      "id": "__title",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install GridCraft\n`gridcraft-dnf-id-1` — dnf\nGridCraft is part of the ArtCraft suite — a fast open-source spreadsheet and data analysis app — an Excel-style tool. This downloads the latest official Linux .rpm package from GitHub and installs it with dnf. The latest version is detected automatically."
+    },
+    {
+      "type": "text",
+      "id": "__uninstall_label",
+      "x": 8120,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "type": "text",
+      "id": "welcome",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Install GridCraft**\nGridCraft is part of the ArtCraft suite — a fast open-source spreadsheet and data analysis app — an Excel-style tool.\n\nThis downloads the latest official Linux package (.rpm) from GitHub and installs it with dnf. The latest version is detected automatically.\n- [Continue] → preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "preflight",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "type": "text",
+      "id": "preflight_result",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_result\n`branch`\n- إذا preflight ≠  → preflight_failed"
+    },
+    {
+      "type": "text",
+      "id": "preflight_failed",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "detect_version",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_version\n`check`\nChecking the latest GridCraft version…\ncapture → `latest_version`"
+    },
+    {
+      "type": "text",
+      "id": "confirm",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Install GridCraft ${latest_version}**\nReady to install GridCraft ${latest_version}.\n\nThe latest official .rpm package will be downloaded from GitHub and installed with dnf.\n\nYou will be asked for your password once to install it.\n- [Install] → download_step\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "download_step",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ download_step\n`run`\n**Downloading GridCraft…**\n- Downloading the package"
+    },
+    {
+      "type": "text",
+      "id": "name_step",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 name_step\n`check`\nReading the package info…\ncapture → `pkg_name`"
+    },
+    {
+      "type": "text",
+      "id": "install_step",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install_step\n`run`\n**Installing GridCraft…**\n- Installing the package (admin password required) \"root\"\n- Cleaning up temporary files"
+    },
+    {
+      "type": "text",
+      "id": "verify",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nVerifying the installation…\ncapture → `installed_version`"
+    },
+    {
+      "type": "text",
+      "id": "verify_result",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 verify_result\n`branch`\n- إذا installed_version =  → install_failed"
+    },
+    {
+      "type": "text",
+      "id": "record_install",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['${pkg_name}']\n- installed_version = ${installed_version}"
+    },
+    {
+      "type": "text",
+      "id": "done",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**GridCraft installed**\nmark → `installed`\nGridCraft ${installed_version} is installed.\n\nOpen it from your applications menu, or run “gridcraft” from a terminal."
+    },
+    {
+      "type": "text",
+      "id": "install_failed",
+      "x": 4080,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong (step: ${last_failed}). Use “Show details” to read the output.\n\n${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "error_generic",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n“${last_failed}” did not work (exit code ${last_exit_code}).\n\n${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_start",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_start\n`dialog`\n**Remove GridCraft?**\nThis removes the package this add-on installed (and dependencies nothing else needs).\nYour project files are not touched — only the app itself is removed.\n- [Remove GridCraft] → un_run\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_run",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing GridCraft…**\n- Removing the package (admin password required) \"root\""
+    },
+    {
+      "type": "text",
+      "id": "un_done",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**GridCraft removed**\nmark → `uninstalled`\nGridCraft was removed from your computer."
+    },
+    {
+      "type": "text",
+      "id": "un_failed",
+      "x": 9520,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**GridCraft could not be removed**\nStep: ${last_failed}. Use “Show details” to read the output.\n\n${last_output}\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "fromSide": "right",
+      "toNode": "preflight",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e2",
+      "fromNode": "preflight",
+      "fromSide": "right",
+      "toNode": "preflight_result",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight_result",
+      "fromSide": "right",
+      "toNode": "preflight_failed",
+      "toSide": "left",
+      "label": "preflight ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_result",
+      "fromSide": "right",
+      "toNode": "detect_version",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e6",
+      "fromNode": "detect_version",
+      "fromSide": "right",
+      "toNode": "confirm",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e7",
+      "fromNode": "detect_version",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e8",
+      "fromNode": "confirm",
+      "fromSide": "right",
+      "toNode": "download_step",
+      "toSide": "left",
+      "label": "Install",
+      "color": "2"
+    },
+    {
+      "id": "e9",
+      "fromNode": "download_step",
+      "fromSide": "right",
+      "toNode": "name_step",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e10",
+      "fromNode": "download_step",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e11",
+      "fromNode": "name_step",
+      "fromSide": "right",
+      "toNode": "install_step",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e12",
+      "fromNode": "name_step",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e13",
+      "fromNode": "install_step",
+      "fromSide": "right",
+      "toNode": "verify",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e14",
+      "fromNode": "install_step",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e15",
+      "fromNode": "verify",
+      "fromSide": "right",
+      "toNode": "verify_result",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e16",
+      "fromNode": "verify",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e17",
+      "fromNode": "verify_result",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "installed_version = ",
+      "color": "2"
+    },
+    {
+      "id": "e18",
+      "fromNode": "verify_result",
+      "fromSide": "right",
+      "toNode": "record_install",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e19",
+      "fromNode": "record_install",
+      "fromSide": "right",
+      "toNode": "done",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e20",
+      "fromNode": "un_start",
+      "fromSide": "right",
+      "toNode": "un_run",
+      "toSide": "left",
+      "label": "Remove GridCraft",
+      "color": "2"
+    },
+    {
+      "id": "e21",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_done",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e22",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    }
+  ]
+}

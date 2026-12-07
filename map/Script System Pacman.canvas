@@ -1,0 +1,1054 @@
+{
+  "nodes": [
+    {
+      "id": "grp_artcraft",
+      "x": 1050,
+      "y": 0,
+      "width": 1620,
+      "height": 2010,
+      "type": "group",
+      "label": "🎨 عائلة Creative Suite \"ArtCraft\" — 17 سكربت متطابقة البنية تقريبًا، كل واحد لأداة إبداعية مختلفة \"17\"",
+      "color": "3"
+    },
+    {
+      "id": "grp_developer-tools",
+      "x": 1050,
+      "y": 2070,
+      "width": 1620,
+      "height": 750,
+      "type": "group",
+      "label": "🛠️ أدوات مطوّرين \"5\"",
+      "color": "3"
+    },
+    {
+      "id": "grp_utilities",
+      "x": 1050,
+      "y": 2880,
+      "width": 1620,
+      "height": 1170,
+      "type": "group",
+      "label": "🧰 أدوات نظام عامة \"10\"",
+      "color": "3"
+    },
+    {
+      "id": "grp_other",
+      "x": 1050,
+      "y": 4110,
+      "width": 1620,
+      "height": 540,
+      "type": "group",
+      "label": "📦 أخرى \"خطوط، ألعاب، وسائط، مكتب\" \"4\"",
+      "color": "3"
+    },
+    {
+      "type": "text",
+      "id": "name_anicraft-id-1",
+      "x": 1080,
+      "y": 90,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`anicraft-id-1`\nInstall AniCraft"
+    },
+    {
+      "id": "file_anicraft-id-1",
+      "x": 1350,
+      "y": 90,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/anicraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_cadcraft-id-1",
+      "x": 1880,
+      "y": 90,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`cadcraft-id-1`\nInstall CADCraft"
+    },
+    {
+      "id": "file_cadcraft-id-1",
+      "x": 2150,
+      "y": 90,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/cadcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_craft-anything-id-1",
+      "x": 1080,
+      "y": 300,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`craft-anything-id-1`\nInstall Craft Anything"
+    },
+    {
+      "id": "file_craft-anything-id-1",
+      "x": 1350,
+      "y": 300,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/craft-anything-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_deckcraft-id-1",
+      "x": 1880,
+      "y": 300,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`deckcraft-id-1`\nInstall DeckCraft"
+    },
+    {
+      "id": "file_deckcraft-id-1",
+      "x": 2150,
+      "y": 300,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/deckcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_designcraft-id-1",
+      "x": 1080,
+      "y": 510,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`designcraft-id-1`\nInstall DesignCraft"
+    },
+    {
+      "id": "file_designcraft-id-1",
+      "x": 1350,
+      "y": 510,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/designcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_effectcraft-id-1",
+      "x": 1880,
+      "y": 510,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`effectcraft-id-1`\nInstall EffectCraft"
+    },
+    {
+      "id": "file_effectcraft-id-1",
+      "x": 2150,
+      "y": 510,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/effectcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_figcraft-id-1",
+      "x": 1080,
+      "y": 720,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`figcraft-id-1`\nInstall FigCraft"
+    },
+    {
+      "id": "file_figcraft-id-1",
+      "x": 1350,
+      "y": 720,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/figcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_filmcraft-id-1",
+      "x": 1880,
+      "y": 720,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`filmcraft-id-1`\nInstall FilmCraft"
+    },
+    {
+      "id": "file_filmcraft-id-1",
+      "x": 2150,
+      "y": 720,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/filmcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_gridcraft-id-1",
+      "x": 1080,
+      "y": 930,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`gridcraft-id-1`\nInstall GridCraft"
+    },
+    {
+      "id": "file_gridcraft-id-1",
+      "x": 1350,
+      "y": 930,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/gridcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_lightcraft-id-1",
+      "x": 1880,
+      "y": 930,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`lightcraft-id-1`\nInstall LightCraft"
+    },
+    {
+      "id": "file_lightcraft-id-1",
+      "x": 2150,
+      "y": 930,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/lightcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_materialcraft-id-1",
+      "x": 1080,
+      "y": 1140,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`materialcraft-id-1`\nInstall MaterialCraft"
+    },
+    {
+      "id": "file_materialcraft-id-1",
+      "x": 1350,
+      "y": 1140,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/materialcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_pdfcraft-id-1",
+      "x": 1880,
+      "y": 1140,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`pdfcraft-id-1`\nInstall PdfCraft"
+    },
+    {
+      "id": "file_pdfcraft-id-1",
+      "x": 2150,
+      "y": 1140,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/pdfcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_photocraft-id-1",
+      "x": 1080,
+      "y": 1350,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`photocraft-id-1`\nInstall PhotoCraft"
+    },
+    {
+      "id": "file_photocraft-id-1",
+      "x": 1350,
+      "y": 1350,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/photocraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_soundcraft-id-1",
+      "x": 1880,
+      "y": 1350,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`soundcraft-id-1`\nInstall SoundCraft"
+    },
+    {
+      "id": "file_soundcraft-id-1",
+      "x": 2150,
+      "y": 1350,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/soundcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_texturecraft-id-1",
+      "x": 1080,
+      "y": 1560,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`texturecraft-id-1`\nInstall TextureCraft"
+    },
+    {
+      "id": "file_texturecraft-id-1",
+      "x": 1350,
+      "y": 1560,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/texturecraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_vectorcraft-id-1",
+      "x": 1880,
+      "y": 1560,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`vectorcraft-id-1`\nInstall VectorCraft"
+    },
+    {
+      "id": "file_vectorcraft-id-1",
+      "x": 2150,
+      "y": 1560,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/vectorcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_wordcraft-id-1",
+      "x": 1080,
+      "y": 1770,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`wordcraft-id-1`\nInstall WordCraft"
+    },
+    {
+      "id": "file_wordcraft-id-1",
+      "x": 1350,
+      "y": 1770,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/wordcraft-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_dev-toolchain-id-1",
+      "x": 1080,
+      "y": 2160,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`dev-toolchain-id-1`\nDeveloper toolchain"
+    },
+    {
+      "id": "file_dev-toolchain-id-1",
+      "x": 1350,
+      "y": 2160,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/dev-toolchain-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_docker-setup-id-1",
+      "x": 1880,
+      "y": 2160,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`docker-setup-id-1`\nDocker"
+    },
+    {
+      "id": "file_docker-setup-id-1",
+      "x": 2150,
+      "y": 2160,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/docker-setup-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_laravel-php-id-1",
+      "x": 1080,
+      "y": 2370,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`laravel-php-id-1`\nLaravel (PHP + Composer)"
+    },
+    {
+      "id": "file_laravel-php-id-1",
+      "x": 1350,
+      "y": 2370,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/laravel-php-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_podman-containers-id-1",
+      "x": 1880,
+      "y": 2370,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`podman-containers-id-1`\nInstall Podman"
+    },
+    {
+      "id": "file_podman-containers-id-1",
+      "x": 2150,
+      "y": 2370,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/podman-containers-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_yay-aur-helper-id-1",
+      "x": 1080,
+      "y": 2580,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`yay-aur-helper-id-1`\nAUR helper (yay)"
+    },
+    {
+      "id": "file_yay-aur-helper-id-1",
+      "x": 1350,
+      "y": 2580,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/yay-aur-helper-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_fast-mirrors-id-1",
+      "x": 1080,
+      "y": 2970,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`fast-mirrors-id-1`\nFaster mirrors"
+    },
+    {
+      "id": "file_fast-mirrors-id-1",
+      "x": 1350,
+      "y": 2970,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/fast-mirrors-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_flatpak-setup-id-1",
+      "x": 1880,
+      "y": 2970,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`flatpak-setup-id-1`\nFlatpak and Flathub"
+    },
+    {
+      "id": "file_flatpak-setup-id-1",
+      "x": 2150,
+      "y": 2970,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/flatpak-setup-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_misterdownloadmanager-id-1",
+      "x": 1080,
+      "y": 3180,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`misterdownloadmanager-id-1`\nInstall Mister Download Manager"
+    },
+    {
+      "id": "file_misterdownloadmanager-id-1",
+      "x": 1350,
+      "y": 3180,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/misterdownloadmanager-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_nvidia-drivers-id-1",
+      "x": 1880,
+      "y": 3180,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`nvidia-drivers-id-1`\nInstall NVIDIA drivers"
+    },
+    {
+      "id": "file_nvidia-drivers-id-1",
+      "x": 2150,
+      "y": 3180,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/nvidia-drivers-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_peazip-id-1",
+      "x": 1080,
+      "y": 3390,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`peazip-id-1`\nInstall PeaZip"
+    },
+    {
+      "id": "file_peazip-id-1",
+      "x": 1350,
+      "y": 3390,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/peazip-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_protonvpn-id-1",
+      "x": 1880,
+      "y": 3390,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`protonvpn-id-1`\nInstall Proton VPN"
+    },
+    {
+      "id": "file_protonvpn-id-1",
+      "x": 2150,
+      "y": 3390,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/protonvpn-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_qemu-virt-manager-id-1",
+      "x": 1080,
+      "y": 3600,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`qemu-virt-manager-id-1`\nInstall QEMU/KVM and virt-manager"
+    },
+    {
+      "id": "file_qemu-virt-manager-id-1",
+      "x": 1350,
+      "y": 3600,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/qemu-virt-manager-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_system-cleanup-id-1",
+      "x": 1880,
+      "y": 3600,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`system-cleanup-id-1`\nSystem cleanup"
+    },
+    {
+      "id": "file_system-cleanup-id-1",
+      "x": 2150,
+      "y": 3600,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/system-cleanup-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_ventoy-installer-id-1",
+      "x": 1080,
+      "y": 3810,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`ventoy-installer-id-1`\nInstall Ventoy"
+    },
+    {
+      "id": "file_ventoy-installer-id-1",
+      "x": 1350,
+      "y": 3810,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/ventoy-installer-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_waydroid-id-1",
+      "x": 1880,
+      "y": 3810,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`waydroid-id-1`\nInstall Waydroid"
+    },
+    {
+      "id": "file_waydroid-id-1",
+      "x": 2150,
+      "y": 3810,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/waydroid-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_fonts-pack-id-1",
+      "x": 1080,
+      "y": 4200,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`fonts-pack-id-1`\nFonts pack"
+    },
+    {
+      "id": "file_fonts-pack-id-1",
+      "x": 1350,
+      "y": 4200,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/fonts-pack-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_gaming-setup-id-1",
+      "x": 1880,
+      "y": 4200,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`gaming-setup-id-1`\nGaming setup"
+    },
+    {
+      "id": "file_gaming-setup-id-1",
+      "x": 2150,
+      "y": 4200,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/gaming-setup-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_multimedia-codecs-id-1",
+      "x": 1080,
+      "y": 4410,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`multimedia-codecs-id-1`\nInstall multimedia codecs"
+    },
+    {
+      "id": "file_multimedia-codecs-id-1",
+      "x": 1350,
+      "y": 4410,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/multimedia-codecs-id-1.canvas",
+      "color": "4"
+    },
+    {
+      "type": "text",
+      "id": "name_paper-desktop-id-1",
+      "x": 1880,
+      "y": 4410,
+      "width": 250,
+      "height": 150,
+      "color": "4",
+      "text": "`paper-desktop-id-1`\nInstall Paper"
+    },
+    {
+      "id": "file_paper-desktop-id-1",
+      "x": 2150,
+      "y": 4410,
+      "width": 460,
+      "height": 150,
+      "type": "file",
+      "file": "Scripts_pacman/paper-desktop-id-1.canvas",
+      "color": "4"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_name_anicraft-id-1",
+      "fromNode": "name_anicraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_anicraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_cadcraft-id-1",
+      "fromNode": "name_cadcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_cadcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_craft-anything-id-1",
+      "fromNode": "name_craft-anything-id-1",
+      "fromSide": "right",
+      "toNode": "file_craft-anything-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_deckcraft-id-1",
+      "fromNode": "name_deckcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_deckcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_designcraft-id-1",
+      "fromNode": "name_designcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_designcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_effectcraft-id-1",
+      "fromNode": "name_effectcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_effectcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_figcraft-id-1",
+      "fromNode": "name_figcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_figcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_filmcraft-id-1",
+      "fromNode": "name_filmcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_filmcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_gridcraft-id-1",
+      "fromNode": "name_gridcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_gridcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_lightcraft-id-1",
+      "fromNode": "name_lightcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_lightcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_materialcraft-id-1",
+      "fromNode": "name_materialcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_materialcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_pdfcraft-id-1",
+      "fromNode": "name_pdfcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_pdfcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_photocraft-id-1",
+      "fromNode": "name_photocraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_photocraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_soundcraft-id-1",
+      "fromNode": "name_soundcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_soundcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_texturecraft-id-1",
+      "fromNode": "name_texturecraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_texturecraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_vectorcraft-id-1",
+      "fromNode": "name_vectorcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_vectorcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_wordcraft-id-1",
+      "fromNode": "name_wordcraft-id-1",
+      "fromSide": "right",
+      "toNode": "file_wordcraft-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_dev-toolchain-id-1",
+      "fromNode": "name_dev-toolchain-id-1",
+      "fromSide": "right",
+      "toNode": "file_dev-toolchain-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_docker-setup-id-1",
+      "fromNode": "name_docker-setup-id-1",
+      "fromSide": "right",
+      "toNode": "file_docker-setup-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_laravel-php-id-1",
+      "fromNode": "name_laravel-php-id-1",
+      "fromSide": "right",
+      "toNode": "file_laravel-php-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_podman-containers-id-1",
+      "fromNode": "name_podman-containers-id-1",
+      "fromSide": "right",
+      "toNode": "file_podman-containers-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_yay-aur-helper-id-1",
+      "fromNode": "name_yay-aur-helper-id-1",
+      "fromSide": "right",
+      "toNode": "file_yay-aur-helper-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_fast-mirrors-id-1",
+      "fromNode": "name_fast-mirrors-id-1",
+      "fromSide": "right",
+      "toNode": "file_fast-mirrors-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_flatpak-setup-id-1",
+      "fromNode": "name_flatpak-setup-id-1",
+      "fromSide": "right",
+      "toNode": "file_flatpak-setup-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_misterdownloadmanager-id-1",
+      "fromNode": "name_misterdownloadmanager-id-1",
+      "fromSide": "right",
+      "toNode": "file_misterdownloadmanager-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_nvidia-drivers-id-1",
+      "fromNode": "name_nvidia-drivers-id-1",
+      "fromSide": "right",
+      "toNode": "file_nvidia-drivers-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_peazip-id-1",
+      "fromNode": "name_peazip-id-1",
+      "fromSide": "right",
+      "toNode": "file_peazip-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_protonvpn-id-1",
+      "fromNode": "name_protonvpn-id-1",
+      "fromSide": "right",
+      "toNode": "file_protonvpn-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_qemu-virt-manager-id-1",
+      "fromNode": "name_qemu-virt-manager-id-1",
+      "fromSide": "right",
+      "toNode": "file_qemu-virt-manager-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_system-cleanup-id-1",
+      "fromNode": "name_system-cleanup-id-1",
+      "fromSide": "right",
+      "toNode": "file_system-cleanup-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_ventoy-installer-id-1",
+      "fromNode": "name_ventoy-installer-id-1",
+      "fromSide": "right",
+      "toNode": "file_ventoy-installer-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_waydroid-id-1",
+      "fromNode": "name_waydroid-id-1",
+      "fromSide": "right",
+      "toNode": "file_waydroid-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_fonts-pack-id-1",
+      "fromNode": "name_fonts-pack-id-1",
+      "fromSide": "right",
+      "toNode": "file_fonts-pack-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_gaming-setup-id-1",
+      "fromNode": "name_gaming-setup-id-1",
+      "fromSide": "right",
+      "toNode": "file_gaming-setup-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_multimedia-codecs-id-1",
+      "fromNode": "name_multimedia-codecs-id-1",
+      "fromSide": "right",
+      "toNode": "file_multimedia-codecs-id-1",
+      "toSide": "left",
+      "color": "4"
+    },
+    {
+      "id": "e_name_paper-desktop-id-1",
+      "fromNode": "name_paper-desktop-id-1",
+      "fromSide": "right",
+      "toNode": "file_paper-desktop-id-1",
+      "toSide": "left",
+      "color": "4"
+    }
+  ]
+}

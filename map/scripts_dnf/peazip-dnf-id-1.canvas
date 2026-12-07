@@ -1,0 +1,385 @@
+{
+  "nodes": [
+    {
+      "type": "text",
+      "id": "__title",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Install PeaZip\n`peazip-dnf-id-1` — dnf\nInstalls PeaZip from its official Linux .rpm package, then adds PeaZip to the right-click menu of the file managers you choose."
+    },
+    {
+      "type": "text",
+      "id": "__uninstall_label",
+      "x": 7440,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "type": "text",
+      "id": "welcome",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Install PeaZip**\nThis guide installs PeaZip from the official .rpm package and adds it to the right-click menu of your file manager.\n\nPeaZip supports ZIP, RAR, 7Z, TAR, GZ and many more formats.\n- [Continue] → preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "preflight",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight_err`"
+    },
+    {
+      "type": "text",
+      "id": "preflight_gate",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_gate\n`branch`\n- إذا preflight_err ≠  → preflight_failed"
+    },
+    {
+      "type": "text",
+      "id": "preflight_failed",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 preflight_failed\n`dialog`\n**Not ready yet**\n${preflight_err}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "detect_fm",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 detect_fm\n`check`\nDetecting your file manager…\ncapture → `default_fm`"
+    },
+    {
+      "type": "text",
+      "id": "choose_fm",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 choose_fm\n`choice`\n**Add PeaZip to the right-click menu**\nيُخزَّن في: `menu_fms` \"اختيار متعدد\"\n- Nautilus (GNOME)\n- Nemo (Cinnamon)\n- Caja (MATE)\n- Thunar (XFCE)\n- Dolphin (KDE Plasma)\n- PCManFM / PCManFM-Qt (LXDE, LXQt)\nTick one or more file managers. Your default one is ticked for you. Untick everything to skip the right-click menu."
+    },
+    {
+      "type": "text",
+      "id": "confirm",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Ready to install**\nPeaZip will be installed from the official .rpm package.\nRight-click menu for: ${menu_fms}\n\nAn administrator password is required to install it.\n\nDo you want to continue?\n- [Install] → download\n- [Back] → choose_fm\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "install",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install\n`run`\n**Installing PeaZip…**\n- Installing PeaZip \"root\"\n- Adding PeaZip to the right-click menu"
+    },
+    {
+      "type": "text",
+      "id": "record_install",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['${pkg_name}']\n- menu_fms = ${menu_fms}"
+    },
+    {
+      "type": "text",
+      "id": "done",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**PeaZip installed**\nmark → `installed`\nPeaZip was installed successfully.\n\nRight-click menu added for: ${menu_fms}\nRestart your file manager (or log out and in) to see the new entries."
+    },
+    {
+      "type": "text",
+      "id": "install_failed",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**The installation did not finish**\nSomething went wrong (step: ${last_failed}). Use \"Show details\" to read the output.\n\n${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "error_generic",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**A check failed**\n\"${last_failed}\" did not work (exit code ${last_exit_code}).\n\n${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_start",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_start\n`dialog`\n**Remove PeaZip?**\nPeaZip will be removed with dnf.\nIts right-click menu entries will also be removed.\n\nAn administrator password is required.\n- [Remove] → un_run\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_run",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing PeaZip…**\n- Removing the right-click menu\n- Removing PeaZip \"root\""
+    },
+    {
+      "type": "text",
+      "id": "un_done",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**PeaZip removed**\nmark → `uninstalled`\nPeaZip and its right-click menu entries were removed."
+    },
+    {
+      "type": "text",
+      "id": "un_failed",
+      "x": 8840,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**PeaZip could not be removed**\nStep: ${last_failed}. Use \"Show details\" to read the output.\n\n${last_output}\n\nThe install record is kept, so you can try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "download",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ download\n`run`\n**Downloading PeaZip…**\n- Downloading the .rpm package"
+    },
+    {
+      "type": "text",
+      "id": "name_step",
+      "x": 4760,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 name_step\n`check`\nReading the package info…\ncapture → `pkg_name`"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "fromSide": "right",
+      "toNode": "preflight",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e2",
+      "fromNode": "preflight",
+      "fromSide": "right",
+      "toNode": "preflight_gate",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight_gate",
+      "fromSide": "right",
+      "toNode": "preflight_failed",
+      "toSide": "left",
+      "label": "preflight_err ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_gate",
+      "fromSide": "right",
+      "toNode": "detect_fm",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e6",
+      "fromNode": "detect_fm",
+      "fromSide": "right",
+      "toNode": "choose_fm",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e7",
+      "fromNode": "detect_fm",
+      "fromSide": "right",
+      "toNode": "choose_fm",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e8",
+      "fromNode": "choose_fm",
+      "fromSide": "right",
+      "toNode": "confirm",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e9",
+      "fromNode": "confirm",
+      "fromSide": "right",
+      "toNode": "download",
+      "toSide": "left",
+      "label": "Install",
+      "color": "2"
+    },
+    {
+      "id": "e10",
+      "fromNode": "confirm",
+      "fromSide": "right",
+      "toNode": "choose_fm",
+      "toSide": "left",
+      "label": "Back",
+      "color": "2"
+    },
+    {
+      "id": "e11",
+      "fromNode": "install",
+      "fromSide": "right",
+      "toNode": "record_install",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e12",
+      "fromNode": "install",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e13",
+      "fromNode": "record_install",
+      "fromSide": "right",
+      "toNode": "done",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e14",
+      "fromNode": "un_start",
+      "fromSide": "right",
+      "toNode": "un_run",
+      "toSide": "left",
+      "label": "Remove",
+      "color": "2"
+    },
+    {
+      "id": "e15",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_done",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e16",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e17",
+      "fromNode": "download",
+      "fromSide": "right",
+      "toNode": "name_step",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e18",
+      "fromNode": "download",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e19",
+      "fromNode": "name_step",
+      "fromSide": "right",
+      "toNode": "install",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e20",
+      "fromNode": "name_step",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    }
+  ]
+}

@@ -1,0 +1,422 @@
+{
+  "nodes": [
+    {
+      "type": "text",
+      "id": "__title",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Laravel (PHP + Composer)\n`laravel-php-apt-id-1` — apt\nBackend starter: PHP, Composer and the Laravel installer, installed in your home folder with the official php.new script. No administrator password needed."
+    },
+    {
+      "type": "text",
+      "id": "__uninstall_label",
+      "x": 8120,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "type": "text",
+      "id": "welcome",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Laravel development setup**\nThis installs PHP, Composer and the Laravel installer using the official php.new script.\n\n• Everything goes into ~/.config/herd-lite/bin — no administrator password is needed.\n• Two lines are added to your shell profile (~/.bashrc or ~/.zshrc) so php, composer and laravel work in the terminal.\n• This PHP will be used before any PHP installed with apt.\n- [Continue] → check_system\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "check_system",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 check_system\n`check`\nChecking your system…\ncapture → `sys_err`"
+    },
+    {
+      "type": "text",
+      "id": "sys_branch",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 sys_branch\n`branch`\n- إذا sys_err ≠  → sys_failed"
+    },
+    {
+      "type": "text",
+      "id": "sys_failed",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 sys_failed\n`dialog`\n**Can't continue**\n${sys_err}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "check_existing",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 check_existing\n`check`\nLooking for an existing php.new install…\ncapture → `existing`"
+    },
+    {
+      "type": "text",
+      "id": "existing_branch",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 existing_branch\n`branch`\n- إذا existing = yes → already"
+    },
+    {
+      "type": "text",
+      "id": "already",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 already\n`dialog`\n**Already installed**\nPHP from php.new was found in ~/.config/herd-lite/bin.\nContinuing will download and overwrite php, composer and laravel there (a good way to update or choose another PHP version).\n- [Reinstall / update] → pick_php\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "pick_php",
+      "x": 3400,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🔀 pick_php\n`choice`\n**Choose the PHP version**\nيُخزَّن في: `php_version`\n- PHP 8.5\n- PHP 8.4\n- PHP 8.3\nLaravel 12 needs PHP 8.2 or newer."
+    },
+    {
+      "type": "text",
+      "id": "confirm",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Ready to install**\nPHP ${php_version}, Composer and the Laravel installer will be downloaded from php.new and installed in ~/.config/herd-lite/bin.\n\nYour shell profile gets two PATH lines (they are removed again on Uninstall).\n- [Install] → run\n- [Back] → pick_php"
+    },
+    {
+      "type": "text",
+      "id": "run",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ run\n`run`\n**Installing…**\n- Installing PHP, Composer and Laravel"
+    },
+    {
+      "type": "text",
+      "id": "verify_php",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify_php\n`check`\nChecking PHP…\ncapture → `installed_version`"
+    },
+    {
+      "type": "text",
+      "id": "verify_tools",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify_tools\n`check`\nChecking Composer and Laravel…\ncapture → `tools_msg`"
+    },
+    {
+      "type": "text",
+      "id": "install_failed",
+      "x": 5440,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**Installation failed**\nSomething went wrong while installing.\n\n${last_output}\n\nNothing was recorded, so you can simply try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "remember",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 remember\n`record`\nfiles: ['~/.config/herd-lite']"
+    },
+    {
+      "type": "text",
+      "id": "done",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**Laravel tools are ready**\nmark → `installed`\nPHP ${installed_version} installed.\n${tools_msg}\n\nOpen a NEW terminal (or run: source ~/.bashrc  /  source ~/.zshrc), then try:\n  laravel new example-app\n  cd example-app && composer run dev\n\nTips:\n• Vite / npm needs Node.js:  sudo apt install nodejs npm\n• fish shell: add the folder yourself with  fish_add_path ~/.config/herd-lite/bin"
+    },
+    {
+      "type": "text",
+      "id": "un_confirm",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove PHP, Composer and Laravel?**\nThis deletes: ${recorded_files}\nand removes the two PATH lines from your shell profiles (a .tux-store-backup copy is kept next to each changed file).\n\nYour Laravel projects and your global Composer packages are not touched.\n- [Remove] → un_run\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_run",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing…**\n- Cleaning the shell profiles\n- Deleting the recorded files"
+    },
+    {
+      "type": "text",
+      "id": "un_failed",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**Removal failed**\nCould not remove everything.\n\n${last_output}\n\nThe install record was kept, so you can try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_done",
+      "x": 9520,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Removed**\nmark → `uninstalled`\nPHP, Composer and the Laravel installer from php.new were removed. Open a new terminal so the old PATH is gone."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "fromSide": "right",
+      "toNode": "check_system",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e2",
+      "fromNode": "check_system",
+      "fromSide": "right",
+      "toNode": "sys_branch",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e3",
+      "fromNode": "check_system",
+      "fromSide": "right",
+      "toNode": "sys_branch",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e4",
+      "fromNode": "sys_branch",
+      "fromSide": "right",
+      "toNode": "sys_failed",
+      "toSide": "left",
+      "label": "sys_err ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e5",
+      "fromNode": "sys_branch",
+      "fromSide": "right",
+      "toNode": "check_existing",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e6",
+      "fromNode": "check_existing",
+      "fromSide": "right",
+      "toNode": "existing_branch",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e7",
+      "fromNode": "check_existing",
+      "fromSide": "right",
+      "toNode": "existing_branch",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e8",
+      "fromNode": "existing_branch",
+      "fromSide": "right",
+      "toNode": "already",
+      "toSide": "left",
+      "label": "existing = yes",
+      "color": "2"
+    },
+    {
+      "id": "e9",
+      "fromNode": "existing_branch",
+      "fromSide": "right",
+      "toNode": "pick_php",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e10",
+      "fromNode": "already",
+      "fromSide": "right",
+      "toNode": "pick_php",
+      "toSide": "left",
+      "label": "Reinstall / update",
+      "color": "2"
+    },
+    {
+      "id": "e11",
+      "fromNode": "pick_php",
+      "fromSide": "right",
+      "toNode": "confirm",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e12",
+      "fromNode": "confirm",
+      "fromSide": "right",
+      "toNode": "run",
+      "toSide": "left",
+      "label": "Install",
+      "color": "2"
+    },
+    {
+      "id": "e13",
+      "fromNode": "confirm",
+      "fromSide": "right",
+      "toNode": "pick_php",
+      "toSide": "left",
+      "label": "Back",
+      "color": "2"
+    },
+    {
+      "id": "e14",
+      "fromNode": "run",
+      "fromSide": "right",
+      "toNode": "verify_php",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e15",
+      "fromNode": "run",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e16",
+      "fromNode": "verify_php",
+      "fromSide": "right",
+      "toNode": "verify_tools",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e17",
+      "fromNode": "verify_php",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e18",
+      "fromNode": "verify_tools",
+      "fromSide": "right",
+      "toNode": "remember",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e19",
+      "fromNode": "verify_tools",
+      "fromSide": "right",
+      "toNode": "remember",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e20",
+      "fromNode": "remember",
+      "fromSide": "right",
+      "toNode": "done",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e21",
+      "fromNode": "un_confirm",
+      "fromSide": "right",
+      "toNode": "un_run",
+      "toSide": "left",
+      "label": "Remove",
+      "color": "2"
+    },
+    {
+      "id": "e22",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_done",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e23",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    }
+  ]
+}

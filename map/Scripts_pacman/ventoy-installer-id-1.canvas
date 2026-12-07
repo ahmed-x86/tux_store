@@ -1,0 +1,35 @@
+{
+	"nodes":[
+		{"id":"__title","type":"text","x":-40,"y":-260,"width":760,"height":220,"color":"2","text":"# 🧩 Install Ventoy\n`ventoy-installer-id-1` — pacman\nGuided installation of the latest Ventoy bootable USB creator tool with full uninstall support.\n\nابدأ: `welcome` · إزالة: `un_confirm`"},
+		{"id":"__uninstall_label","type":"text","x":9480,"y":-260,"width":560,"height":120,"color":"1","text":"## ⏏️ مسار الإزالة \"Uninstall\""},
+		{"id":"welcome","type":"text","x":0,"y":0,"width":520,"height":320,"color":"1","text":"### 💬 welcome\n`dialog`\n**Before you install Ventoy**\nThis guide will automatically fetch the latest version of Ventoy from GitHub, ⏎ extract it safely into your user space, and create a deskto…\n- [Continue] → preflight\n- [Cancel] ⏹ خروج"},
+		{"id":"preflight","type":"text","x":680,"y":0,"width":520,"height":320,"color":"6","text":"### 🔍 preflight\n`check`\nChecking system tools and internet…\ncapture → `preflight_err`"},
+		{"id":"preflight_result","type":"text","x":1360,"y":0,"width":520,"height":320,"color":"5","text":"### 🧭 preflight_result\n`branch`\n- إذا preflight_err ≠  → preflight_failed\n- غير ذلك → fetch_latest_version"},
+		{"id":"preflight_failed","type":"text","x":2040,"y":0,"width":520,"height":320,"color":"1","text":"### 💬 preflight_failed\n`dialog`\n**Prerequisites check failed**\n${preflight_err}\n- [Close] ⏹ خروج"},
+		{"id":"fetch_latest_version","type":"text","x":2040,"y":380,"width":520,"height":320,"color":"6","text":"### 🔍 fetch_latest_version\n`check`\nFetching latest version from GitHub…\ncapture → `ventoy_version`"},
+		{"id":"confirm_install","type":"text","x":2720,"y":0,"width":520,"height":320,"color":"1","text":"### 💬 confirm_install\n`dialog`\n**Ready to install**\nLatest version detected: ${ventoy_version} ⏎  ⏎ Target directory: ~/.local/share/ventoy ⏎  ⏎ Do you want to proceed with the download and i…\n- [Install] → install_ventoy\n- [Cancel] ⏹ خروج"},
+		{"id":"install_ventoy","type":"text","x":3400,"y":0,"width":520,"height":320,"color":"2","text":"### ⚙️ install_ventoy\n`run`\n**Installing Ventoy…**\n- Downloading Ventoy\n- Extracting Ventoy\n- Creating desktop shortcut"},
+		{"id":"remember_files","type":"text","x":4080,"y":0,"width":520,"height":320,"color":"3","text":"### 💾 remember_files\n`record`\nfiles: ['~/.local/share/ventoy', '~/.local/share/applications/vent…"},
+		{"id":"done_install","type":"text","x":4760,"y":0,"width":520,"height":320,"color":"4","text":"### 🏁 done_install\n`finish`\n**Installation Complete**\nmark → `installed`\nVentoy has been successfully installed. ⏎  ⏎ A desktop shortcut has been created in your applicatio…"},
+		{"id":"un_confirm","type":"text","x":9520,"y":0,"width":520,"height":320,"color":"1","text":"### 💬 un_confirm\n`dialog`\n**Remove Ventoy?**\nThis deletes the recorded files and shortcuts: ⏎ ${recorded_files}\n- [Remove] → un_run\n- [Cancel] ⏹ خروج"},
+		{"id":"un_run","type":"text","x":10200,"y":0,"width":520,"height":320,"color":"2","text":"### ⚙️ un_run\n`run`\n**Removing Ventoy…**\n- Deleting the recorded files and shortcuts"},
+		{"id":"un_done","type":"text","x":10880,"y":0,"width":520,"height":320,"color":"4","text":"### 🏁 un_done\n`finish`\n**Uninstalled**\nmark → `uninstalled`\nVentoy and its shortcuts were successfully removed from your system."},
+		{"id":"install_failed","type":"text","x":4080,"y":380,"width":520,"height":320,"color":"1","text":"### 💬 install_failed\n`dialog`\n**Installation Failed**\nSomething went wrong during the installation process \"step: ${last_failed}\". ⏎ Check details for more info.\n- [Close] ⏹ خروج"},
+		{"id":"error_generic","type":"text","x":1360,"y":380,"width":520,"height":320,"color":"1","text":"### 💬 error_generic\n`dialog`\n**Error**\nAn error occurred: “${last_failed}” \"exit code ${last_exit_code}\". ⏎  ⏎ ${last_output}\n- [Close] ⏹ خروج"}
+	],
+	"edges":[
+		{"id":"e1","fromNode":"welcome","toNode":"preflight","fromSide":"right","toSide":"left","label":"Continue"},
+		{"id":"e2","fromNode":"preflight","toNode":"preflight_result","fromSide":"right","toSide":"left","label":"نجاح"},
+		{"id":"e3","fromNode":"preflight","toNode":"error_generic","fromSide":"right","toSide":"left","label":"فشل"},
+		{"id":"e4","fromNode":"preflight_result","toNode":"preflight_failed","fromSide":"right","toSide":"left","label":"preflight_err ≠ "},
+		{"id":"e5","fromNode":"preflight_result","toNode":"fetch_latest_version","fromSide":"right","toSide":"left","label":"غير ذلك"},
+		{"id":"e6","fromNode":"fetch_latest_version","toNode":"confirm_install","fromSide":"right","toSide":"left","label":"نجاح"},
+		{"id":"e7","fromNode":"fetch_latest_version","toNode":"error_generic","fromSide":"left","toSide":"right","label":"فشل"},
+		{"id":"e8","fromNode":"confirm_install","toNode":"install_ventoy","fromSide":"right","toSide":"left","label":"Install"},
+		{"id":"e9","fromNode":"install_ventoy","toNode":"remember_files","fromSide":"right","toSide":"left","label":"نجاح"},
+		{"id":"e10","fromNode":"install_ventoy","toNode":"install_failed","fromSide":"right","toSide":"left","label":"فشل"},
+		{"id":"e11","fromNode":"remember_files","toNode":"done_install","fromSide":"right","toSide":"left"},
+		{"id":"e12","fromNode":"un_confirm","toNode":"un_run","fromSide":"right","toSide":"left","label":"Remove"},
+		{"id":"e13","fromNode":"un_run","toNode":"un_done","fromSide":"right","toSide":"left","label":"نجاح"}
+	]
+}

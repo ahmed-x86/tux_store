@@ -1,0 +1,571 @@
+{
+  "nodes": [
+    {
+      "type": "text",
+      "id": "__title",
+      "x": -40,
+      "y": -260,
+      "width": 760,
+      "height": 220,
+      "color": "2",
+      "text": "# 🧩 Flatpak and Flathub\n`flatpak-setup-apt-id-1` — apt\nInstall Flatpak and add the Flathub store, so Flatpak apps can be installed. Can remove Flatpak again."
+    },
+    {
+      "type": "text",
+      "id": "__uninstall_label",
+      "x": 7440,
+      "y": -260,
+      "width": 560,
+      "height": 120,
+      "color": "1",
+      "text": "## ⏏️ مسار الإزالة \"Uninstall\""
+    },
+    {
+      "type": "text",
+      "id": "welcome",
+      "x": 0,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 welcome\n`dialog`\n**Flatpak and Flathub**\nFlatpak runs apps in a sandbox. Flathub is the main place to get them.\n\nThis installs the flatpak package and adds the Flathub remote (system-wide). Log out and in again afterwards so Flatpak apps appear in your menu.\n- [Continue] → preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "preflight",
+      "x": 680,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "type": "text",
+      "id": "preflight_gate",
+      "x": 1360,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 preflight_gate\n`branch`\n- إذا preflight ≠  → problem"
+    },
+    {
+      "type": "text",
+      "id": "problem",
+      "x": 2040,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 problem\n`dialog`\n**Cannot continue**\n${preflight}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "find_missing",
+      "x": 2040,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 find_missing\n`check`\nLooking at what is already installed…\ncapture → `new_pkgs`"
+    },
+    {
+      "type": "text",
+      "id": "find_skipped",
+      "x": 2720,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 find_skipped\n`check`\nChecking the repositories…\ncapture → `skipped_pkgs`"
+    },
+    {
+      "type": "text",
+      "id": "missing_gate",
+      "x": 3400,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 missing_gate\n`branch`\n- إذا new_pkgs =  → confirm_config\n- إذا skipped_pkgs ≠  → skipped_line"
+    },
+    {
+      "type": "text",
+      "id": "skipped_line",
+      "x": 4080,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 📝 skipped_line\n`set`\n- skipped_text = Not in your repositories (skipped): ${skipped_pkgs}"
+    },
+    {
+      "type": "text",
+      "id": "confirm",
+      "x": 4080,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm\n`dialog`\n**Ready to install**\nThis will be installed:\n${new_pkgs}\n\n${skipped_text}\n\nYou will be asked for your password.\n- [Install] → install\n- [Back] → welcome\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "confirm_config",
+      "x": 4080,
+      "y": 760,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 confirm_config\n`dialog`\n**Ready to set up**\nFlatpak is already installed, so no packages will be added.\nThis will only add the Flathub remote (system-wide) if it is missing.\n\nYou will be asked for your password.\n- [Continue] → install\n- [Back] → welcome\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "install",
+      "x": 4760,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ install\n`run`\n**Setting up: Flatpak and Flathub**\n- Installing packages \"root\"\n- Adding the Flathub remote \"root\""
+    },
+    {
+      "type": "text",
+      "id": "verify",
+      "x": 5440,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 verify\n`check`\nChecking the result…\ncapture → `verify_msg`"
+    },
+    {
+      "type": "text",
+      "id": "after_verify",
+      "x": 6120,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 after_verify\n`branch`\n- إذا new_pkgs =  → done"
+    },
+    {
+      "type": "text",
+      "id": "record_install",
+      "x": 6800,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "3",
+      "text": "### 💾 record_install\n`record`\npackages: ['${new_pkgs}']\n- installed_profile = ${profile}"
+    },
+    {
+      "type": "text",
+      "id": "done",
+      "x": 6800,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 done\n`finish`\n**Flatpak is ready**\nmark → `installed`\nFlatpak is installed and Flathub is added.\nLog out and back in once so applications show up in your menu."
+    },
+    {
+      "type": "text",
+      "id": "install_failed",
+      "x": 5440,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 install_failed\n`dialog`\n**Installation failed**\n${last_failed}\n${verify_msg}\n\n${last_output}\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "error_generic",
+      "x": 1360,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 error_generic\n`dialog`\n**Something went wrong**\nThe system check could not run. Please try again.\n- [Close] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_start",
+      "x": 7480,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_start\n`branch`\n- إذا recorded_packages =  → un_nothing"
+    },
+    {
+      "type": "text",
+      "id": "un_nothing",
+      "x": 8160,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_nothing\n`finish`\n**Nothing to remove**\nmark → `uninstalled`\nThese packages were already on your system before this add-on, so Tux Store keeps them.\nThis add-on is now marked as not installed."
+    },
+    {
+      "type": "text",
+      "id": "un_confirm",
+      "x": 8160,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_confirm\n`dialog`\n**Remove Flatpak and Flathub?**\nThese packages were installed by this add-on and will be removed:\n${recorded_packages}\n\nApps you installed through Flatpak, and the Flathub remote, stay in /var/lib/flatpak but will not start until Flatpak is installed again.\n\nYou will be asked for your password.\n- [Remove] → un_preflight\n- [Cancel] ⏹ خروج"
+    },
+    {
+      "type": "text",
+      "id": "un_preflight",
+      "x": 8840,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "6",
+      "text": "### 🔍 un_preflight\n`check`\nChecking your system…\ncapture → `preflight`"
+    },
+    {
+      "type": "text",
+      "id": "un_gate",
+      "x": 9520,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "5",
+      "text": "### 🧭 un_gate\n`branch`\n- إذا preflight ≠  → problem"
+    },
+    {
+      "type": "text",
+      "id": "un_run",
+      "x": 10200,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "2",
+      "text": "### ⚙️ un_run\n`run`\n**Removing Flatpak and Flathub…**\n- Removing packages \"root\""
+    },
+    {
+      "type": "text",
+      "id": "un_done",
+      "x": 10880,
+      "y": 0,
+      "width": 520,
+      "height": 320,
+      "color": "4",
+      "text": "### 🏁 un_done\n`finish`\n**Flatpak removed**\nmark → `uninstalled`\nFlatpak was removed. Your Flatpak apps and the Flathub remote stay in /var/lib/flatpak."
+    },
+    {
+      "type": "text",
+      "id": "un_failed",
+      "x": 10880,
+      "y": 380,
+      "width": 520,
+      "height": 320,
+      "color": "1",
+      "text": "### 💬 un_failed\n`dialog`\n**Removal failed**\n${last_failed}\n\n${last_output}\n- [Close] ⏹ خروج"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "welcome",
+      "fromSide": "right",
+      "toNode": "preflight",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e2",
+      "fromNode": "preflight",
+      "fromSide": "right",
+      "toNode": "preflight_gate",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e3",
+      "fromNode": "preflight",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e4",
+      "fromNode": "preflight_gate",
+      "fromSide": "right",
+      "toNode": "problem",
+      "toSide": "left",
+      "label": "preflight ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e5",
+      "fromNode": "preflight_gate",
+      "fromSide": "right",
+      "toNode": "find_missing",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e6",
+      "fromNode": "find_missing",
+      "fromSide": "right",
+      "toNode": "find_skipped",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e7",
+      "fromNode": "find_missing",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e8",
+      "fromNode": "find_skipped",
+      "fromSide": "right",
+      "toNode": "missing_gate",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e9",
+      "fromNode": "find_skipped",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e10",
+      "fromNode": "missing_gate",
+      "fromSide": "right",
+      "toNode": "confirm_config",
+      "toSide": "left",
+      "label": "new_pkgs = ",
+      "color": "2"
+    },
+    {
+      "id": "e11",
+      "fromNode": "missing_gate",
+      "fromSide": "right",
+      "toNode": "skipped_line",
+      "toSide": "left",
+      "label": "skipped_pkgs ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e12",
+      "fromNode": "missing_gate",
+      "fromSide": "right",
+      "toNode": "confirm",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e13",
+      "fromNode": "skipped_line",
+      "fromSide": "right",
+      "toNode": "confirm",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e14",
+      "fromNode": "confirm",
+      "fromSide": "right",
+      "toNode": "install",
+      "toSide": "left",
+      "label": "Install",
+      "color": "2"
+    },
+    {
+      "id": "e15",
+      "fromNode": "confirm",
+      "fromSide": "right",
+      "toNode": "welcome",
+      "toSide": "left",
+      "label": "Back",
+      "color": "2"
+    },
+    {
+      "id": "e16",
+      "fromNode": "confirm_config",
+      "fromSide": "right",
+      "toNode": "install",
+      "toSide": "left",
+      "label": "Continue",
+      "color": "2"
+    },
+    {
+      "id": "e17",
+      "fromNode": "confirm_config",
+      "fromSide": "right",
+      "toNode": "welcome",
+      "toSide": "left",
+      "label": "Back",
+      "color": "2"
+    },
+    {
+      "id": "e18",
+      "fromNode": "install",
+      "fromSide": "right",
+      "toNode": "verify",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e19",
+      "fromNode": "install",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e20",
+      "fromNode": "verify",
+      "fromSide": "right",
+      "toNode": "after_verify",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e21",
+      "fromNode": "verify",
+      "fromSide": "right",
+      "toNode": "install_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e22",
+      "fromNode": "after_verify",
+      "fromSide": "right",
+      "toNode": "done",
+      "toSide": "left",
+      "label": "new_pkgs = ",
+      "color": "2"
+    },
+    {
+      "id": "e23",
+      "fromNode": "after_verify",
+      "fromSide": "right",
+      "toNode": "record_install",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e24",
+      "fromNode": "record_install",
+      "fromSide": "right",
+      "toNode": "done",
+      "toSide": "left",
+      "color": "2"
+    },
+    {
+      "id": "e25",
+      "fromNode": "un_start",
+      "fromSide": "right",
+      "toNode": "un_nothing",
+      "toSide": "left",
+      "label": "recorded_packages = ",
+      "color": "2"
+    },
+    {
+      "id": "e26",
+      "fromNode": "un_start",
+      "fromSide": "right",
+      "toNode": "un_confirm",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e27",
+      "fromNode": "un_confirm",
+      "fromSide": "right",
+      "toNode": "un_preflight",
+      "toSide": "left",
+      "label": "Remove",
+      "color": "2"
+    },
+    {
+      "id": "e28",
+      "fromNode": "un_preflight",
+      "fromSide": "right",
+      "toNode": "un_gate",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e29",
+      "fromNode": "un_preflight",
+      "fromSide": "right",
+      "toNode": "error_generic",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    },
+    {
+      "id": "e30",
+      "fromNode": "un_gate",
+      "fromSide": "right",
+      "toNode": "problem",
+      "toSide": "left",
+      "label": "preflight ≠ ",
+      "color": "2"
+    },
+    {
+      "id": "e31",
+      "fromNode": "un_gate",
+      "fromSide": "right",
+      "toNode": "un_run",
+      "toSide": "left",
+      "label": "غير ذلك",
+      "color": "2"
+    },
+    {
+      "id": "e32",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_done",
+      "toSide": "left",
+      "label": "نجاح",
+      "color": "2"
+    },
+    {
+      "id": "e33",
+      "fromNode": "un_run",
+      "fromSide": "right",
+      "toNode": "un_failed",
+      "toSide": "left",
+      "label": "فشل",
+      "color": "2"
+    }
+  ]
+}
