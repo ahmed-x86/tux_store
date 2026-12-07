@@ -98,6 +98,12 @@ impl HiddenPackages {
         self.hidden.is_empty()
     }
 
+    /// Every hidden name, already trimmed and lowercased. Used by the catalog
+    /// to keep hidden packages "known" to their backend.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.hidden.iter().map(String::as_str)
+    }
+
     /// Drop hidden packages from a package list.
     pub fn filter_packages(&self, packages: Vec<Package>) -> Vec<Package> {
         if self.hidden.is_empty() {

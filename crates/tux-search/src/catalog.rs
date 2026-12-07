@@ -1,6 +1,11 @@
 //! The curated catalog: Home sections (`categories.json`) and add-on /
 //! language-pack links (`special_case_packages/*.json`). Pure data, loaded
 //! once at start-up.
+//!
+//! `categories.json` is also the backend's allow-list: a package name that
+//! this backend does not describe is silently dropped from every package list.
+//! Add-on scripts (`data/scripts/`) are a separate source and are not filtered
+//! by this allow-list.
 
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -50,6 +55,10 @@ pub struct Catalog {
     specials: HashMap<String, SpecialDef>,
     addon_of: HashMap<String, String>,
     hidden: tux_abi::hidden::HiddenPackages,
+    /// Package names this backend describes in its own data folder:
+    /// `categories.json`, `special_case_packages/` (parents and their add-ons)
+    /// and `hidden_packages.json`. Names are trimmed and lowercased.
+    known: HashSet<String>,
     pub scripts: Vec<LoadedScript>,
 }
 
@@ -71,6 +80,15 @@ impl Catalog {
             }
             Err(e) => log::warn!("{} unusable: {e}", categories.display()),
         }
+
+        let curated: Vec<String> = cat
+            .sections
+            .iter()
+            .flat_map(|s| s.packages.iter())
+            .map(|n| n.trim().to_ascii_lowercase())
+            .filter(|n| !n.is_empty())
+            .collect();
+        cat.known.extend(curated);
 
         let special_dir = tux_abi::paths::for_backend(&data_dir.join("special_case_packages"), backend);
         let mut files: Vec<_> = fs::read_dir(&special_dir)
@@ -95,6 +113,11 @@ impl Catalog {
             let parent = file.package.clone().unwrap_or_else(|| {
                 path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
             });
+            // The file itself describes its parent, even when it only carries
+            // screenshots or another manifest and no add-on list.
+            if !parent.is_empty() {
+                cat.known.insert(parent.trim().to_ascii_lowercase());
+            }
             let (kind, map) = if !file.language_packs.is_empty() {
                 ("Language Packs", file.language_packs)
             } else {
@@ -109,11 +132,14 @@ impl Catalog {
                 .collect();
             for it in &items {
                 cat.addon_of.insert(it.package.clone(), parent.clone());
+                cat.known.insert(it.package.trim().to_ascii_lowercase());
             }
             cat.specials.insert(parent, SpecialDef { kind, items });
         }
 
         cat.hidden = tux_abi::hidden::HiddenPackages::load_for(backend);
+        let hidden_names: Vec<String> = cat.hidden.names().map(str::to_string).collect();
+        cat.known.extend(hidden_names);
         cat.scripts = tux_abi::script::load_all_for(backend);
 
         log::info!(
@@ -130,14 +156,40 @@ impl Catalog {
         self.hidden.is_hidden(name)
     }
 
-    /// Drop hidden packages from a list shown in search / Home / add-ons.
-    pub fn filter_visible(&self, packages: Vec<Package>) -> Vec<Package> {
-        self.hidden.filter_packages(packages)
+    /// Whether this backend's own data folder describes `name`.
+    ///
+    /// Only this backend's files count: a name found in another backend's
+    /// `categories.json` is not known here. Comparison is case-insensitive.
+    pub fn is_known(&self, name: &str) -> bool {
+        let name = name.trim().to_ascii_lowercase();
+        !name.is_empty() && self.known.contains(&name)
     }
 
-    /// Same for the *Installed* tab (only when the file asks for it).
+    /// Drop packages this backend does not describe. Standalone add-on
+    /// scripts (`repo == "script"`) come from `data/scripts`, not from a
+    /// package-manager backend, so they stay.
+    pub fn filter_known(&self, packages: Vec<Package>) -> Vec<Package> {
+        packages
+            .into_iter()
+            .filter(|p| p.repo == "script" || self.is_known(&p.name))
+            .collect()
+    }
+
+    /// Drop hidden and unknown packages from a list shown in search / Home /
+    /// add-ons / browse pages.
+    pub fn filter_visible(&self, packages: Vec<Package>) -> Vec<Package> {
+        self.filter_known(self.hidden.filter_packages(packages))
+    }
+
+    /// Same for the *Installed* tab. Unknown packages never show; hidden ones
+    /// obey `hide_in_installed` exactly as before.
     pub fn filter_installed(&self, packages: Vec<Package>) -> Vec<Package> {
-        self.hidden.filter_installed(packages)
+        let packages = self.filter_known(packages);
+        if self.hidden.hide_in_installed() {
+            self.hidden.filter_packages(packages)
+        } else {
+            packages
+        }
     }
 
     fn script_package(l: &LoadedScript) -> Package {
@@ -268,5 +320,58 @@ mod tests {
             !names.contains(&"base-devel"),
             "pacman names must not leak into dnf shelves"
         );
+    }
+
+    #[test]
+    fn known_names_are_per_backend() {
+        let pacman = Catalog::load(&data(), tux_abi::BackendKind::Pacman);
+        let apt = Catalog::load(&data(), tux_abi::BackendKind::Apt);
+
+        assert!(pacman.is_known("firefox"));
+        assert!(pacman.is_known("xiphos"), "hidden names stay known");
+        assert!(
+            pacman.is_known("firefox-i18n-ar"),
+            "special-case add-ons belong to their parent backend"
+        );
+        assert!(!pacman.is_known("definitely-not-curated"));
+        assert!(
+            !pacman.is_known("firefox-locale-ar"),
+            "apt add-ons must not leak into pacman"
+        );
+
+        assert!(apt.is_known("firefox"));
+        assert!(apt.is_known("firefox-locale-ar"));
+        assert!(
+            apt.is_known("kodi"),
+            "a special_case file describes its parent even without add-ons"
+        );
+        assert!(!apt.is_known("base-devel"));
+        assert!(!apt.is_known("firefox-i18n-ar"));
+    }
+
+    #[test]
+    fn unknown_packages_are_filtered_but_scripts_stay() {
+        let catalog = Catalog::load(&data(), tux_abi::BackendKind::Pacman);
+        let packages = vec![
+            Package {
+                name: "firefox".into(),
+                repo: "extra".into(),
+                ..Default::default()
+            },
+            Package {
+                name: "definitely-not-curated".into(),
+                repo: "extra".into(),
+                ..Default::default()
+            },
+            Package {
+                name: "my-addon".into(),
+                repo: "script".into(),
+                ..Default::default()
+            },
+        ];
+
+        let visible = catalog.filter_visible(packages);
+        let names: Vec<&str> = visible.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["firefox", "my-addon"]);
     }
 }

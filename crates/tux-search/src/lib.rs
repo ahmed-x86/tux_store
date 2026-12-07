@@ -432,7 +432,7 @@ impl SearchModule {
     }
 
     fn taxonomy_packages(&self, kind: TaxonomyKind, id: String) {
-        let (bus, engine) = (self.bus, self.engine.clone());
+        let (bus, engine, catalog) = (self.bus, self.engine.clone(), self.catalog.clone());
         thread::spawn(move || {
             let res = engine.taxonomy_packages(kind, &id);
             bus.publish(&Message::TaxonomyPackagesReady {
@@ -440,7 +440,7 @@ impl SearchModule {
                 id: res.id,
                 title: res.title,
                 subtitle: res.subtitle,
-                packages: res.packages,
+                packages: catalog.filter_visible(res.packages),
             });
         });
     }
@@ -518,14 +518,16 @@ fn build_home(engine: &dyn PackageEngine, catalog: &Catalog, scripts_only: bool)
             })
             .collect();
 
-        let featured_pkgs: Vec<Package> = cover_folders
-            .iter()
-            .filter_map(|folder| {
-                cover_candidates(folder)
-                    .into_iter()
-                    .find_map(|cand| by_name.get(&cand).cloned())
-            })
-            .collect();
+        let featured_pkgs: Vec<Package> = catalog.filter_visible(
+            cover_folders
+                .iter()
+                .filter_map(|folder| {
+                    cover_candidates(folder)
+                        .into_iter()
+                        .find_map(|cand| by_name.get(&cand).cloned())
+                })
+                .collect(),
+        );
         if !featured_pkgs.is_empty() {
             out.push(Section {
                 id: "featured".into(),
@@ -653,11 +655,18 @@ mod tests {
             *lock(&self.invalidated) += 1;
         }
         fn search(&self, query: &str) -> Vec<Package> {
-            vec![Package {
-                name: format!("dnf-{query}"),
-                repo: "fedora".into(),
-                ..Default::default()
-            }]
+            vec![
+                Package {
+                    name: "firefox".into(),
+                    repo: "fedora".into(),
+                    ..Default::default()
+                },
+                Package {
+                    name: format!("dnf-{query}"),
+                    repo: "fedora".into(),
+                    ..Default::default()
+                },
+            ]
         }
         fn packages_by_name(&self, names: &[String]) -> Vec<Package> {
             names
@@ -722,8 +731,19 @@ mod tests {
                 kind,
                 id: id.into(),
                 title: id.into(),
-                subtitle: "1 package".into(),
-                packages: Vec::new(),
+                subtitle: "2 packages".into(),
+                packages: vec![
+                    Package {
+                        name: "firefox".into(),
+                        repo: "fedora".into(),
+                        ..Default::default()
+                    },
+                    Package {
+                        name: "dnf-unknown".into(),
+                        repo: "fedora".into(),
+                        ..Default::default()
+                    },
+                ],
             }
         }
         fn install(&self, _n: &str, _w: &Weights, _e: TxEmitter) -> OperationHandle {
@@ -803,7 +823,11 @@ mod tests {
         match msg {
             Message::SearchResults { query, packages } => {
                 assert_eq!(query, "htop");
-                assert!(packages.iter().any(|p| p.name == "dnf-htop"));
+                assert!(packages.iter().any(|p| p.name == "firefox"));
+                assert!(
+                    !packages.iter().any(|p| p.name == "dnf-htop"),
+                    "packages absent from dnf/categories.json stay hidden"
+                );
             }
             other => panic!("unexpected {other:?}"),
         }
@@ -815,6 +839,22 @@ mod tests {
                 assert!(error.is_none());
                 assert_eq!(updates.len(), 1);
                 assert_eq!(updates[0].name, "dnf-pkg");
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+
+        module.on_message(Message::TaxonomyPackagesRequested {
+            kind: TaxonomyKind::Category,
+            id: "browsers".into(),
+        });
+        let msg = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        match msg {
+            Message::TaxonomyPackagesReady { packages, .. } => {
+                assert!(packages.iter().any(|p| p.name == "firefox"));
+                assert!(
+                    !packages.iter().any(|p| p.name == "dnf-unknown"),
+                    "browse pages use the same catalog filter"
+                );
             }
             other => panic!("unexpected {other:?}"),
         }
