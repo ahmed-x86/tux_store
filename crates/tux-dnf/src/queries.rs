@@ -13,6 +13,8 @@ use tux_abi::text::{is_valid_package_name, normalize_arabic};
 use tux_abi::{Dependency, MetaMember, Package, PackageDetails, UpdateEntry};
 
 pub const SEARCH_LIMIT: usize = 200;
+/// Upper bound on names sent to one `dnf repoquery` batch.
+const SEARCH_CANDIDATES: usize = 400;
 const META_REQUIRES_TIMEOUT: Duration = Duration::from_secs(20);
 
 fn normalize(s: &str) -> String {
@@ -184,22 +186,31 @@ fn strip_arch(token: &str) -> &str {
     token
 }
 
-/// Names from `dnf search` output. dnf4 prints section headers
-/// (`Name Exactly Matched: …`) followed by `name.arch : summary`; dnf5 prints
-/// the `name.arch : summary` lines directly.
+/// Names from `dnf search` output.
+///
+/// dnf4 prints section headers (`Name Exactly Matched: …`) followed by
+/// `name.arch : summary`. dnf5 prints a repository-loading preamble, then
+/// `Matched fields: …` headers and ` name.arch<TAB>summary` rows — no ` : `
+/// separator at all. Every result row (and only a result row) starts with a
+/// `name.arch` token, so the architecture suffix is the reliable marker;
+/// preamble, progress and section lines are skipped.
 pub fn parse_search_names(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
     for raw in text.lines() {
         let line = tux_abi::text::strip_ansi(raw);
         let line = line.trim();
-        if line.is_empty() {
+        if line.is_empty() || line.contains(" | ") {
             continue;
         }
-        let Some((left, _summary)) = line.split_once(" : ") else {
+        let Some(first) = line.split_whitespace().next() else {
             continue;
         };
-        let token = left.split_whitespace().last().map(strip_arch).unwrap_or("");
-        if is_valid_package_name(token) && !out.iter().any(|n| n == token) {
+        let token = strip_arch(first);
+        if token == first || !is_valid_package_name(token) {
+            continue;
+        }
+        if seen.insert(token.to_string()) {
             out.push(token.to_string());
         }
     }
@@ -207,8 +218,11 @@ pub fn parse_search_names(text: &str) -> Vec<String> {
 }
 
 /// `dnf search`, then one batched repoquery for full rows. The same ranking
-/// rule as pacman/apt: exact name, prefix, then shorter names; descriptions
-/// are only used for Arabic queries (dnf itself already searched summaries).
+/// rule as pacman/apt: exact name, prefix, then shorter names. dnf5 matches
+/// **both names and summaries**, so its rows are trusted as-is (the catalog
+/// allow-list later decides which of them the store shows); they are only
+/// bounded so a one-letter query cannot pass tens of thousands of arguments
+/// to `repoquery`.
 pub fn search(query: &str) -> Vec<Package> {
     let words: Vec<&str> = query.split_whitespace().filter(|w| !w.is_empty()).collect();
     if words.is_empty() {
@@ -219,12 +233,8 @@ pub fn search(query: &str) -> Vec<Package> {
     let out = run_dnf(&args, T_SEARCH);
     let names = parse_search_names(&out.stdout);
     let needle = normalize(query);
-    let mut found = packages_by_name(&names);
-    found.retain(|p| {
-        normalize(&p.name).contains(&needle)
-            || (tux_abi::text::contains_arabic(query)
-                && normalize(&p.description).contains(&needle))
-    });
+    let candidates = search_candidates(names, &needle);
+    let mut found = packages_by_name(&candidates);
     found.sort_by(|a, b| {
         let rank = |p: &Package| {
             let n = normalize(&p.name);
@@ -243,6 +253,26 @@ pub fn search(query: &str) -> Vec<Package> {
     });
     found.truncate(SEARCH_LIMIT);
     found
+}
+
+/// trim to the names worth one batch of `dnf repoquery`: name matches first,
+/// shortest summary matches after them.
+fn search_candidates(names: Vec<String>, needle: &str) -> Vec<String> {
+    let mut name_matches: Vec<String> = Vec::new();
+    let mut summary_matches: Vec<String> = Vec::new();
+    for name in names {
+        if normalize(&name).contains(needle) {
+            name_matches.push(name);
+        } else {
+            summary_matches.push(name);
+        }
+    }
+    name_matches.sort_by_key(|n| n.len());
+    name_matches.truncate(SEARCH_CANDIDATES);
+    summary_matches.sort_by_key(|n| n.len());
+    summary_matches.truncate(SEARCH_CANDIDATES - name_matches.len());
+    name_matches.extend(summary_matches);
+    name_matches
 }
 
 /// Names in the transaction summary table of `dnf install --assumeno`.
@@ -706,8 +736,52 @@ bash-completion.noarch : Programmable completion for Bash
 ";
         assert_eq!(parse_search_names(text), ["bash", "bash-completion"]);
 
-        let dnf5 = "bash.x86_64 : The GNU Bourne Again shell\n";
-        assert_eq!(parse_search_names(dnf5), ["bash"]);
+        // Real dnf5 output: repository preamble, `Matched fields:` headers,
+        // tab-separated rows, and i686/x86_64 duplicates of the same name.
+        let dnf5 = "\
+Updating and loading repositories:
+ Fedora 45 - x86_64 - Updates           100% |  38.6 KiB/s |   6.1 KiB |  00m00s
+Repositories loaded.
+Matched fields: name, summary
+ ImageMagick.i686\tAn X application for displaying and manipulating images
+ ImageMagick.x86_64\tAn X application for displaying and manipulating images
+ ImageMagick-c++.i686\tImageMagick Magick++ library (C++ bindings)
+ ImageMagick-c++.x86_64\tImageMagick Magick++ library (C++ bindings)
+ SDL2_image.x86_64\tImage loading library for SDL
+";
+        assert_eq!(
+            parse_search_names(dnf5),
+            ["ImageMagick", "ImageMagick-c++", "SDL2_image"]
+        );
+
+        let no_match = "\
+Updating and loading repositories:
+Repositories loaded.
+No matches found.
+";
+        assert!(parse_search_names(no_match).is_empty());
+
+        // dnf4 result rows still parse when the summary is missing/empty.
+        assert_eq!(parse_search_names("bash.x86_64 :\n"), ["bash"]);
+    }
+
+    #[test]
+    fn search_candidates_put_name_matches_first_and_bound_the_batch() {
+        let names = vec![
+            "firefox".to_string(),
+            "webapp".to_string(),
+            "x".to_string(),
+            "web".to_string(),
+        ];
+        assert_eq!(
+            search_candidates(names, "web"),
+            ["web", "webapp", "x", "firefox"]
+        );
+
+        let many: Vec<String> = (0..(SEARCH_CANDIDATES + 50))
+            .map(|i| format!("web{i}"))
+            .collect();
+        assert_eq!(search_candidates(many, "web").len(), SEARCH_CANDIDATES);
     }
 
     #[test]
