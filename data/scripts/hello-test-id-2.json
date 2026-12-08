@@ -3,7 +3,7 @@
   "package_manager": "any",
   "id": "hello-test-id-2",
   "title": "Hello test script",
-  "description": "A tiny harmless script to try the script system. It only prints a few lines, and asks you to type and pick a few things along the way.",
+  "description": "A tiny harmless script to try the script system. It only prints a few lines, asks you to type and pick a few things along the way, and shows the update flow when its date-based version moves on.",
   "version": {
     "label": "Today's version",
     "script": "today-s-version.sh"
@@ -17,15 +17,20 @@
     "sample",
     "try",
     "tutorial",
+    "update",
+    "upgrade",
     "تجربة",
     "مثال",
     "اختبار",
+    "تحديث",
+    "ترقية",
     "عرض توضيحي",
     "بروفة"
   ],
   "show_on_home": true,
   "category": "utilities",
   "start": "welcome",
+  "update": "update_version",
   "steps": {
     "welcome": {
       "type": "dialog",
@@ -35,13 +40,23 @@
         {
           "label": "Continue",
           "style": "primary",
-          "goto": "detect_helpers"
+          "goto": "capture_version"
         },
         {
           "label": "Cancel",
           "exit": true
         }
       ]
+    },
+    "capture_version": {
+      "type": "check",
+      "command": {
+        "label": "Reading today's version…",
+        "script": "today-s-version.sh"
+      },
+      "capture": "installed_version",
+      "on_success": "detect_helpers",
+      "on_failure": "detect_helpers"
     },
     "pick": {
       "type": "choice",
@@ -251,6 +266,58 @@
       "title": "Removed",
       "message": "The hello files were deleted.",
       "mark": "uninstalled"
+    },
+    "update_version": {
+      "type": "check",
+      "command": {
+        "label": "Reading the new version…",
+        "script": "today-s-version.sh"
+      },
+      "capture": "installed_version",
+      "on_success": "update_confirm",
+      "on_failure": "update_confirm"
+    },
+    "update_confirm": {
+      "type": "dialog",
+      "title": "Update the hello add-on?",
+      "message": "Installed version: ${previous_version}\nNew version: ${installed_version}\n\nThis is the optional custom update flow: it runs its own steps instead of replaying the install flow with the saved answers.",
+      "buttons": [
+        {
+          "label": "Update",
+          "style": "primary",
+          "goto": "update_run"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "update_run": {
+      "type": "run",
+      "title": "Updating…",
+      "message": "The greeting saved at install time is reused while the hello files are rewritten.",
+      "commands": [
+        {
+          "label": "Rewriting the hello files",
+          "script": "updating-the-hello-files.sh",
+          "percent": 100
+        }
+      ],
+      "on_success": "update_remember"
+    },
+    "update_remember": {
+      "type": "record",
+      "files": [
+        "~/.local/share/tux-hello"
+      ],
+      "next": "update_done"
+    },
+    "update_done": {
+      "type": "finish",
+      "title": "Updated",
+      "message": "The hello add-on was updated from ${previous_version} to ${installed_version}.",
+      "mark": "installed"
     },
     "pick_extras": {
       "type": "choice",

@@ -2,7 +2,7 @@
 
 Files: `data/scripts/*.json`, `crates/tux-abi/src/script.rs` (format + validation), `crates/tux-abi/src/receipt.rs` (install records), `crates/tux-script/` (engine)
 
-A **script** is a package that is not in pacman: Tux Store shows it like any other app (search, Home shelf, the Categories pages it opts into, its own page), but pressing **Install** runs a small guided flow described by **one JSON file**. The same file can describe how to **uninstall** it later.
+A **script** is a package that is not in pacman: Tux Store shows it like any other app (search, Home shelf, the Categories pages it opts into, its own page), but pressing **Install** runs a small guided flow described by **one JSON file**. The same file can describe how to **uninstall** it later and, optionally, how to **update** it.
 
 > Nothing is hard-coded: to add a new add-on package you only drop a JSON file in a folder. No Rust, no rebuild.
 
@@ -88,13 +88,14 @@ Name the file after the id: `my-tool-id-1.json`. The `id` must be lowercase lett
 | `vars` | no | initial variables (`{"gpu_model": "unknown"}`) |
 | `start` | yes | name of the first step of the **install** flow |
 | `uninstall` | no | name of the first step of the **uninstall** flow. Without it the Uninstall button never appears |
+| `update` | no | name of the first step of the optional **update** flow. Without it, Update replays the install flow with the saved answers (see §6) |
 | `steps` | yes | the state machine: `{ "step_name": { "type": …, … } }` |
 
 **Unknown keys are errors.** A typo such as `on_succes` is rejected instead of silently changing behaviour. Every `goto` / `next` / `on_success` / `on_failure` must name an existing step.
 
 ### Top button
 
-`top_button` puts one small link button in the top-right corner of the add-on's run window, so the user can open documentation while the script runs. It is shown on every screen of the install and uninstall flows.
+`top_button` puts one small link button in the top-right corner of the add-on's run window, so the user can open documentation while the script runs. It is shown on every screen of the install, update and uninstall flows.
 
 ```json
 "top_button": {
@@ -149,7 +150,7 @@ Rules:
   (no zypper/nix adapter yet), but the store no longer shows a dead window: it
   shows **only** the standalone add-on scripts whose `package_manager`
   matches — i.e. `"any"` (or `"zypper"` / `"nix"` respectively). Their pages,
-  icons, screenshots, install and uninstall flows all work because they only
+  icons, screenshots, install, update and uninstall flows all work because they only
   need the JSON and its own folder.
 - The engine also checks this field: a non-matching id cannot be started even
   if a stale page still holds it.
@@ -377,7 +378,7 @@ First matching case wins.
 ```
 `mark` tells the store what this ending means: `"installed"` writes the finished record, `"uninstalled"` deletes it. Without `mark` the record is left as it is.
 
-## 6. Install and uninstall
+## 6. Install, update and uninstall
 
 ### Install flow
 1. The user opens the add-on page and presses **Install**. The engine starts at `start`.
@@ -408,9 +409,64 @@ inst=""; for p in $TUX_VAR_RECORDED_PACKAGES; do pacman -Qq "$p" >/dev/null 2>&1
 [ -n "$inst" ] && pacman -Rns --noconfirm $inst
 ```
 
+### Update flow
+
+An installed add-on shows **Update** instead of **Run again** when the store knows a newer version than the one in its install record:
+
+- The page compares the record's `installed_version` with the script's `version`.
+- `version` may be written in the JSON or printed by its command. A script from the user's folder with a dynamic version shows **Run again** until the user presses **Calculate size and version** — the comparison needs a value.
+- Only a **strictly newer** version shows Update. Equal, older and unknown versions keep **Run again**. Numeric parts are compared as numbers (`1.10` is newer than `1.9`), letter parts case-insensitively, separators and a leading `v` are ignored, and `1.2.0-1` counts as newer than `1.2.0`.
+- Pressing Update runs the update flow, ending with a `finish` that has `"mark": "installed"` so the record is completed and the new version is stored.
+
+There are two update strategies:
+
+**1. No `update` key: replay the install flow.** The engine starts at `start` and runs the normal install steps, but it does not ask anything again:
+
+- `choice`, `text_input` and `path_picker` take their answer from the install record (`vars` saved by `record` / `mark: installed`); a saved option that no longer exists falls back to `default`, then to the first remaining option;
+- `dialog` continues with its primary button, or with the first button that goes to a step when there is no primary one;
+- `check`, `run`, `record`, `branch`, `set`, … run normally, so the commands perform the update.
+
+This needs no extra JSON. Make the install commands safe to run again (for example `pacman -S --needed`, or detect what is already installed first).
+
+**2. With `update`: your own steps.** Add a top-level `update` key naming the first step. It works like `uninstall`: the engine starts there and runs the update steps, asking normally.
+
+```json
+{
+  "schema": 2,
+  "id": "my-tool-id-1",
+  "title": "My Tool",
+  "version": "2.0",
+  "start": "install_start",
+  "update": "update_start",
+  "uninstall": "un_start",
+  "steps": {
+    "install_start": { "type": "finish", "title": "Installed", "mark": "installed" },
+    "un_start": { "type": "finish", "title": "Removed", "mark": "uninstalled" },
+    "update_start": {
+      "type": "run",
+      "title": "Updating My Tool…",
+      "commands": [
+        { "label": "Updating", "shell": "pacman -S --noconfirm my-tool", "root": true }
+      ],
+      "on_success": "update_done",
+      "on_failure": "update_failed"
+    },
+    "update_done": { "type": "finish", "title": "Updated", "message": "My Tool is up to date.", "mark": "installed" },
+    "update_failed": { "type": "finish", "title": "Update failed", "success": false }
+  }
+}
+```
+
+- The update flow sees every saved choice and `record.set` value, plus `${previous_version}` (the `installed_version` from the record). If a `check` captures `installed_version`, that new value is written to the record; otherwise the script's written `version` (or the version the page showed) is used.
+- End with `"mark": "installed"` so the record is completed and the version is refreshed. Without it (and without a `record` step) the page keeps offering Update.
+- A custom flow may ask questions and use any step type; it is not auto-answered.
+- `update` must name an existing step. Stores older than the release that adds script updates reject the unknown key, like every other key added after their release.
+
+`hello-test-id-2` is a working example: its `version` is today's date from `today-s-version.sh`, the install flow captures it into `installed_version`, and its `update` flow rewrites the hello files. Install it once, then open its page after the date changes (or set the receipt's `installed_version` to an older date) to see **Update**.
+
 ## 7. Install records ("fingerprints" / receipts)
 
-A record is a small JSON file written by the engine: `~/.local/share/tux-store/addons/<id>.json` (`$XDG_DATA_HOME` respected). It is what makes the page say **Installed** and what the uninstall flow reads.
+A record is a small JSON file written by the engine: `~/.local/share/tux-store/addons/<id>.json` (`$XDG_DATA_HOME` respected). It is what makes the page say **Installed** and what the update and uninstall flows read.
 
 ```json
 {
@@ -431,8 +487,8 @@ A record is a small JSON file written by the engine: `~/.local/share/tux-store/a
 |---|---|---|
 | `complete` | `finish` + `mark: installed` | `false` while an install is only partly done (a `record` step ran but the flow did not finish) |
 | `installed_at` | `mark: installed` | Unix seconds |
-| `installed_version` | `mark: installed` | the variable `installed_version` if non-empty (capture it with a `check`), else the script's written `version` |
-| `vars` | `record` / `mark: installed` | snapshot of the user's choices (engine variables `last_*`, `recorded_*`, `script_id` are left out) |
+| `installed_version` | `record` / `mark: installed` | the version that was installed. `record` writes it as soon as it is known; `mark: installed` refreshes it. The value is the variable `installed_version` when non-empty (capture it with a `check`), else the script's written `version`, else the newer version the page showed when Update was pressed; an empty value never erases a known one |
+| `vars` | `record` / `mark: installed` | snapshot of the user's choices (engine variables `last_*`, `recorded_*`, `script_id`, `installed_version` and `previous_version` are left out) |
 | `values` | `record.set` | values you asked to remember |
 | `packages` | `record.packages` | pacman packages; each word must be a valid package name; duplicates are ignored |
 | `files` | `record.files` | absolute paths or `~/…`; `..` and `/` are rejected; the install **stops with an error** on a bad path |
@@ -440,6 +496,7 @@ A record is a small JSON file written by the engine: `~/.local/share/tux-store/a
 Notes:
 
 - You may use several `record` steps (e.g. after each phase); they accumulate.
+- `installed_version` is the version shown beside the installed date and the one the **Update** button compares with the script's `version`. A record without an installed version (for example one written by an older store) still loads: its version is empty, so the page shows **Run again** until the add-on is installed once more.
 - The file is written atomically, so a crash never leaves half a record.
 - Deleting the JSON by hand makes the store forget the install (the page shows **Install** again).
 - Ids are validated, so a record can never be written outside its folder.
@@ -462,18 +519,19 @@ The command runs silently, without root, with a time limit; the **last non-empty
 tux-store --check-script ~/.config/tux-store/scripts/my-tool-id-1.json
 ```
 
-Uses the store's own loader, so *valid* here means the store will load it. On a problem it prints the reason and a hint (misspelled key, missing key, unknown step type, broken JSON) and exits with code 1. When the file is valid it also lists warnings: steps nothing leads to; no `finish` with `"mark": "installed"` / `"uninstalled"`; no `uninstall`; uninstall without any `record` step in the install flow; missing description / keywords; an icon file that is not next to the JSON; and the list of commands that ask for administrator rights.
+Uses the store's own loader, so *valid* here means the store will load it. On a problem it prints the reason and a hint (misspelled key, missing key, unknown step type, broken JSON) and exits with code 1. When the file is valid it also lists warnings: steps nothing leads to; no `finish` with `"mark": "installed"` / `"uninstalled"`; no `uninstall`; an update flow that never reaches `"mark": "installed"`; uninstall without any `record` step in the install flow; missing description / keywords; an icon file that is not next to the JSON; and the list of commands that ask for administrator rights.
 
 ## 10. Checklist before you ship a script
 
 1. `uninstall` points to a step and the flow ends in `"mark": "uninstalled"`.
 2. Everything the install creates is listed in a `record` step (`files` / `packages`).
-3. Every `root` command is justified; checks never use `root`.
-4. Shell variables are used as `"$TUX_VAR_X"` (quoted), never pasted into the command.
-5. Every failure path ends in a `dialog` with `"tone": "error"` and a `Close` button.
-6. Run it: `TUX_LOG=debug ./target/debug/tux-store`, open the page, install, uninstall, check `~/.local/share/tux-store/addons/`.
-7. If it should appear in Categories, add a valid `category` or `categories` and check that page; it appears there even when `show_on_home` is `false`.
-8. The shipped files are good templates: `multimedia-codecs-id-1.json` (a choice, "only what is missing" detection, record of just the new packages, safe per-package uninstall), `hello-test-id-2.json` (all step types), `ventoy-installer-id-1.json` (Ventoy: download + extract + shortcut + file-based uninstall), `nvidia-drivers-id-1.json` (checks, choices, root, package-based uninstall).
+3. If you define `update`, it ends in `"mark": "installed"`; if you do not, the install commands are safe to run again (Update replays them with the saved answers).
+4. Every `root` command is justified; checks never use `root`.
+5. Shell variables are used as `"$TUX_VAR_X"` (quoted), never pasted into the command.
+6. Every failure path ends in a `dialog` with `"tone": "error"` and a `Close` button.
+7. Run it: `TUX_LOG=debug ./target/debug/tux-store`, open the page, install, update, uninstall, check `~/.local/share/tux-store/addons/`.
+8. If it should appear in Categories, add a valid `category` or `categories` and check that page; it appears there even when `show_on_home` is `false`.
+9. The shipped files are good templates: `multimedia-codecs-id-1.json` (a choice, "only what is missing" detection, record of just the new packages, safe per-package uninstall), `hello-test-id-2.json` (all step types, plus a date-based version and the custom update flow), `ventoy-installer-id-1.json` (Ventoy: download + extract + shortcut + file-based uninstall), `nvidia-drivers-id-1.json` (checks, choices, root, package-based uninstall).
 
 ## Screenshots (0.10.0)
 
@@ -496,7 +554,7 @@ Each item has exactly one of `file` (bare `.png`/`.jpg`/`.jpeg` name next to the
 - any command can print `TUX_PROGRESS=NN` (0–100); that line is hidden.
 The bar then moves from the previous `percent` to this command's `percent` and ends exactly there.
 
-**Logs.** Every install/uninstall that runs a command or fails saves what the console showed (colours removed, progress meters collapsed) to `~/.local/state/tux-store/logs/tux-store-<HH-MM-SS>-<YYYY-MM-DD>-<add-on title>.log` (`$XDG_STATE_HOME` respected). The path is shown on the last screen and in the console.
+**Logs.** Every install/update/uninstall that runs a command or fails saves what the console showed (colours removed, progress meters collapsed) to `~/.local/state/tux-store/logs/tux-store-<HH-MM-SS>-<YYYY-MM-DD>-<add-on title>.log` (`$XDG_STATE_HOME` respected). The path is shown on the last screen and in the console.
 
 ## Script files in a folder (instead of bash inside JSON)
 

@@ -42,8 +42,9 @@ impl Module for ScriptModule {
 
     fn on_message(&self, msg: Message) {
         match msg {
-            Message::ScriptStartRequested { id } => self.start(id, Mode::Install),
-            Message::ScriptUninstallRequested { id } => self.start(id, Mode::Uninstall),
+            Message::ScriptStartRequested { id } => self.start(id, Mode::Install, String::new()),
+            Message::ScriptUpdateRequested { id, version } => self.start(id, Mode::Update, version),
+            Message::ScriptUninstallRequested { id } => self.start(id, Mode::Uninstall, String::new()),
             Message::ScriptEvalRequested { id, confirmed } => {
                 let bus = self.bus;
                 thread::spawn(move || eval::run(bus, &id, confirmed));
@@ -64,7 +65,7 @@ impl Module for ScriptModule {
 }
 
 impl ScriptModule {
-    fn start(&self, id: String, mode: Mode) {
+    fn start(&self, id: String, mode: Mode, target_version: String) {
         if self.busy.swap(true, Ordering::SeqCst) {
             log::warn!("script {id}: another script is already running");
             return;
@@ -83,7 +84,7 @@ impl ScriptModule {
                 let outcome = match loaded {
                     Some(loaded) => {
                         log::info!("starting script {id} ({})", loaded.path.display());
-                        Session::new(bus, loaded, rx, mode).run()
+                        Session::new(bus, loaded, rx, mode, target_version).run()
                     }
                     None => {
                         log::warn!("script {id} not found or invalid");

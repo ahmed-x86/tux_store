@@ -125,9 +125,13 @@ pub fn check_named(text: &str, dir: &Path, stem: Option<&str>) -> Report {
     // ── lints ──
     let from_start = reachable(&script, &script.start);
     let from_uninstall = script.uninstall.as_deref().map(|u| reachable(&script, u));
+    let from_update = script.update.as_deref().map(|u| reachable(&script, u));
 
     let mut all: BTreeSet<&str> = from_start.clone();
     if let Some(u) = &from_uninstall {
+        all.extend(u.iter().copied());
+    }
+    if let Some(u) = &from_update {
         all.extend(u.iter().copied());
     }
     let dead: Vec<&str> = script.steps.keys().map(String::as_str).filter(|k| !all.contains(k)).collect();
@@ -146,6 +150,11 @@ pub fn check_named(text: &str, dir: &Path, stem: Option<&str>) -> Report {
             if !has_record(&script, &from_start) {
                 lines.push("⚠ the install flow has no \"record\" step: the uninstall flow will have no files or packages to remove".into());
             }
+        }
+    }
+    if let Some(u) = &from_update {
+        if !has_finish(&script, u, Mark::Installed) {
+            lines.push("⚠ the update flow never reaches a finish step with \"mark\": \"installed\" — the install record would not be completed and refreshed by the update".into());
         }
     }
     if script.description.trim().is_empty() {

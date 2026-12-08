@@ -1188,6 +1188,11 @@ pub struct Script {
     /// Entry step of the uninstall flow (needs an install record to be offered).
     #[serde(default)]
     pub uninstall: Option<String>,
+    /// Entry step of the optional update flow. When absent, an update replays
+    /// the install flow with the answers saved in the receipt, without asking
+    /// again.
+    #[serde(default)]
+    pub update: Option<String>,
     pub steps: BTreeMap<String, Step>,
 }
 
@@ -1369,6 +1374,9 @@ impl Script {
         }
         if let Some(u) = &self.uninstall {
             self.require_step(u, "uninstall")?;
+        }
+        if let Some(u) = &self.update {
+            self.require_step(u, "update")?;
         }
         for c in self.dynamic_commands() {
             self.check_command(c, false).map_err(|e| format!("version/info command: {e}"))?;
@@ -2023,6 +2031,17 @@ mod tests {
             d.buttons[0].goto = Some("nowhere".into());
         }
         assert!(s.validate().unwrap_err().contains("nowhere"));
+    }
+
+    #[test]
+    fn update_flow_is_optional_and_must_exist() {
+        let mut s = sample();
+        assert!(s.update.is_none());
+        s.validate().unwrap();
+        s.update = Some("nowhere".into());
+        assert!(s.validate().unwrap_err().contains("update"));
+        s.update = Some("b".into());
+        s.validate().unwrap();
     }
 
     #[test]

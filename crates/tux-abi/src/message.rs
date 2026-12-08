@@ -478,6 +478,14 @@ pub enum Message {
     ScriptUninstallRequested {
         id: String,
     },
+    /// Update an installed add-on package to `version` (the version the page
+    /// showed as newer). The engine uses it when the update flow finishes, so
+    /// the install record is left with the version that was actually installed.
+    ScriptUpdateRequested {
+        id: String,
+        #[serde(default)]
+        version: String,
+    },
     /// Start the interactive script with this id.
     ScriptStartRequested {
         id: String,

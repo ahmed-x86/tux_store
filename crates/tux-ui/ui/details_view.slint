@@ -442,9 +442,9 @@ export component DetailsView inherits Rectangle {
                                     Rectangle {
                                         width: 148px;
                                         height: 42px;
-                                        background: root.script-info.installed ? Theme.surface0 : Theme.blue;
+                                        background: root.script-info.update-available || !root.script-info.installed ? Theme.blue : Theme.surface0;
                                         border-color: Theme.blue;
-                                        border-width: root.script-info.installed ? 1px : 0px;
+                                        border-width: root.script-info.installed && !root.script-info.update-available ? 1px : 0px;
                                         border-radius: 21px;
                                         opacity: root.busy ? 0.5 : 1.0;
                                         TouchArea {
@@ -453,8 +453,10 @@ export component DetailsView inherits Rectangle {
                                             clicked => { root.run-script-clicked(); }
                                         }
                                         Text {
-                                            text: root.script-info.installed ? Strings.run-again : Strings.run-addon;
-                                            color: root.script-info.installed ? Theme.blue : Theme.crust;
+                                            text: root.script-info.update-available
+                                                ? Strings.update
+                                                : (root.script-info.installed ? Strings.run-again : Strings.run-addon);
+                                            color: root.script-info.update-available || !root.script-info.installed ? Theme.crust : Theme.blue;
                                             font-size: 14px;
                                             font-weight: 700;
                                             horizontal-alignment: center;

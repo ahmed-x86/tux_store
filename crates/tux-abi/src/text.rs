@@ -105,6 +105,98 @@ pub fn url_encode(s: &str) -> String {
     out
 }
 
+/// Is `latest` a newer version than `installed`?
+///
+/// Versions are compared component by component: runs of digits numerically
+/// (`1.0.9` < `1.0.10`), runs of letters case-insensitively, and a numeric
+/// component counts as newer than an alphabetic one. Separators (`.`, `-`,
+/// `_`, `+`, `~`, spaces…) separate components and are otherwise ignored, so
+/// `v1.2.0` equals `1.2.0`, `1.2` equals `1.2.0`, and `1.2.0-1` is newer than
+/// `1.2.0`. A missing component counts as zero. When neither side contains a
+/// digit, alphabetic components are compared as text. An empty string is
+/// never newer.
+pub fn is_newer_version(installed: &str, latest: &str) -> bool {
+    #[derive(PartialEq, Eq)]
+    enum Part {
+        Num(String),
+        Text(String),
+    }
+
+    fn strip_v(s: &str) -> &str {
+        s.trim()
+            .strip_prefix(|c| c == 'v' || c == 'V')
+            .filter(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+            .unwrap_or_else(|| s.trim())
+    }
+
+    fn parts(s: &str) -> Vec<Part> {
+        let mut out = Vec::new();
+        let mut it = s.chars().peekable();
+        while let Some(&c) = it.peek() {
+            if c.is_ascii_digit() {
+                let mut n = String::new();
+                while let Some(&d) = it.peek().filter(|d| d.is_ascii_digit()) {
+                    n.push(d);
+                    it.next();
+                }
+                out.push(Part::Num(n));
+            } else if c.is_ascii_alphabetic() {
+                let mut t = String::new();
+                while let Some(&a) = it.peek().filter(|a| a.is_ascii_alphabetic()) {
+                    t.push(a.to_ascii_lowercase());
+                    it.next();
+                }
+                out.push(Part::Text(t));
+            } else {
+                it.next();
+            }
+        }
+        out
+    }
+
+    fn cmp_part(a: &Part, b: &Part) -> std::cmp::Ordering {
+        use std::cmp::Ordering;
+        match (a, b) {
+            (Part::Num(a), Part::Num(b)) => {
+                let a = a.trim_start_matches('0');
+                let b = b.trim_start_matches('0');
+                a.len().cmp(&b.len()).then_with(|| a.cmp(b))
+            }
+            (Part::Text(a), Part::Text(b)) => a.cmp(b),
+            // A number is newer than a word ("1.0.1" > "1.0-rc").
+            (Part::Num(_), Part::Text(_)) => Ordering::Greater,
+            (Part::Text(_), Part::Num(_)) => Ordering::Less,
+        }
+    }
+
+    let installed = installed.trim();
+    let latest = latest.trim();
+    if installed.is_empty() || latest.is_empty() || installed.eq_ignore_ascii_case(latest) {
+        return false;
+    }
+    let a = parts(strip_v(installed));
+    let b = parts(strip_v(latest));
+    if a.is_empty() || b.is_empty() {
+        // No digits at all: fall back to a plain text comparison.
+        return latest.to_lowercase() > installed.to_lowercase();
+    }
+    let mut i = 0;
+    while i < a.len() && i < b.len() {
+        match cmp_part(&a[i], &b[i]) {
+            std::cmp::Ordering::Equal => i += 1,
+            std::cmp::Ordering::Less => return true,
+            std::cmp::Ordering::Greater => return false,
+        }
+    }
+    // One side ended: trailing zero components do not make a version newer.
+    let rest = if i < a.len() { &a[i..] } else { &b[i..] };
+    let rest_is_new = rest.iter().any(|p| match p {
+        Part::Num(n) => n.bytes().any(|b| b != b'0'),
+        Part::Text(t) => !t.is_empty(),
+    });
+    rest_is_new && i < b.len()
+}
+
 /// Remove ANSI escape sequences (`ESC [ ... final-byte`) from terminal output.
 pub fn strip_ansi(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -169,6 +261,25 @@ mod tests {
     #[test]
     fn ansi() {
         assert_eq!(strip_ansi("\u{1b}[1mhi\u{1b}[0m"), "hi");
+    }
+
+    #[test]
+    fn version_comparison() {
+        assert!(is_newer_version("1.0.0", "1.0.1"));
+        assert!(is_newer_version("1.0.9", "1.0.10"));
+        assert!(is_newer_version("v1.2.3", "1.3"));
+        assert!(is_newer_version("1.2", "v1.2.1"));
+        assert!(is_newer_version("2024.09", "2024.10"));
+        assert!(is_newer_version("1.0.1-1", "1.0.2"));
+        assert!(is_newer_version("unknown", "2.0"));
+        assert!(!is_newer_version("1.0.1", "1.0.0"));
+        assert!(!is_newer_version("1.0", "1.0.0"));
+        assert!(!is_newer_version("1.0.1-1", "1.0.1"));
+        assert!(!is_newer_version("2.0", "unknown"));
+        assert!(!is_newer_version("", "2.0"));
+        assert!(!is_newer_version("1.0", ""));
+        assert!(!is_newer_version("unknown", "UNKNOWN"));
+        assert!(!is_newer_version("1.0-rc1", "1.0"));
     }
 
     #[test]

@@ -57,6 +57,7 @@ enum CheckOutcome {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Mode {
     Install,
+    Update,
     Uninstall,
 }
 
@@ -71,6 +72,9 @@ pub struct Session {
     seq: u64,
     /// Overall progress of the add-on, 0.0–1.0; never goes backwards.
     progress: f64,
+    /// The newer version the page showed when the user pressed Update. Used
+    /// when the flow finishes without capturing `installed_version` itself.
+    target_version: String,
 }
 
 fn clip(s: &str, max: usize) -> String {
@@ -85,14 +89,21 @@ fn clip(s: &str, max: usize) -> String {
 }
 
 impl Session {
-    pub fn new(bus: Bus, loaded: LoadedScript, rx: Receiver<InputMsg>, mode: Mode) -> Self {
+    pub fn new(bus: Bus, loaded: LoadedScript, rx: Receiver<InputMsg>, mode: Mode, target_version: String) -> Self {
         let mut vars = loaded.script.vars.clone();
-        if mode == Mode::Uninstall {
-            // The uninstall flow sees what the install chose and recorded.
+        if matches!(mode, Mode::Uninstall | Mode::Update) {
+            // Uninstall and update see what the install chose and recorded.
+            // An update reuses those answers instead of asking them again.
             if let Some(r) = receipt::load(&loaded.script.id) {
                 vars.extend(r.vars.clone());
                 vars.extend(r.values.clone());
-                vars.insert("installed_version".into(), r.installed_version.clone());
+                if mode == Mode::Uninstall {
+                    vars.insert("installed_version".into(), r.installed_version.clone());
+                } else {
+                    // The flow may capture the newly installed version in
+                    // `installed_version`; keep the old one for comparison.
+                    vars.insert("previous_version".into(), r.installed_version.clone());
+                }
                 vars.insert("recorded_packages".into(), r.packages.join(" "));
                 vars.insert("recorded_files".into(), r.files.join("\n"));
             }
@@ -102,19 +113,24 @@ impl Session {
         // The log of this run: `tux-store-<time>-<date>-<add-on name>.log`.
         let stamp = clock::now();
         let s = &loaded.script;
+        let action = match mode {
+            Mode::Install => "install",
+            Mode::Update => "update",
+            Mode::Uninstall => "uninstall",
+        };
         let header = format!(
             "Tux Store {} — add-on log\nAdd-on  : {} ({})\nAction  : {}\nOrigin  : {}\nStarted : {}\n{}\n",
             env!("CARGO_PKG_VERSION"),
             s.title,
             s.id,
-            if mode == Mode::Install { "install" } else { "uninstall" },
+            action,
             if loaded.origin == Origin::User { "user script" } else { "shipped with the store" },
             stamp.pretty(),
             "-".repeat(60),
         );
         let log = LogFile::new(tux_abi::paths::logs_dir(), &stamp, &logfile::safe_name(&s.title, &s.id), header);
         let out = Arc::new(Output::new(bus, log));
-        Session { bus, out, mode, loaded, vars, rx, seq: 0, progress: 0.0 }
+        Session { bus, out, mode, loaded, vars, rx, seq: 0, progress: 0.0, target_version }
     }
 
     /// Runs to completion. `Some(success)`, or `None` when the host shut down.
@@ -143,6 +159,12 @@ impl Session {
         }
         let mut cur = match self.mode {
             Mode::Install => self.loaded.script.start.clone(),
+            Mode::Update => self
+                .loaded
+                .script
+                .update
+                .clone()
+                .unwrap_or_else(|| self.loaded.script.start.clone()),
             Mode::Uninstall => match self.loaded.script.uninstall.clone() {
                 Some(u) => u,
                 None => return self.fail_screen("Cannot uninstall", "This add-on package has no uninstall flow."),
@@ -154,10 +176,34 @@ impl Session {
             };
             log::debug!("script {}: step {cur}", self.loaded.script.id);
             let next = match step {
-                Step::Dialog(d) => self.dialog(&d)?,
-                Step::Choice(c) => self.choice(&c)?,
-                Step::TextInput(t) => self.text_input(&t)?,
-                Step::PathPicker(p) => self.path_picker(&p)?,
+                Step::Dialog(d) => {
+                    if self.replaying() {
+                        self.replay_dialog(&d)
+                    } else {
+                        self.dialog(&d)?
+                    }
+                }
+                Step::Choice(c) => {
+                    if self.replaying() {
+                        self.replay_choice(&c)
+                    } else {
+                        self.choice(&c)?
+                    }
+                }
+                Step::TextInput(t) => {
+                    if self.replaying() {
+                        self.replay_input(&t.title, t.store_as.as_str(), t.rules().skippable, t.default.as_deref(), &t.next)
+                    } else {
+                        self.text_input(&t)?
+                    }
+                }
+                Step::PathPicker(p) => {
+                    if self.replaying() {
+                        self.replay_input(&p.title, p.store_as.as_str(), p.rules().skippable, p.default.as_deref(), &p.next)
+                    } else {
+                        self.path_picker(&p)?
+                    }
+                }
                 Step::Check(c) => self.check(&c),
                 Step::Run(r) => self.run_step(&r),
                 Step::Branch(b) => {
@@ -397,6 +443,147 @@ impl Session {
             (Some(g), _) => Next::Goto(g.clone()),
             _ => Next::Exit,
         }
+    }
+
+    // ───────────────────────── update replay ─────────────────────────
+
+    /// An update without an explicit `update` step replays the install flow:
+    /// every question is answered from the install receipt instead of asking.
+    fn replaying(&self) -> bool {
+        self.mode == Mode::Update && self.loaded.script.update.is_none()
+    }
+
+    /// Continue through a dialog: its primary button, else the first button
+    /// that goes somewhere (a "Cancel" that exits is only used when nothing
+    /// else exists).
+    fn replay_dialog(&mut self, d: &DialogStep) -> Next {
+        let idx = d
+            .buttons
+            .iter()
+            .position(|b| b.style == ButtonStyle::Primary && b.goto.is_some())
+            .or_else(|| d.buttons.iter().position(|b| b.goto.is_some()))
+            .unwrap_or(0);
+        let Some(b) = d.buttons.get(idx).cloned() else {
+            return Next::Exit;
+        };
+        self.out.note(&format!(
+            "[update] {} → {} (install flow replay)",
+            self.txt(&d.title),
+            self.txt(&b.label)
+        ));
+        self.press(&b)
+    }
+
+    /// Replay a choice with the value saved in the receipt. A value that no
+    /// longer exists falls back to `default`, then to the first option; a
+    /// `multiple` choice keeps the saved values that still exist.
+    fn replay_choice(&mut self, c: &ChoiceStep) -> Next {
+        let visible: Vec<usize> = c
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.visible_if.as_ref().map_or(true, |w| eval(w, &self.vars)))
+            .map(|(i, _)| i)
+            .collect();
+        let title = self.txt(&c.title);
+        let saved = self.vars.get(&c.store_as).cloned().unwrap_or_default();
+        let skipped = self.vars.get(&skipped_var_name(&c.store_as)).is_some_and(|v| v == "true");
+
+        if c.skippable && (skipped || saved.is_empty()) {
+            self.store_answer(&c.store_as, "", true, true);
+            self.out.note(&format!("[update] {title}: {} skipped (saved answer)", c.store_as));
+            return Next::Goto(c.next.clone());
+        }
+
+        if c.multiple {
+            let mut wanted: Vec<String> = saved.split_whitespace().map(str::to_string).collect();
+            if wanted.is_empty() {
+                if let Some(d) = &c.default {
+                    wanted = self.txt(d).split_whitespace().map(str::to_string).collect();
+                }
+            }
+            let mut picked: Vec<usize> = visible
+                .iter()
+                .copied()
+                .filter(|&i| wanted.iter().any(|w| *w == c.options[i].value))
+                .collect();
+            // A saved selection can be smaller than `min_select` (an option
+            // was removed): add the first remaining options so the replay can
+            // go on, exactly as a fresh install would have to.
+            if (picked.len() as u32) < c.min_select {
+                for &i in &visible {
+                    if !picked.contains(&i) {
+                        picked.push(i);
+                        if picked.len() as u32 >= c.min_select {
+                            break;
+                        }
+                    }
+                }
+            }
+            let joined = picked
+                .iter()
+                .map(|&i| c.options[i].value.as_str())
+                .collect::<Vec<_>>()
+                .join(" ");
+            self.store_answer(&c.store_as, &joined, c.skippable, joined.is_empty());
+            for &i in &picked {
+                for (k, v) in &c.options[i].set {
+                    let v = interpolate(v, &self.vars);
+                    self.vars.insert(k.clone(), clip(&v, MAX_VAR_LEN));
+                }
+            }
+            self.out.note(&format!("[update] {title}: {} = {joined:?} (saved answer)", c.store_as));
+            return Next::Goto(c.next.clone());
+        }
+
+        let default = c.default.as_ref().map(|d| self.txt(d));
+        let picked = visible
+            .iter()
+            .copied()
+            .find(|&i| c.options[i].value == saved)
+            .or_else(|| {
+                default
+                    .as_deref()
+                    .and_then(|d| visible.iter().copied().find(|&i| c.options[i].value == d))
+            })
+            .or_else(|| visible.first().copied());
+        let Some(i) = picked else {
+            self.store_answer(&c.store_as, "", c.skippable, c.skippable);
+            self.out.note(&format!("[update] {title}: no option left, continuing"));
+            return Next::Goto(c.next.clone());
+        };
+        let opt = c.options[i].clone();
+        self.store_answer(&c.store_as, &opt.value, c.skippable, false);
+        for (k, v) in &opt.set {
+            let v = interpolate(v, &self.vars);
+            self.vars.insert(k.clone(), clip(&v, MAX_VAR_LEN));
+        }
+        self.out.note(&format!("[update] {title}: {} = {:?} (saved answer)", c.store_as, opt.value));
+        Next::Goto(opt.goto.clone().unwrap_or_else(|| c.next.clone()))
+    }
+
+    /// Replay a text or path field with the answer saved in the receipt.
+    fn replay_input(&mut self, title: &str, store_as: &str, skippable: bool, default: Option<&str>, next: &str) -> Next {
+        let title = self.txt(title);
+        let saved = self.vars.get(store_as).cloned();
+        let skipped = self.vars.get(&skipped_var_name(store_as)).is_some_and(|v| v == "true");
+        let value = match saved.as_deref() {
+            Some(v) if !v.is_empty() && !skipped => v.to_string(),
+            Some(_) if skippable => {
+                self.store_answer(store_as, "", true, true);
+                self.out.note(&format!("[update] {title}: {store_as} skipped (saved answer)"));
+                return Next::Goto(next.to_string());
+            }
+            _ => default.map(|d| self.txt(d)).unwrap_or_default(),
+        };
+        if value.is_empty() && skippable {
+            self.store_answer(store_as, "", true, true);
+            self.out.note(&format!("[update] {title}: {store_as} skipped (saved answer)"));
+        } else {
+            self.store_answer(store_as, &value, skippable, false);
+            self.out.note(&format!("[update] {title}: {store_as} = {value:?} (saved answer)"));
+        }
+        Next::Goto(next.to_string())
     }
 
     fn dialog(&mut self, d: &DialogStep) -> Option<Next> {
@@ -730,10 +917,29 @@ impl Session {
         self.vars
             .iter()
             .filter(|(k, _)| {
-                !k.starts_with("last_") && !k.starts_with("recorded_") && k.as_str() != "script_id" && k.as_str() != "installed_version"
+                !k.starts_with("last_")
+                    && !k.starts_with("recorded_")
+                    && k.as_str() != "script_id"
+                    && k.as_str() != "installed_version"
+                    && k.as_str() != "previous_version"
             })
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect()
+    }
+
+    /// The version this run installed, when it is known: the variable a
+    /// `check` captured, else the script's written `version`, else the newer
+    /// version the page sent with the update request.
+    fn known_installed_version(&self) -> Option<String> {
+        if let Some(v) = self.vars.get("installed_version").map(|v| v.trim()).filter(|v| !v.is_empty()) {
+            return Some(v.to_string());
+        }
+        let written = self.loaded.script.version.fixed();
+        if !written.trim().is_empty() {
+            return Some(written);
+        }
+        let target = self.target_version.trim();
+        (!target.is_empty()).then(|| target.to_string())
     }
 
     fn record(&mut self, r: &RecordStep) -> Result<(), String> {
@@ -743,6 +949,10 @@ impl Session {
             let v = clip(&interpolate(v, &self.vars), MAX_VAR_LEN);
             self.vars.insert(k.clone(), v.clone());
             rc.values.insert(k.clone(), v);
+        }
+        // After `set`: a step may store `installed_version` there.
+        if let Some(v) = self.known_installed_version() {
+            rc.installed_version = v;
         }
         for p in &r.packages {
             for word in interpolate(p, &self.vars).split_whitespace() {
@@ -775,12 +985,10 @@ impl Session {
                 rc.complete = true;
                 rc.installed_at = receipt::now();
                 rc.script_version = self.loaded.script.version.fixed();
-                rc.installed_version = self
-                    .vars
-                    .get("installed_version")
-                    .cloned()
-                    .filter(|v| !v.is_empty())
-                    .unwrap_or_else(|| self.loaded.script.version.fixed());
+                // Never erase a version we already knew with an empty one.
+                if let Some(v) = self.known_installed_version() {
+                    rc.installed_version = v;
+                }
                 rc.vars = self.snapshot_vars();
                 receipt::save(&rc).map_err(|e| e.to_string())
             }
@@ -1067,6 +1275,33 @@ mod tests {
         })
     }
 
+    /// An update run that knows the newer version the page showed.
+    fn play_update(json: &str, target: &str, answer: impl Fn(&ScriptViewData) -> (usize, Option<usize>) + Send + 'static) -> (Option<bool>, Vec<Message>) {
+        play_impl_version(
+            json,
+            Origin::System,
+            Mode::Update,
+            target.to_string(),
+            move |v| {
+                let (button, selected) = answer(v);
+                (button, selected, Vec::new(), String::new())
+            },
+            |_| None,
+        )
+    }
+
+    /// Where the install records of the tests go (never the real `~/.local/share`).
+    fn isolate_data() -> PathBuf {
+        static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        DIR.get_or_init(|| {
+            let d = std::env::temp_dir().join(format!("tux-engine-data-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&d);
+            std::env::set_var("XDG_DATA_HOME", &d);
+            d
+        })
+        .clone()
+    }
+
     /// Where the logs of the tests go (never the real `~/.local/state`).
     fn isolate_logs() -> PathBuf {
         static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
@@ -1113,6 +1348,20 @@ mod tests {
     where
         E: Fn(&ScriptViewData) -> Option<String> + Send + 'static,
     {
+        play_impl_version(json, origin, mode, String::new(), answer, edits)
+    }
+
+    fn play_impl_version<E>(
+        json: &str,
+        origin: Origin,
+        mode: Mode,
+        target_version: String,
+        answer: impl Fn(&ScriptViewData) -> (usize, Option<usize>, Vec<usize>, String) + Send + 'static,
+        edits: E,
+    ) -> (Option<bool>, Vec<Message>)
+    where
+        E: Fn(&ScriptViewData) -> Option<String> + Send + 'static,
+    {
         isolate_logs();
         let log: &'static Log = Box::leak(Box::new(Mutex::new(Vec::new())));
         let api = HostApi { abi_version: 1, log_level: 0, ctx: log as *const Log as *mut c_void, publish, log: nolog };
@@ -1143,7 +1392,7 @@ mod tests {
                 }
             })
         };
-        let result = Session::new(Bus::new(api), loaded, rx, mode).run();
+        let result = Session::new(Bus::new(api), loaded, rx, mode, target_version).run();
         done.store(true, Ordering::SeqCst);
         ui.join().unwrap();
         let msgs = log.lock().unwrap().clone();
@@ -1209,9 +1458,7 @@ mod tests {
 
     #[test]
     fn install_leaves_a_record_and_uninstall_uses_and_removes_it() {
-        let dir = std::env::temp_dir().join(format!("tux-engine-data-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::env::set_var("XDG_DATA_HOME", &dir);
+        isolate_data();
         let json = r#"{"schema":2,"id":"rec-test-1","title":"Rec","version":"1.0","start":"go","uninstall":"bye",
           "vars":{"choice":"blue"},
           "steps":{
@@ -1235,7 +1482,79 @@ mod tests {
         assert_eq!(res, Some(true));
         assert_eq!(titles(&msgs), ["Removed blue|pkg-a pkg-b|v7"]);
         assert!(tux_abi::receipt::load("rec-test-1").is_none(), "record removed after uninstall");
-        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn update_replays_the_install_flow_with_saved_answers() {
+        isolate_data();
+        let mut rc = Receipt {
+            id: "upd-test-1".into(),
+            title: "Upd".into(),
+            installed_version: "1.0".into(),
+            complete: true,
+            ..Default::default()
+        };
+        rc.vars.insert("driver".into(), "saved".into());
+        rc.vars.insert("answer".into(), "typed answer".into());
+        receipt::save(&rc).unwrap();
+
+        let json = r#"{
+          "schema":2,"id":"upd-test-1","title":"Upd","version":"2.0",
+          "vars":{"driver":"default","answer":""},
+          "start":"welcome",
+          "steps":{
+            "welcome":{"type":"dialog","title":"Welcome","buttons":[
+              {"label":"Cancel","style":"secondary","exit":true},
+              {"label":"Install","style":"primary","goto":"pick"}]},
+            "pick":{"type":"choice","title":"Pick","store_as":"driver","next":"type",
+              "options":[{"value":"default","label":"Default"},{"value":"saved","label":"Saved"}]},
+            "type":{"type":"text_input","title":"Type","store_as":"answer","next":"work"},
+            "work":{"type":"run","title":"Working","commands":[
+              {"label":"echo","shell":"printf '%s|%s' \"$TUX_VAR_DRIVER\" \"$TUX_VAR_ANSWER\""}],
+              "on_success":"remember"},
+            "remember":{"type":"record","next":"done"},
+            "done":{"type":"finish","title":"Updated","mark":"installed"}
+          }}"#;
+        let (res, msgs) = play_update(json, "2.0", |v| {
+            assert_eq!(v.title, "Updated", "the replay must not ask any question again");
+            (0, None)
+        });
+        assert_eq!(res, Some(true));
+        let out: String = msgs.iter().filter_map(|m| match m { Message::ScriptOutput { text } => Some(text.as_str()), _ => None }).collect();
+        assert!(out.contains("saved|typed answer"), "output was: {out:?}");
+        let rc = receipt::load("upd-test-1").unwrap();
+        assert_eq!(rc.installed_version, "2.0", "the update records the new version");
+        assert!(rc.complete);
+    }
+
+    #[test]
+    fn explicit_update_flow_runs_its_own_steps() {
+        isolate_data();
+        let mut rc = Receipt {
+            id: "upd-test-2".into(),
+            title: "Upd2".into(),
+            installed_version: "1.0".into(),
+            complete: true,
+            ..Default::default()
+        };
+        rc.vars.insert("kept".into(), "yes".into());
+        receipt::save(&rc).unwrap();
+
+        let json = r#"{
+          "schema":2,"id":"upd-test-2","title":"Upd2","version":"3.0","start":"install","update":"up",
+          "steps":{
+            "install":{"type":"run","title":"Fresh install","commands":[{"label":"wrong","shell":"exit 1"}],"on_success":"end"},
+            "up":{"type":"run","title":"Updating","commands":[
+              {"label":"echo","shell":"printf 'update|%s|%s' \"$TUX_VAR_KEPT\" \"$TUX_VAR_PREVIOUS_VERSION\""}],
+              "on_success":"end"},
+            "end":{"type":"finish","title":"Updated","mark":"installed"}
+          }}"#;
+        let (res, msgs) = play_update(json, "3.0", |_| (0, None));
+        assert_eq!(res, Some(true));
+        let out: String = msgs.iter().filter_map(|m| match m { Message::ScriptOutput { text } => Some(text.as_str()), _ => None }).collect();
+        assert!(out.contains("update|yes|1.0"), "output was: {out:?}");
+        assert!(!titles(&msgs).contains(&"Fresh install".to_string()));
+        assert_eq!(receipt::load("upd-test-2").unwrap().installed_version, "3.0");
     }
 
     #[test]

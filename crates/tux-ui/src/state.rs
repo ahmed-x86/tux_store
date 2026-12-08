@@ -507,6 +507,28 @@ enum ValuesState {
     Done,
 }
 
+/// The newer version of an add-on page, when the page knows one: the written
+/// `version`, or the value its command computed. `None` keeps the button on
+/// "Run again" (nothing newer, not installed, or not computed yet).
+fn update_version(info: &ScriptInfo, values: &ScriptValues, state: ValuesState) -> Option<String> {
+    if !info.installed || info.installed_version.trim().is_empty() {
+        return None;
+    }
+    let latest = if info.version_dynamic {
+        if state != ValuesState::Done {
+            return None;
+        }
+        values.version.clone()?
+    } else {
+        let v = info.version.trim();
+        if v.is_empty() {
+            return None;
+        }
+        v.to_string()
+    };
+    tux_abi::text::is_newer_version(&info.installed_version, &latest).then_some(latest)
+}
+
 struct ScriptPage {
     id: String,
     info: ScriptInfo,
@@ -1619,10 +1641,14 @@ impl State {
         self.open_package(pkg, false);
     }
 
-    /// "Run script" on a script's page.
+    /// "Run script" on a script's page. When the page knows that a newer
+    /// version is available, the same button is the "Update" action.
     pub fn run_current_script(&mut self) {
         if let Some(cur) = self.current.clone().filter(|c| c.repo == "script") {
-            self.start_script(cur.name);
+            match self.script_update_version() {
+                Some(version) => self.run_script(cur.name, false, Some(version)),
+                None => self.start_script(cur.name),
+            }
         }
     }
 
@@ -1752,6 +1778,11 @@ impl State {
             String::new()
         };
 
+        // The Run button becomes Update only when the newest known version is
+        // strictly newer than the one in the install record. A dynamic version
+        // that has not been computed yet cannot be judged (no Update).
+        let update_available = update_version(i, v, st).is_some();
+
         ui.set_current_script_info(UiScriptInfo {
             loaded: true,
             author: if i.author.is_empty() {
@@ -1798,6 +1829,7 @@ impl State {
             installed_text: installed_text.into(),
             can_uninstall: i.can_uninstall,
             needs_confirm: st == ValuesState::NeedsConfirm,
+            update_available,
         });
 
         // The header: version text and the green "Installed" pill.
@@ -1810,15 +1842,21 @@ impl State {
     /// "Uninstall" on an installed add-on package's page.
     pub fn uninstall_current_script(&mut self) {
         if let Some(cur) = self.current.clone().filter(|c| c.repo == "script") {
-            self.run_script(cur.name, true);
+            self.run_script(cur.name, true, None);
         }
     }
 
-    fn start_script(&mut self, id: String) {
-        self.run_script(id, false);
+    /// The newer version of the open add-on, when the page knows one.
+    fn script_update_version(&self) -> Option<String> {
+        let page = self.script_page.as_ref()?;
+        update_version(&page.info, &page.values, page.state)
     }
 
-    fn run_script(&mut self, id: String, uninstall: bool) {
+    fn start_script(&mut self, id: String) {
+        self.run_script(id, false, None);
+    }
+
+    fn run_script(&mut self, id: String, uninstall: bool, update_version: Option<String>) {
         let Some(ui) = self.ui.upgrade() else { return };
         if self.script_running || ui.get_current_install().phase == OpPhase::Running {
             return;
@@ -1834,6 +1872,8 @@ impl State {
         ui.set_script_progress_label("".into());
         if uninstall {
             self.bus.publish(&Message::ScriptUninstallRequested { id });
+        } else if let Some(version) = update_version {
+            self.bus.publish(&Message::ScriptUpdateRequested { id, version });
         } else {
             self.bus.publish(&Message::ScriptStartRequested { id });
         }
@@ -3160,5 +3200,48 @@ mod date_tests {
         assert_eq!(ymd(0), "1970-01-01");
         assert_eq!(ymd(1_000_000_000), "2001-09-09");
         assert_eq!(ymd(1_793_664_000), "2026-11-03");
+    }
+}
+
+#[cfg(test)]
+mod update_tests {
+    use super::{update_version, ScriptInfo, ScriptValues, ValuesState};
+
+    fn installed(version: &str) -> ScriptInfo {
+        ScriptInfo {
+            installed: true,
+            installed_version: version.into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn only_a_strictly_newer_version_is_an_update() {
+        // A written version keeps the old behaviour: compare it directly.
+        let mut info = installed("1.2");
+        info.version = "1.3".into();
+        assert_eq!(update_version(&info, &ScriptValues::default(), ValuesState::Static).as_deref(), Some("1.3"));
+        info.version = "1.2".into();
+        assert_eq!(update_version(&info, &ScriptValues::default(), ValuesState::Static), None);
+        info.version = "1.1".into();
+        assert_eq!(update_version(&info, &ScriptValues::default(), ValuesState::Static), None);
+    }
+
+    #[test]
+    fn a_dynamic_version_is_used_only_after_its_command_ran() {
+        let mut info = installed("1.2");
+        info.version_dynamic = true;
+        // The command has not produced a value yet: keep "Run again".
+        assert_eq!(update_version(&info, &ScriptValues::default(), ValuesState::Static), None);
+        assert_eq!(update_version(&info, &ScriptValues::default(), ValuesState::Calculating), None);
+        let values = ScriptValues { version: Some("1.3".into()), ..Default::default() };
+        assert_eq!(update_version(&info, &values, ValuesState::Done).as_deref(), Some("1.3"));
+        // A script that is not installed never shows Update.
+        info.installed = false;
+        assert_eq!(update_version(&info, &values, ValuesState::Done), None);
+        // An empty install record cannot be compared.
+        let mut unknown = installed("");
+        unknown.version = "1.3".into();
+        assert_eq!(update_version(&unknown, &ScriptValues::default(), ValuesState::Static), None);
     }
 }
