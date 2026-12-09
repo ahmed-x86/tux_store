@@ -2,7 +2,7 @@
 
 use crate::{
     UiAddon, UiDowngrade, UiMetaMember, UiPackage, UiPackageDependency, UiPackageDetails,
-    UiScriptButton, UiScriptOption, UiScriptView, UiSpecialCase, UiTaxonomyEntry, UiUpdate,
+    UiScriptButton, UiScriptOption, UiScriptView, UiSpecialCase, UiTaxonomyEntry,
 };
 use slint::{Image, ModelRc, VecModel};
 use std::rc::Rc;
@@ -10,7 +10,7 @@ use tux_abi::text::{format_size, prettify_name};
 use tux_abi::script::{ButtonStyle, InputKind, Tone};
 use tux_abi::{
     DowngradeEntry, MetaMember, Package, PackageDetails, ScriptViewData, SpecialCase,
-    TaxonomyEntry, UpdateEntry,
+    TaxonomyEntry,
 };
 
 pub fn to_ui(p: &Package, icon: Option<&Image>) -> UiPackage {
@@ -146,14 +146,6 @@ pub fn special(s: Option<SpecialCase>) -> UiSpecialCase {
         type_name: sc.kind.as_str().into(),
         items: ModelRc::new(VecModel::from(items)),
         is_addon_for: sc.addon_for.unwrap_or_default().into(),
-    }
-}
-
-pub fn update(u: &UpdateEntry) -> UiUpdate {
-    UiUpdate {
-        name: u.name.as_str().into(),
-        old_version: u.old_version.as_str().into(),
-        new_version: u.new_version.as_str().into(),
     }
 }
 

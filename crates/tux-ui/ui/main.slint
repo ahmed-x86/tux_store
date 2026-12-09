@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
-         UiInstallState, UiAddon, UiSpecialCase, UiUpdate, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
+         UiInstallState, UiAddon, UiSpecialCase, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
          UiTaxonomyEntry, UiEngineOption } from "types.slint";
 import { TabButton, TopBar, ConsoleOverlay, ScriptDialog, DowngradeDialog,
          VScrollBar, ToTopButton, MenuRow, UnsupportedState } from "components.slint";
@@ -16,7 +16,7 @@ import { BrowseView } from "browse_view.slint";
 
 // Everything Rust needs to name must be re-exported from the main file.
 export { Theme, Strings, AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
-         UiInstallState, UiAddon, UiSpecialCase, UiUpdate, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
+         UiInstallState, UiAddon, UiSpecialCase, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
          UiTaxonomyEntry, UiEngineOption }
 
 export component MainWindow inherits Window {
@@ -51,7 +51,7 @@ export component MainWindow inherits Window {
     in property <int> installed-total;
     in property <bool> installed-loading;
     in property <bool> installed-has-more;
-    in property <[UiUpdate]> updates;
+    in property <[UiPackage]> updates;
     in property <bool> updates-loading;
     in property <string> updates-status;
 
@@ -181,6 +181,7 @@ export component MainWindow inherits Window {
     callback home-icons-needed(int, int, int);
     callback search-icons-needed(int, int);
     callback installed-icons-needed(int, int);
+    callback updates-icons-needed(int, int);
     callback browse-icons-needed(int, int);
     callback addons-icons-needed(int, int);
     callback browse-icon-needed(string);
@@ -390,9 +391,12 @@ export component MainWindow inherits Window {
             status: root.updates-status;
             can-update: root.can-update;
             install-state: root.current-install;
+            refresh-tick: root.icon-refresh-tick;
             refresh => { root.refresh-updates(); }
             upgrade-all => { root.upgrade-all(); }
             show-console => { root.show-console = true; }
+            app-clicked(p) => { root.app-clicked(p); }
+            icons-needed(first, last) => { root.updates-icons-needed(first, last); }
         }
 
         if root.active-tab == 2 : InstalledTab {

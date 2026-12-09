@@ -747,6 +747,10 @@ export component ScreenshotViewer inherits Rectangle {
 export component AppCard inherits Rectangle {
     in property <UiPackage> pkg;
     in property <int> accent-idx;
+    // When set, the version line reads "old → new" (Updates tab).
+    in property <string> old-version: "";
+    // Overrides the status line, e.g. "Update" on an update card.
+    in property <string> action-label: "";
     callback clicked();
 
     background: ta.has-hover ? Theme.surface1 : Theme.surface0;
@@ -797,17 +801,22 @@ export component AppCard inherits Rectangle {
                 overflow: elide;
             }
             Text {
-                text: root.pkg.repo + " • " + root.pkg.version;
+                text: (root.pkg.repo != "" ? root.pkg.repo + " • " : "")
+                    + (root.old-version != "" ? root.old-version + "  →  " + root.pkg.version : root.pkg.version);
                 color: Theme.overlay1;
                 font-size: 11px;
                 horizontal-alignment: center;
                 overflow: elide;
             }
             Text {
-                text: root.pkg.repo == "script" ? (root.pkg.installed ? Strings.badge-installed-addon : Strings.badge-addon)
-                    : (root.pkg.installed ? Strings.badge-installed : Strings.badge-not-installed);
-                color: root.pkg.repo == "script" ? (root.pkg.installed ? Theme.green : Theme.mauve)
-                    : (root.pkg.installed ? Theme.green : Theme.overlay0);
+                text: root.action-label != ""
+                    ? root.action-label
+                    : (root.pkg.repo == "script" ? (root.pkg.installed ? Strings.badge-installed-addon : Strings.badge-addon)
+                        : (root.pkg.installed ? Strings.badge-installed : Strings.badge-not-installed));
+                color: root.action-label != ""
+                    ? Theme.blue
+                    : (root.pkg.repo == "script" ? (root.pkg.installed ? Theme.green : Theme.mauve)
+                        : (root.pkg.installed ? Theme.green : Theme.overlay0));
                 font-size: 11px;
                 font-weight: 700;
                 horizontal-alignment: center;
@@ -1505,6 +1514,8 @@ export component PackageGrid inherits Flickable {
     in property <bool> has-more: false;
     in property <string> empty-text: "";
     in property <int> refresh-tick: 0;
+    // Updates tab: show "old → new" and an Update label on each card.
+    in property <bool> update-mode: false;
     callback app-clicked(UiPackage);
     callback more-clicked();
     callback icons-needed(int, int);
@@ -1545,6 +1556,8 @@ export component PackageGrid inherits Flickable {
         width: root.card-w;
         height: root.card-h;
         pkg: pkg;
+        old-version: root.update-mode ? pkg.installed-version : "";
+        action-label: root.update-mode ? Strings.update : "";
         accent-idx: idx;
         clicked => { root.app-clicked(pkg); }
     }

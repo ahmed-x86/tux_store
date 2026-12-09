@@ -147,6 +147,9 @@ fn wire(ui: &MainWindow) {
     ui.on_installed_icons_needed(|first, last| {
         with_state(|st| st.installed_icons_needed(first, last));
     });
+    ui.on_updates_icons_needed(|first, last| {
+        with_state(|st| st.updates_icons_needed(first, last));
+    });
     ui.on_browse_icons_needed(|first, last| {
         with_state(|st| st.browse_icons_needed(first, last));
     });

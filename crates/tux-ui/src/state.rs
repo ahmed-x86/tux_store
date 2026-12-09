@@ -416,7 +416,7 @@ pub struct State {
     suggestions: Rc<VecModel<UiPackage>>,
     /// Screenshots of the package on display (the slider on its page).
     screenshots: Rc<VecModel<Image>>,
-    updates: Rc<VecModel<crate::UiUpdate>>,
+    updates: Rc<VecModel<UiPackage>>,
 
     // ── smart downgrade dialog ──
     /// A `DowngradeCheckRequested` is in flight; clicking Update all again
@@ -996,8 +996,30 @@ impl State {
     }
 
     fn on_updates(&mut self, updates: Vec<UpdateEntry>, error: Option<String>) {
-        self.updates
-            .set_vec(updates.iter().map(convert::update).collect::<Vec<_>>());
+        // Updates travel as ordinary package cards so they reuse the same grid,
+        // icons and navigation as Home / Installed. The backend's old version
+        // becomes `installed-version`, the offered version becomes `version`.
+        let rows: Vec<UiPackage> = updates
+            .iter()
+            .map(|u| {
+                let known = self
+                    .installed_all
+                    .iter()
+                    .chain(self.browse_all_packages.iter())
+                    .find(|p| p.name == u.name);
+                let mut pkg = Package {
+                    name: u.name.clone(),
+                    repo: known.map(|p| p.repo.clone()).unwrap_or_default(),
+                    version: u.new_version.clone(),
+                    description: known.map(|p| p.description.clone()).unwrap_or_default(),
+                    installed: true,
+                    ..Default::default()
+                };
+                pkg.set_installed_version(u.old_version.clone(), true);
+                convert::to_ui(&pkg, self.icons.get(&u.name))
+            })
+            .collect();
+        self.updates.set_vec(rows);
         if let Some(ui) = self.ui.upgrade() {
             ui.set_updates_loading(false);
             ui.set_updates_status(error.unwrap_or_default().into());
@@ -1979,6 +2001,7 @@ impl State {
         for m in self.section_models.iter().chain([
             &self.search,
             &self.installed,
+            &self.updates,
             &self.addons,
             &self.suggestions,
             &self.browse_packages,
@@ -2002,6 +2025,7 @@ impl State {
                 }
             }
             (AppView::Main, 2) => Some("installed"),
+            (AppView::Main, 1) => Some("updates"),
             (AppView::Browse, _) => Some("browse"),
             (AppView::Addons, _) => Some("addons"),
             _ => None,
@@ -2035,6 +2059,7 @@ impl State {
                 let model = match view {
                     "search" => &self.search,
                     "installed" => &self.installed,
+                    "updates" => &self.updates,
                     "browse" => &self.browse_packages,
                     _ => &self.addons,
                 };
@@ -2130,6 +2155,14 @@ impl State {
     pub fn installed_icons_needed(&mut self, first: i32, last: i32) {
         self.set_visible_range("installed", first, last);
         let names = names_in_range(&self.installed, first, last);
+        self.icons.touch_many(&names);
+        self.request_icons(names);
+    }
+
+    /// Visible cards of the Updates grid.
+    pub fn updates_icons_needed(&mut self, first: i32, last: i32) {
+        self.set_visible_range("updates", first, last);
+        let names = names_in_range(&self.updates, first, last);
         self.icons.touch_many(&names);
         self.request_icons(names);
     }
