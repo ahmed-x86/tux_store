@@ -159,6 +159,14 @@ pub fn packages_by_name(names: &[String]) -> Vec<Package> {
                 .remove(n.as_str())
                 .unwrap_or_else(|| fallback_package(n, &installed, &installed_details));
             p.installed = installed.contains(n.as_str());
+            match installed_details.get(n.as_str()) {
+                Some((local, _)) => {
+                    let newer = crate::vercmp::vercmp_cmp(&p.version, local)
+                        == std::cmp::Ordering::Greater;
+                    p.set_installed_version(local.clone(), newer);
+                }
+                None => p.set_installed_version(String::new(), false),
+            }
             p
         })
         .collect()
@@ -518,13 +526,17 @@ pub fn installed_packages() -> Vec<Package> {
     let mut list: Vec<Package> = installed_rows()
         .into_iter()
         .filter(|(n, _, _)| explicit.as_ref().is_none_or(|s| s.contains(n)))
-        .map(|(name, version, description)| Package {
-            repo: repos.get(&name).cloned().unwrap_or_default(),
-            name,
-            version,
-            description,
-            installed: true,
-            ..Default::default()
+        .map(|(name, version, description)| {
+            let mut pkg = Package {
+                repo: repos.get(&name).cloned().unwrap_or_default(),
+                name,
+                version: version.clone(),
+                description,
+                installed: true,
+                ..Default::default()
+            };
+            pkg.set_installed_version(version, false);
+            pkg
         })
         .collect();
     list.sort_by(|a, b| a.name.cmp(&b.name));

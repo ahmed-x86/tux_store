@@ -29,12 +29,12 @@ fn regex_escape(s: &str) -> String {
     out
 }
 
-fn installed_names(handle: &Alpm) -> HashSet<String> {
+fn installed_versions(handle: &Alpm) -> HashMap<String, String> {
     handle
         .localdb()
         .pkgs()
         .iter()
-        .map(|p| p.name().to_string())
+        .map(|p| (p.name().to_string(), p.version().to_string()))
         .collect()
 }
 
@@ -42,20 +42,32 @@ fn repo_of(pkg: &alpm::Pkg) -> String {
     pkg.db().map(|db| db.name().to_string()).unwrap_or_default()
 }
 
-fn package_of(pkg: &alpm::Pkg, installed: bool) -> Package {
-    Package {
+/// Build a package row; `installed_version` is `Some` only when the local
+/// database has the name. libalpm's own `vercmp` decides whether the sync
+/// version is a real upgrade.
+fn package_of(pkg: &alpm::Pkg, installed_version: Option<&str>) -> Package {
+    let mut p = Package {
         name: pkg.name().to_string(),
         repo: repo_of(pkg),
         version: pkg.version().to_string(),
         description: pkg.desc().unwrap_or_default().to_string(),
-        installed,
+        installed: installed_version.is_some(),
         ..Default::default()
+    };
+    match installed_version {
+        Some(local) => {
+            let newer =
+                alpm::vercmp(pkg.version().as_str(), local) == std::cmp::Ordering::Greater;
+            p.set_installed_version(local.to_string(), newer);
+        }
+        None => p.set_installed_version(String::new(), false),
     }
+    p
 }
 
 fn fallback_package(handle: &Alpm, name: &str) -> Package {
     if let Ok(lp) = handle.localdb().pkg(name) {
-        return Package {
+        let mut p = Package {
             name: lp.name().to_string(),
             repo: "aur".into(),
             version: lp.version().to_string(),
@@ -63,6 +75,8 @@ fn fallback_package(handle: &Alpm, name: &str) -> Package {
             installed: true,
             ..Default::default()
         };
+        p.set_installed_version(lp.version().to_string(), false);
+        return p;
     }
     Package {
         name: name.to_string(),
@@ -89,7 +103,7 @@ pub fn search(query: &str, limit: usize) -> Vec<Package> {
             return Vec::new();
         }
     };
-    let installed = installed_names(&handle);
+    let installed = installed_versions(&handle);
     let nq = normalize(query);
     let arabic = tux_abi::text::contains_arabic(query);
     let mut found: Vec<(u8, Package)> = Vec::new();
@@ -112,8 +126,7 @@ pub fn search(query: &str, limit: usize) -> Vec<Package> {
             if (!name_match && !description_match) || !seen.insert(name.clone()) {
                 continue;
             }
-            let mut p = package_of(pkg, installed.contains(&name));
-            p.installed = installed.contains(&name);
+            let p = package_of(pkg, installed.get(&name).map(String::as_str));
             let rank = if nn == nq {
                 0
             } else if nn.starts_with(&nq) {
@@ -151,7 +164,7 @@ pub fn packages_by_name(names: &[String]) -> Vec<Package> {
                 .collect();
         }
     };
-    let installed = installed_names(&handle);
+    let installed = installed_versions(&handle);
 
     names
         .iter()
@@ -159,7 +172,7 @@ pub fn packages_by_name(names: &[String]) -> Vec<Package> {
             if is_valid_package_name(name) {
                 for db in handle.syncdbs().iter() {
                     if let Ok(pkg) = db.pkg(name.as_str()) {
-                        return package_of(pkg, installed.contains(name));
+                        return package_of(pkg, installed.get(name).map(String::as_str));
                     }
                 }
             }
@@ -242,7 +255,7 @@ pub fn details(name: &str) -> PackageDetails {
             return d;
         }
     };
-    let installed = installed_names(&handle);
+    let installed = installed_versions(&handle);
     let download_of: HashMap<String, u64> = planned.iter().map(|e| (e.name.clone(), e.download_size)).collect();
 
     if is_meta {
@@ -250,7 +263,7 @@ pub fn details(name: &str) -> PackageDetails {
             .iter()
             .filter_map(|m| {
                 let pkg = sync_package(&handle, m)?;
-                let already = installed.contains(m);
+                let already = installed.contains_key(m);
                 let download = download_of.get(m).copied().unwrap_or(0);
                 Some(MetaMember {
                     name: m.clone(),
@@ -273,7 +286,7 @@ pub fn details(name: &str) -> PackageDetails {
     let mut deps: Vec<Dependency> = Vec::new();
     for entry in planned {
         let isz = entry.install_size;
-        let already = installed.contains(&entry.name);
+        let already = installed.contains_key(&entry.name);
         d.total_installed += isz;
         if !already {
             d.total_download += entry.download_size;
@@ -364,12 +377,12 @@ pub fn installed_packages() -> Vec<Package> {
         }
     };
 
-    let mut repos: HashMap<String, String> = HashMap::new();
+    let mut repos: HashMap<String, (String, String)> = HashMap::new();
     for db in handle.syncdbs().iter() {
         for pkg in db.pkgs().iter() {
             repos
                 .entry(pkg.name().to_string())
-                .or_insert_with(|| db.name().to_string());
+                .or_insert_with(|| (db.name().to_string(), pkg.version().to_string()));
         }
     }
 
@@ -378,16 +391,25 @@ pub fn installed_packages() -> Vec<Package> {
         .pkgs()
         .iter()
         .filter(|p| p.reason() == alpm::PackageReason::Explicit)
-        .map(|p| Package {
-            name: p.name().to_string(),
-            repo: repos
-                .get(p.name())
-                .cloned()
-                .unwrap_or_else(|| "aur".into()),
-            version: p.version().to_string(),
-            description: p.desc().unwrap_or_default().to_string(),
-            installed: true,
-            ..Default::default()
+        .map(|p| {
+            let installed_version = p.version().to_string();
+            let newer = repos.get(p.name()).is_some_and(|(_, repo_version)| {
+                alpm::vercmp(repo_version.as_str(), installed_version.as_str())
+                    == Ordering::Greater
+            });
+            let mut pkg = Package {
+                name: p.name().to_string(),
+                repo: repos
+                    .get(p.name())
+                    .map(|(repo, _)| repo.clone())
+                    .unwrap_or_else(|| "aur".into()),
+                version: installed_version.clone(),
+                description: p.desc().unwrap_or_default().to_string(),
+                installed: true,
+                ..Default::default()
+            };
+            pkg.set_installed_version(installed_version, newer);
+            pkg
         })
         .collect();
     list.sort_by(|a, b| a.name.cmp(&b.name));

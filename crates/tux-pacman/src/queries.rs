@@ -3,6 +3,7 @@
 
 use crate::info::{direct_dep_names, is_meta, is_meta_from_parts, parse_info, parse_size, InfoBlock};
 use crate::{localdb, runner};
+use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::time::Duration;
@@ -17,6 +18,30 @@ const T_CHECK: Duration = Duration::from_secs(60);
 
 /// Cap for search results (the UI paginates them).
 pub const SEARCH_LIMIT: usize = 200;
+
+/// Installed package versions, read once per query batch. The local database
+/// is plain files, so this is cheaper than one `pacman -Q` process.
+fn installed_versions() -> HashMap<String, String> {
+    localdb::read_all()
+        .into_iter()
+        .map(|p| (p.name, p.version))
+        .collect()
+}
+
+/// Fill the backend-owned update fields for one package: the version found in
+/// the local database and whether `version` is strictly newer by pacman's own
+/// `vercmp` rules.
+fn mark_installed(p: &mut Package, installed: &HashMap<String, String>) {
+    match installed.get(&p.name) {
+        Some(version) if !version.is_empty() => {
+            let newer = p.version != "unknown"
+                && !p.version.is_empty()
+                && crate::vercmp::vercmp(&p.version, version) == Ordering::Greater;
+            p.set_installed_version(version.clone(), newer);
+        }
+        _ => p.set_installed_version(String::new(), false),
+    }
+}
 
 fn package_from_block(b: &InfoBlock) -> Option<Package> {
     Some(Package {
@@ -59,7 +84,7 @@ pub fn packages_by_name(names: &[String]) -> Vec<Package> {
         .map(String::as_str)
         .filter(|n| is_valid_package_name(n))
         .collect();
-    let installed = localdb::installed_names();
+    let installed = installed_versions();
 
     let mut found: HashMap<String, Package> = HashMap::new();
     if !valid.is_empty() {
@@ -79,7 +104,8 @@ pub fn packages_by_name(names: &[String]) -> Vec<Package> {
             let mut p = found
                 .remove(n.as_str())
                 .unwrap_or_else(|| fallback_package(n));
-            p.installed = installed.contains(n.as_str());
+            p.installed = installed.contains_key(n.as_str());
+            mark_installed(&mut p, &installed);
             p
         })
         .collect()
@@ -124,7 +150,8 @@ pub fn local_package(path: &str) -> Result<(Package, PackageDetails, bool), Stri
         .unwrap_or(0);
     let local = localdb::read_one(&name);
     let reinstall = local.as_ref().is_some_and(|l| l.version == version);
-    let package = Package {
+    let installed_version = local.as_ref().map(|l| l.version.clone()).unwrap_or_default();
+    let mut package = Package {
         name,
         repo: "local".into(),
         version,
@@ -132,6 +159,7 @@ pub fn local_package(path: &str) -> Result<(Package, PackageDetails, bool), Stri
         installed: local.is_some(),
         ..Default::default()
     };
+    package.set_installed_version(installed_version, false);
     let details = PackageDetails {
         app_size,
         total_installed: app_size,
@@ -172,10 +200,15 @@ pub fn search(query: &str, limit: usize) -> Vec<Package> {
     let mut args: Vec<&str> = vec!["-Ss", "--"];
     args.extend(words.iter().map(String::as_str));
     let out = runner::run_pacman(&args, T_SEARCH);
-    parse_search(&out.stdout, query, limit, &localdb::installed_names())
+    parse_search(&out.stdout, query, limit, &installed_versions())
 }
 
-fn parse_search(text: &str, query: &str, limit: usize, installed: &HashSet<String>) -> Vec<Package> {
+fn parse_search(
+    text: &str,
+    query: &str,
+    limit: usize,
+    installed: &HashMap<String, String>,
+) -> Vec<Package> {
     let nq = normalize(query);
     // `pacman -Ss` already searched descriptions, but this parser keeps only
     // names containing the query. For Arabic queries, accept a normalized
@@ -193,7 +226,8 @@ fn parse_search(text: &str, query: &str, limit: usize, installed: &HashSet<Strin
         if (!name_match && !description_match) || !seen.insert(p.name.clone()) {
             return;
         }
-        p.installed = installed.contains(&p.name);
+        p.installed = installed.contains_key(&p.name);
+        mark_installed(&mut p, installed);
         let rank = if nn == nq {
             0
         } else if nn.starts_with(&nq) {
@@ -394,19 +428,6 @@ pub fn details(name: &str) -> PackageDetails {
     d
 }
 
-/// repo name per package (`pacman -Sl`), used to label installed packages.
-fn repo_map() -> HashMap<String, String> {
-    let out = runner::run_pacman(&["-Sl"], T_LIST);
-    let mut map = HashMap::new();
-    for line in out.stdout.lines() {
-        let mut it = line.split_whitespace();
-        if let (Some(repo), Some(name)) = (it.next(), it.next()) {
-            map.entry(name.to_string()).or_insert_with(|| repo.to_string());
-        }
-    }
-    map
-}
-
 /// `pacman -Sl` → package name → `(repo, version)`. The first repository that
 /// carries a name wins, exactly like `pacman -Si` / install resolution.
 fn parse_sync_versions(text: &str) -> HashMap<String, (String, String)> {
@@ -465,17 +486,29 @@ pub fn downgrades() -> Result<Vec<DowngradeEntry>, String> {
 
 /// Explicitly installed packages, read straight from the local database.
 pub fn installed_packages() -> Vec<Package> {
-    let repos = repo_map();
+    let repos = sync_versions().unwrap_or_default();
     let mut list: Vec<Package> = localdb::read_all()
         .into_iter()
         .filter(|p| p.explicit)
-        .map(|p| Package {
-            repo: repos.get(&p.name).cloned().unwrap_or_else(|| "aur".into()),
-            name: p.name,
-            version: p.version,
-            description: p.description,
-            installed: true,
-            ..Default::default()
+        .map(|p| {
+            let installed_version = p.version;
+            let repo = repos
+                .get(&p.name)
+                .map(|(r, _)| r.clone())
+                .unwrap_or_else(|| "aur".into());
+            let newer = repos.get(&p.name).is_some_and(|(_, repo_version)| {
+                crate::vercmp::vercmp(repo_version, &installed_version) == Ordering::Greater
+            });
+            let mut pkg = Package {
+                repo,
+                name: p.name,
+                version: installed_version.clone(),
+                description: p.description,
+                installed: true,
+                ..Default::default()
+            };
+            pkg.set_installed_version(installed_version, newer);
+            pkg
         })
         .collect();
     list.sort_by(|a, b| a.name.cmp(&b.name));
@@ -537,10 +570,27 @@ mod tests {
     #[test]
     fn search_ranking() {
         let text = "extra/vlc-plugin-x 1.0-1\n    plugin\nextra/vlc 3.0-1 (vlc-plugins)\n    The player\nextra/libvlc 3.0-1\n    lib\n";
-        let r = parse_search(text, "vlc", 10, &HashSet::new());
+        let r = parse_search(text, "vlc", 10, &HashMap::new());
         let names: Vec<_> = r.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["vlc", "vlc-plugin-x", "libvlc"]);
         assert_eq!(r[0].description, "The player");
+    }
+
+    #[test]
+    fn search_marks_only_a_strictly_newer_repository_version() {
+        let text = "extra/vlc 3.0-1\n    The player\nextra/libvlc 3.0-1\n    lib\n";
+        let installed = HashMap::from([
+            ("vlc".to_string(), "3.0-0".to_string()),
+            ("libvlc".to_string(), "3.0-1".to_string()),
+        ]);
+        let r = parse_search(text, "vlc", 10, &installed);
+        let vlc = r.iter().find(|p| p.name == "vlc").unwrap();
+        assert_eq!(vlc.installed_version, "3.0-0");
+        assert!(vlc.update_available);
+        let lib = r.iter().find(|p| p.name == "libvlc").unwrap();
+        // Equal versions are not an update.
+        assert_eq!(lib.installed_version, "3.0-1");
+        assert!(!lib.update_available);
     }
 
     #[test]

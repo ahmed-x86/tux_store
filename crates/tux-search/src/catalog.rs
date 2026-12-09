@@ -219,13 +219,18 @@ impl Catalog {
         let packages = tux_abi::receipt::list()
             .into_iter()
             .filter(|r| r.complete)
-            .map(|r| Package {
-                title: if r.title.is_empty() { r.id.clone() } else { r.title.clone() },
-                name: r.id,
-                repo: "script".into(),
-                version: r.installed_version,
-                description: String::new(),
-                installed: true,
+            .map(|r| {
+                let installed_version = r.installed_version;
+                Package {
+                    title: if r.title.is_empty() { r.id.clone() } else { r.title.clone() },
+                    name: r.id,
+                    repo: "script".into(),
+                    version: installed_version.clone(),
+                    description: String::new(),
+                    installed: true,
+                    installed_version,
+                    update_available: false,
+                }
             })
             .collect();
         self.filter_installed(packages)

@@ -166,18 +166,34 @@ impl SyncIndex {
         self.local.contains_key(name)
     }
 
+    /// Build a package row and let the backend's version comparator decide
+    /// whether the local copy is older than this sync version.
+    fn package_of(&self, p: &SyncPackage) -> Package {
+        let local = self.local.get(&p.name);
+        let mut pkg = Package {
+            name: p.name.clone(),
+            repo: p.repo.clone(),
+            version: p.version.clone(),
+            installed: local.is_some(),
+            ..Default::default()
+        };
+        match local {
+            Some(local) => {
+                let newer = crate::vercmp::vercmp(&p.version, &local.version)
+                    == std::cmp::Ordering::Greater;
+                pkg.set_installed_version(local.version.clone(), newer);
+            }
+            None => pkg.set_installed_version(String::new(), false),
+        }
+        pkg
+    }
+
     /// Every package of one repo, in `pacman -Sl` order.
     pub fn repo_packages(&self, repo: &str) -> Vec<Package> {
         self.packages
             .iter()
             .filter(|p| p.repo == repo && !tux_abi::hidden::is_hidden(&p.name))
-            .map(|p| Package {
-                name: p.name.clone(),
-                repo: p.repo.clone(),
-                version: p.version.clone(),
-                installed: self.is_installed(&p.name),
-                ..Default::default()
-            })
+            .map(|p| self.package_of(p))
             .collect()
     }
 
@@ -185,23 +201,21 @@ impl SyncIndex {
     /// foreign/AUR packages; unknown names come back with repo `aur`.
     pub fn package(&self, name: &str) -> Package {
         if let Some(p) = self.get(name) {
-            return Package {
-                name: p.name.clone(),
-                repo: p.repo.clone(),
-                version: p.version.clone(),
-                installed: self.is_installed(name),
-                ..Default::default()
-            };
+            return self.package_of(p);
         }
         match self.local.get(name) {
-            Some(lp) => Package {
-                name: lp.name.clone(),
-                repo: "aur".into(),
-                version: lp.version.clone(),
-                description: lp.description.clone(),
-                installed: true,
-                ..Default::default()
-            },
+            Some(lp) => {
+                let mut pkg = Package {
+                    name: lp.name.clone(),
+                    repo: "aur".into(),
+                    version: lp.version.clone(),
+                    description: lp.description.clone(),
+                    installed: true,
+                    ..Default::default()
+                };
+                pkg.set_installed_version(lp.version.clone(), false);
+                pkg
+            }
             None => Package {
                 name: name.to_string(),
                 repo: "aur".into(),

@@ -2,7 +2,7 @@
 
 export enum AppView { main, details, settings, addons, browse }
 export enum OpPhase { idle, running, done }
-export enum OpKind { install, remove, upgrade }
+export enum OpKind { install, remove, upgrade, update }
 
 export struct UiEngineOption {
     id: string,
@@ -17,6 +17,10 @@ export struct UiPackage {
     version: string,
     description: string,
     installed: bool,
+    // Backend-owned state: the local version and whether the repository has a
+    // strictly newer one. The UI only renders these, it never compares versions.
+    installed-version: string,
+    update-available: bool,
     icon: image,
     is-same-name: bool,
 }

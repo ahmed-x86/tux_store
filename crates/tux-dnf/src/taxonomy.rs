@@ -198,6 +198,27 @@ impl SyncIndex {
         self.installed.contains_key(name)
     }
 
+    /// Build a package row and let rpm's own version comparison decide
+    /// whether the local copy is older than this sync version.
+    fn package_of(&self, p: &SyncPackage) -> Package {
+        let mut pkg = Package {
+            name: p.name.clone(),
+            repo: p.repo.clone(),
+            version: p.version.clone(),
+            installed: self.is_installed(&p.name),
+            ..Default::default()
+        };
+        match self.installed.get(&p.name) {
+            Some(local) => {
+                let newer = crate::vercmp::vercmp_cmp(&p.version, local)
+                    == std::cmp::Ordering::Greater;
+                pkg.set_installed_version(local.clone(), newer);
+            }
+            None => pkg.set_installed_version(String::new(), false),
+        }
+        pkg
+    }
+
     pub fn repo_packages(
         &self,
         repo: &str,
@@ -206,34 +227,26 @@ impl SyncIndex {
         self.packages
             .iter()
             .filter(|p| p.repo == repo && !hidden.is_hidden(&p.name))
-            .map(|p| Package {
-                name: p.name.clone(),
-                repo: p.repo.clone(),
-                version: p.version.clone(),
-                installed: self.is_installed(&p.name),
-                ..Default::default()
-            })
+            .map(|p| self.package_of(p))
             .collect()
     }
 
     pub fn package(&self, name: &str) -> Package {
         if let Some(p) = self.get(name) {
-            return Package {
-                name: p.name.clone(),
-                repo: p.repo.clone(),
-                version: p.version.clone(),
-                installed: self.is_installed(name),
-                ..Default::default()
-            };
+            return self.package_of(p);
         }
         match self.installed.get(name) {
-            Some(version) => Package {
-                name: name.to_string(),
-                repo: "local".into(),
-                version: version.clone(),
-                installed: true,
-                ..Default::default()
-            },
+            Some(version) => {
+                let mut pkg = Package {
+                    name: name.to_string(),
+                    repo: "local".into(),
+                    version: version.clone(),
+                    installed: true,
+                    ..Default::default()
+                };
+                pkg.set_installed_version(version.clone(), false);
+                pkg
+            }
             None => Package {
                 name: name.to_string(),
                 repo: "external".into(),

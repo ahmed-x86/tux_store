@@ -45,11 +45,12 @@ pub fn packages_by_name(names: &[String]) -> Vec<Package> {
                     version: f.get("Version").cloned().unwrap_or_default(),
                     description: f.get("Description").cloned().unwrap_or_default(),
                     installed: false,
+                    ..Default::default()
                 },
             ))
         })
         .collect();
-    let installed = crate::localdb::installed_names();
+    let installed = crate::localdb::map_all();
     names
         .iter()
         .map(|n| {
@@ -62,7 +63,18 @@ pub fn packages_by_name(names: &[String]) -> Vec<Package> {
                     repo: "external".into(),
                     ..Package::default()
                 });
-            p.installed = installed.contains(n);
+            match installed.get(n) {
+                Some(local) => {
+                    let newer = crate::vercmp::vercmp(&p.version, &local.version)
+                        == std::cmp::Ordering::Greater;
+                    p.installed = true;
+                    p.set_installed_version(local.version.clone(), newer);
+                }
+                None => {
+                    p.installed = false;
+                    p.set_installed_version(String::new(), false);
+                }
+            }
             p
         })
         .collect()
@@ -250,13 +262,19 @@ pub fn installed_packages() -> Vec<Package> {
     crate::localdb::read_all()
         .into_iter()
         .filter(|p| !p.auto_installed)
-        .map(|p| Package {
-            name: p.name,
-            title: String::new(),
-            repo: String::new(),
-            version: p.version,
-            description: p.description,
-            installed: true,
+        .map(|p| {
+            let installed_version = p.version;
+            let mut pkg = Package {
+                name: p.name,
+                title: String::new(),
+                repo: String::new(),
+                version: installed_version.clone(),
+                description: p.description,
+                installed: true,
+                ..Default::default()
+            };
+            pkg.set_installed_version(installed_version, false);
+            pkg
         })
         .collect()
 }
@@ -311,6 +329,7 @@ pub fn local_package(path: &str) -> Result<(Package, PackageDetails, bool), Stri
         version: lines.get(1).copied().unwrap_or_default().to_string(),
         description: String::new(),
         installed: false,
+        ..Default::default()
     };
     let details = PackageDetails::default();
     Ok((package, details, false))

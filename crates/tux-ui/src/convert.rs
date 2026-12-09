@@ -24,6 +24,8 @@ pub fn to_ui(p: &Package, icon: Option<&Image>) -> UiPackage {
         version: p.version.as_str().into(),
         description: p.description.as_str().into(),
         installed: p.installed,
+        installed_version: p.installed_version.as_str().into(),
+        update_available: p.update_available,
         icon: icon.cloned().unwrap_or_default(),
         is_same_name: has_title || pretty.to_lowercase() == p.name.to_lowercase(),
     }
@@ -36,6 +38,8 @@ pub fn from_ui(p: &UiPackage) -> Package {
         version: p.version.to_string(),
         description: p.description.to_string(),
         installed: p.installed,
+        installed_version: p.installed_version.to_string(),
+        update_available: p.update_available,
         // A script's page must keep its real title (the card shows it).
         title: if p.repo == "script" { p.pretty_name.to_string() } else { String::new() },
     }
@@ -49,6 +53,7 @@ fn meta_member(m: &MetaMember) -> UiMetaMember {
         version: m.version.clone(),
         description: m.description.clone(),
         installed: m.installed,
+        ..Default::default()
     };
     UiMetaMember {
         pkg: to_ui(&package, None),

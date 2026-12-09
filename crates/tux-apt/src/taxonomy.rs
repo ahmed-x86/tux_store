@@ -362,23 +362,39 @@ impl AptIndex {
         self.available_names.contains(name) || self.installed.contains_key(name)
     }
 
+    /// Build a package row from repository metadata, letting apt's own version
+    /// comparator decide whether the installed copy is older.
+    fn package_from_meta(&self, meta: &AptPkgMeta) -> Package {
+        let mut p = Package {
+            name: meta.name.clone(),
+            title: String::new(),
+            repo: if meta.repo.is_empty() {
+                meta.section.clone()
+            } else {
+                meta.repo.clone()
+            },
+            version: meta.version.clone(),
+            description: meta.description.clone(),
+            installed: self.is_installed(&meta.name),
+            ..Default::default()
+        };
+        match self.installed.get(&meta.name) {
+            Some(local) => {
+                let newer = crate::vercmp::vercmp(&meta.version, &local.version)
+                    == std::cmp::Ordering::Greater;
+                p.set_installed_version(local.version.clone(), newer);
+            }
+            None => p.set_installed_version(String::new(), false),
+        }
+        p
+    }
+
     pub fn package(&self, name: &str) -> Package {
         if let Some(meta) = self.packages.get(name) {
-            return Package {
-                name: meta.name.clone(),
-                title: String::new(),
-                repo: if meta.repo.is_empty() {
-                    meta.section.clone()
-                } else {
-                    meta.repo.clone()
-                },
-                version: meta.version.clone(),
-                description: meta.description.clone(),
-                installed: self.is_installed(name),
-            };
+            return self.package_from_meta(meta);
         }
         if let Some(local) = self.installed.get(name) {
-            return Package {
+            let mut p = Package {
                 name: local.name.clone(),
                 title: String::new(),
                 repo: if local.section.is_empty() {
@@ -389,7 +405,10 @@ impl AptIndex {
                 version: local.version.clone(),
                 description: local.description.clone(),
                 installed: true,
+                ..Default::default()
             };
+            p.set_installed_version(local.version.clone(), false);
+            return p;
         }
         Package {
             name: name.to_string(),

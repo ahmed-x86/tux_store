@@ -39,6 +39,17 @@
 | التصنيف | `list_categories()`، `list_groups()`، `list_repositories()`، `repositories()`، `groups()`، `taxonomy()`، `taxonomy_section(kind)`، `taxonomy_packages(kind, id)` | تمتلك المحركات ذاكرتها المؤقتة الداخلية للتصنيف، وتُفرَّغ عبر `invalidate_caches()` |
 | المعاملات | `install(name, weights, emit)`، `install_file(path, weights, emit)`، `remove(name, mode, emit)`، `system_upgrade(emit)`، `system_downgrade(emit)`، `downgrade(packages, emit)`، `run_operation(op, weights, emit)` | تُعيد كل منها `OperationHandle` تُعيد دالة `wait()` خاصتها رمز الخرج (`0` = نجاح) |
 
+كل `Package` يحمل `installed_version` و`update_available`. وكلما امتلك استعلام
+إصدار مرشّحاً من المستودع وإصداراً محلياً معاً (البحث، و`exact` /
+`packages_by_name`، والتصنيف، وقوائم المثبّت التي تملك بيانات مزامنة)، يقارنهما
+المحرك بقواعد الإصدارات الأصلية (`vercmp` لـ pacman/libalpm، ومقارنة Debian
+لـ APT، و`rpmvercmp` لـ DNF). ولا يرفع العلم إلا إصدار مستودع أحدث تماماً؛ أما
+الصف المبني من بيانات محلية وحدها فيبقيه `false`. وترسم الواجهة زر **Update**
+في الصفحة من العلم، وتنشر نفس `InstallRequested` أحادي الحزمة المستخدم للتثبيت،
+ويحلّه المحرك كترقية. وفتح صفحة يطلب الصف الدقيق من المحرك، فتصلها الحالة
+الموثوقة حتى لو لم يحملها صف القائمة. ولا يشتق أي مستدعٍ التحديثات من قائمة
+`Updates` ولا يقارن الإصدارات بنفسه.
+
 ## التنفيذات
 
 | الحزمة | النوع | `BackendKind` | ملاحظات |

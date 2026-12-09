@@ -246,6 +246,9 @@ fn wire(ui: &MainWindow) {
     ui.on_install_file_clicked(|| {
         with_state(|st| st.install_file_current());
     });
+    ui.on_update_clicked(|| {
+        with_state(|st| st.update_current());
+    });
     ui.on_remove_clicked(|flag| {
         with_state(|st| st.remove_current(&flag));
     });

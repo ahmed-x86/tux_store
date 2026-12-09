@@ -138,6 +138,7 @@ export component MainWindow inherits Window {
     callback forward-clicked();
     callback install-clicked();
     callback install-file-clicked();
+    callback update-clicked();
     callback remove-clicked(string);
     callback open-url(string, string);
     callback open-link(string);
@@ -339,6 +340,7 @@ export component MainWindow inherits Window {
                         keys-blocked: true;
                         install-clicked => { root.install-clicked(); }
                         install-file-clicked => { root.install-file-clicked(); }
+                        update-clicked => { root.update-clicked(); }
                         remove-clicked(mode) => { root.remove-clicked(mode); }
                         suggestion-clicked(p) => { root.app-clicked(p); }
                         member-clicked(p) => { root.app-clicked(p); }
@@ -452,6 +454,7 @@ export component MainWindow inherits Window {
         back-clicked => { root.back-clicked(); }
         install-clicked => { root.install-clicked(); }
         install-file-clicked => { root.install-file-clicked(); }
+        update-clicked => { root.update-clicked(); }
         remove-clicked(mode) => { root.remove-clicked(mode); }
         suggestion-clicked(p) => { root.app-clicked(p); }
         member-clicked(p) => { root.app-clicked(p); }

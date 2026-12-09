@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
-import { UiPackage, UiPackageDetails, UiInstallState, UiSpecialCase, UiScriptInfo, OpPhase } from "types.slint";
+import { UiPackage, UiPackageDetails, UiInstallState, UiSpecialCase, UiScriptInfo, OpPhase, OpKind } from "types.slint";
 import { SuggestionListCard, DepRow, MetaMemberRow, PillButton, ProgressCard, TopBar, ScreenshotGallery, ScreenshotViewer, VScrollBar, ToTopButton, UnsupportedState } from "components.slint";
 import { PackageMetricStrip } from "metric_strip.slint";
 
@@ -127,6 +127,7 @@ export component DetailsView inherits Rectangle {
     callback expand-clicked();
     callback install-clicked();
     callback install-file-clicked();
+    callback update-clicked();
     callback remove-clicked(string);
     callback suggestion-clicked(UiPackage);
     callback member-clicked(UiPackage);
@@ -500,6 +501,30 @@ export component DetailsView inherits Rectangle {
                                     }
                                     Text {
                                         text: root.busy && root.mine ? Strings.working : root.local-install-label;
+                                        color: Theme.crust;
+                                        font-size: 14px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                if !root.is-script && !root.is-local-package && root.pkg.installed && root.pkg.update-available && root.can-install : Rectangle {
+                                    min-width: 144px;
+                                    preferred-width: update-lbl.preferred-width + 44px;
+                                    height: 42px;
+                                    background: Theme.blue;
+                                    border-radius: 21px;
+                                    opacity: root.busy && !root.mine ? 0.5 : 1.0;
+                                    TouchArea {
+                                        enabled: !root.busy;
+                                        mouse-cursor: MouseCursor.pointer;
+                                        clicked => { root.update-clicked(); }
+                                    }
+                                    update-lbl := Text {
+                                        text: root.busy && root.mine && root.install-state.kind == OpKind.update
+                                            ? Strings.op-updating-package
+                                            : Strings.update;
                                         color: Theme.crust;
                                         font-size: 14px;
                                         font-weight: 700;

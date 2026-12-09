@@ -1311,6 +1311,7 @@ impl Script {
             .filter(|v| !v.is_empty())
             .map(str::to_string)
             .unwrap_or_else(|| self.version.fixed());
+        let installed_version = if installed { version.clone() } else { String::new() };
         Package {
             name: self.id.clone(),
             title: self.title.clone(),
@@ -1318,6 +1319,8 @@ impl Script {
             version,
             description: self.description.clone(),
             installed,
+            installed_version,
+            update_available: false,
         }
     }
 

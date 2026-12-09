@@ -26,7 +26,7 @@
 ## الأنواع المشتركة
 
 ```slint
-UiPackage        { name, pretty-name, repo, version, description, installed, icon: image, is-same-name }
+UiPackage        { name, pretty-name, repo, version, description, installed, installed-version, update-available, icon: image, is-same-name }
 UiSection        { title, packages: [UiPackage] }
 UiPackageDetails { app-size-str, dependencies, installed-deps-size-str, new-deps-size-str,
                    download-size-str, installed-ratio, new-ratio, app-ratio,
@@ -45,7 +45,7 @@ UiDowngrade      { name, repo, local-version, repo-version, checked }
 
 - **خصائص الحالة:** `view: AppView`, `active-tab`, `search-query`, `installed-filter`, `show-console`.
 - **خصائص البيانات (تُضبط من Rust):** النماذج والسلاسل المدرجة في `main.slint`.
-- **الاستدعاءات الراجعة (من Slint إلى Rust):** `search-edited`, `search-submitted`, `home-clicked`, `tab-changed`, `app-clicked`, `back-clicked`, `install-clicked`, `remove-clicked(flag)`, `open-url`, `addon-clicked`, `view-all-addons-clicked`, `request-more-results`, `request-more-installed`, `installed-filter-edited`, `refresh-updates`, `upgrade-all`, `downgrade-continue`, `downgrade-all`, `downgrade-selected`, `downgrade-cancel`, `downgrade-toggle(i)`, `cover-prev/next/clicked`, `theme-changed`, `clear-icon-cache`.
+- **الاستدعاءات الراجعة (من Slint إلى Rust):** `search-edited`, `search-submitted`, `home-clicked`, `tab-changed`, `app-clicked`, `back-clicked`, `install-clicked`, `install-file-clicked`, `update-clicked`, `remove-clicked(flag)`, `open-url`, `addon-clicked`, `view-all-addons-clicked`, `request-more-results`, `request-more-installed`, `installed-filter-edited`, `refresh-updates`, `upgrade-all`, `downgrade-continue`, `downgrade-all`, `downgrade-selected`, `downgrade-cancel`, `downgrade-toggle(i)`, `cover-prev/next/clicked`, `theme-changed`, `clear-icon-cache`.
 - `copy-text(string)` — دالة عامة تنسخ عبر `TextInput` مخفي للقراءة فقط (`select-all()` + `copy()`)، وتعمل على X11 وWayland دون تبعيات إضافية.
 
 ## جانب Rust
@@ -64,6 +64,7 @@ UiDowngrade      { name, repo, local-version, repo-version, checked }
 - **سجل التنقل:** فتح حزمة من اقتراح أو إضافة يدفع الحزمة الحالية؛ و*رجوع* يُخرجها، وعند الخواء يعود إلى الرئيسية.
 - **الاقتراحات:** حتى 8، مع تفضيل حزم قسم الصفحة الرئيسية نفسه.
 - **العمليات:** يرفض `begin_operation` البدء أثناء عمل جارٍ؛ وعند النجاح تُحدَّث علامة *installed* في كل القوائم.
+- **تحديث حزمة واحدة:** فتح أي صفحة حزمة يطلب أيضاً الصف الدقيق من المحرك. ولا تعرض الصفحة **Update** إلا عندما يضع المحرك علم `update_available`، بجانب **Remove** العادي؛ و`update_current` ينشر `InstallRequested` (تثبيت حزمة مثبّتة ترقية)، ويوسم التقدم بـ `OpKind::Update`، وبعد النجاح يطلب الصف الدقيق وقائمة التحديثات مجدداً. تنسخ الواجهة `installed-version` / `update-available`؛ ولا تقارن الإصدارات ولا تشتقها من `UpdatesReady`. وتُهمل إجابات الصف الدقيق التي طُلبت لصفحة غادرها المستخدم بدل إعادة فتحها.
 - **حوار التخفيض:** *تحديث الكل* يرسل أولًا `DowngradeCheckRequested`. و`on_downgrade_check` إما يبدأ تحديثًا عاديًا (لم يُعثر على شيء، أو فشل الفحص) أو يفتح `DowngradeDialog` مع تحديد كل صفوف `UiDowngrade`. وشاشة الاختيار تقابل `downgrade_continue` و`downgrade_all` و`downgrade_selecting`؛ أما شاشة التحديد فتبدّل الصفوف وتحدّث `downgrade_selected_count` وترسل `DowngradeRequested` بالأسماء المحددة. راجع [SMART_DOWNGRADES.md](SMART_DOWNGRADES.md).
 
 ### `app.rs`

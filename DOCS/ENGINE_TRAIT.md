@@ -37,6 +37,18 @@ The `PackageEngine` trait and its shared DTOs live in `tux-abi::package_engine` 
 | Taxonomy | `list_categories()`, `list_groups()`, `list_repositories()`, `repositories()`, `groups()`, `taxonomy()`, `taxonomy_section(kind)`, `taxonomy_packages(kind, id)` | Engines own any internal taxonomy caches, cleared by `invalidate_caches()` |
 | Transactions | `install(name, weights, emit)`, `install_file(path, weights, emit)`, `remove(name, mode, emit)`, `system_upgrade(emit)`, `system_downgrade(emit)`, `downgrade(packages, emit)`, `run_operation(op, weights, emit)` | Each returns an `OperationHandle` whose `wait()` returns the exit code (`0` = success) |
 
+Every `Package` row carries `installed_version` and `update_available`. Whenever a
+query has both a repository candidate and a local version (search, `exact` /
+`packages_by_name`, taxonomy and the installed lists that have sync metadata),
+the engine compares them with its native version rules (`vercmp` for
+pacman/libalpm, Debian comparison for APT, `rpmvercmp` for DNF). Only a strictly
+newer repository version sets the flag; a row built from local data alone leaves
+it `false`. The UI renders the page's **Update** action from the flag and
+publishes the same single-package `InstallRequested` used for installs, which
+the engine resolves as an upgrade. Opening a page asks for the engine's exact
+row, so the page gets the authoritative flag even when the list row had none. No
+caller derives updates from the `Updates` list or compares versions itself.
+
 ## Implementations
 
 | Crate | Type | `BackendKind` | Notes |

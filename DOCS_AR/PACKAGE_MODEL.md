@@ -22,12 +22,24 @@
 pub struct Package {
     pub name: String,         // pacman name, e.g. "libreoffice-fresh"
     pub repo: String,         // "extra", "core", … or "aur" when pacman does not know it
-    pub version: String,
+    pub version: String,      // إصدار المستودع، أو المحلي للحزم الغريبة
     pub description: String,
     pub installed: bool,
+    pub installed_version: String, // الإصدار المحلي؛ فارغ إذا لم تكن مثبّتة
+    pub update_available: bool,    // حكم الخلفية: الإصدار أحدث تمامًا
 }
 ```
 يُستخدم `repo = "aur"` أيضاً للحزم المثبّتة الغائبة عن قواعد بيانات المزامنة، وكنموذج بديل للإدخالات المختارة التي لا يجدها pacman.
+
+الحقلان `installed_version` و`update_available` **ملك الخلفية**، ولا تحسبهما الواجهة أبداً.
+يملؤهما كل محرك أثناء بناء الصف، بمقارنة الإصدار المرشّح `version` مع المحلي بقواعد
+مدير الحزم نفسه: pacman/libalpm يستخدمان `vercmp`، وAPT مقارنة إصدارات Debian، وDNF
+يستخدم `rpmvercmp`. ولا يرفع العلم إلا مرشّح **أحدث تماماً**؛ الإصدار المساوي أو الأقدم،
+وغياب النسخة المحلية، والمرشّحات البديلة (`unknown` أو الفارغ) لا ترفعه أبداً.
+و`Package::set_installed_version` هي الدالة المشتركة التي تسجّل الحقلين وتفرض هذه
+الضوابط. تنسخ الواجهة العلم إلى `UiPackage` وترسم زر **Update** في صفحة الحزمة منه؛
+ولا تقرأ `UpdatesReady` ولا تقارن الإصدارات بنفسها. الحقلان يستخدمان `#[serde(default)]`،
+فالوحدات الأقدم والرسائل المخبأة تُقرأ بلا كسر (العلم `false`).
 
 ### `Dependency`
 `{ name, size_bytes, installed }` — صف واحد من قائمة التبعيات.

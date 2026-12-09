@@ -108,6 +108,19 @@ impl Paged {
             p.installed = installed;
         }
     }
+    fn patch_update(&mut self, name: &str, update_available: bool) {
+        for p in self.all.iter_mut().filter(|p| p.name == name) {
+            p.update_available = update_available;
+        }
+    }
+    fn patch_package(&mut self, pkg: &Package) {
+        for p in self.all.iter_mut().filter(|p| p.name == pkg.name) {
+            p.version = pkg.version.clone();
+            p.installed = pkg.installed;
+            p.installed_version = pkg.installed_version.clone();
+            p.update_available = pkg.update_available;
+        }
+    }
 }
 
 /// Release model rows beyond `keep` (capped at [`MODEL_HARD_CAP`]): the model
@@ -422,6 +435,10 @@ pub struct State {
     cover_image_cache: HashMap<String, Image>,
 
     current: Option<Package>,
+    /// Exact rows requested to refresh the page already on screen (as opposed
+    /// to a CLI / cover lookup, whose answer opens the page). An answer for a
+    /// page that was left in the meantime is dropped instead of reopening it.
+    page_exact_requests: HashSet<String>,
     history: Vec<Package>,
     /// Pages left with Back; "Forward" returns to them (cleared by any new navigation).
     forward: Vec<Package>,
@@ -601,6 +618,7 @@ impl State {
             featured_slots: Vec::new(),
             cover_image_cache: HashMap::new(),
             current: None,
+            page_exact_requests: HashSet::new(),
             history: Vec::new(),
             forward: Vec::new(),
             return_view: None,
@@ -702,7 +720,7 @@ impl State {
                 details,
                 special,
             } => self.on_details(name, details, special),
-            Message::ExactReady { package } => self.open_package(package, false),
+            Message::ExactReady { package } => self.on_exact(package),
             Message::LocalPackageReady {
                 path,
                 package,
@@ -875,6 +893,27 @@ impl State {
             ui.set_current_special_case(convert::special(special));
         }
         self.last_details = details;
+    }
+
+    /// The engine's exact row for the open page. While the same package is on
+    /// screen, refresh its display data in place; otherwise this was a CLI /
+    /// cover lookup and opens the page — unless the answer belongs to a page
+    /// the user has already left.
+    fn on_exact(&mut self, package: Package) {
+        let page_refresh = self.page_exact_requests.remove(&package.name);
+        let same = self
+            .current
+            .as_ref()
+            .is_some_and(|c| c.name == package.name);
+        let in_package_view = self
+            .ui
+            .upgrade()
+            .is_some_and(|ui| matches!(ui.get_view(), AppView::Details | AppView::Addons));
+        if same && in_package_view {
+            self.apply_backend_package(&package);
+        } else if !page_refresh {
+            self.open_package(package, false);
+        }
     }
 
     /// Metadata of the local file arrived. A placeholder page was shown while
@@ -1418,6 +1457,10 @@ impl State {
 
     fn on_finished(&mut self, op: Operation, success: bool) {
         self.flush_console();
+        let was_update = self
+            .ui
+            .upgrade()
+            .is_some_and(|ui| ui.get_current_install().kind == OpKind::Update);
         self.patch_install(|s| {
             s.phase = OpPhase::Done;
             s.success = success;
@@ -1429,7 +1472,21 @@ impl State {
             return;
         }
         match &op {
-            Operation::Install { name } => self.set_installed(name, true),
+            Operation::Install { name } => {
+                self.set_installed(name, true);
+                if was_update {
+                    // The backend owns update detection: hide the action now
+                    // and let its exact answer refresh the version and flags.
+                    self.set_update_available(name, false);
+                    self.page_exact_requests.insert(name.clone());
+                    self.bus
+                        .publish(&Message::ExactRequested { name: name.clone() });
+                    // Sizes and the dependency plan changed with the version.
+                    self.bus
+                        .publish(&Message::DetailsRequested { name: name.clone() });
+                    self.request_updates();
+                }
+            }
             Operation::Remove { name, .. } => self.set_installed(name, false),
             Operation::SystemUpgrade
             | Operation::SystemDowngrade
@@ -2135,6 +2192,91 @@ impl State {
         }
     }
 
+    /// A package update finished: hide the action immediately. The backend's
+    /// exact answer follows and refreshes the version and every flag.
+    fn set_update_available(&mut self, name: &str, update_available: bool) {
+        self.each_model(|m| {
+            patch_rows(m, name, |r| r.update_available = update_available)
+        });
+        for i in 0..self.featured.row_count() {
+            if let Some(mut row) = self
+                .featured
+                .row_data(i)
+                .filter(|r| r.pkg.name.as_str() == name)
+            {
+                row.pkg.update_available = update_available;
+                self.featured.set_row_data(i, row);
+            }
+        }
+        self.search_paged.patch_update(name, update_available);
+        self.installed_paged.patch_update(name, update_available);
+        self.browse_paged.patch_update(name, update_available);
+        for p in self
+            .installed_all
+            .iter_mut()
+            .chain(self.browse_all_packages.iter_mut())
+            .chain(self.featured_packages.iter_mut())
+            .filter(|p| p.name == name)
+        {
+            p.update_available = update_available;
+        }
+        if let Some(cur) = self.current.as_mut().filter(|c| c.name == name) {
+            cur.update_available = update_available;
+        }
+        if let Some(ui) = self.ui.upgrade() {
+            let mut cur = ui.get_current_package();
+            if cur.name.as_str() == name {
+                cur.update_available = update_available;
+                ui.set_current_package(cur);
+            }
+        }
+    }
+
+    /// Apply the backend's authoritative package row to the page and every
+    /// cached list. The UI copies fields; it never derives `update_available`.
+    fn apply_backend_package(&mut self, pkg: &Package) {
+        self.each_model(|m| {
+            patch_rows(m, &pkg.name, |r| {
+                r.installed = pkg.installed;
+                r.version = pkg.version.as_str().into();
+                r.installed_version = pkg.installed_version.as_str().into();
+                r.update_available = pkg.update_available;
+            })
+        });
+        for i in 0..self.featured.row_count() {
+            if let Some(mut row) = self
+                .featured
+                .row_data(i)
+                .filter(|r| r.pkg.name.as_str() == pkg.name)
+            {
+                row.pkg = convert::to_ui(pkg, self.icons.get(&pkg.name));
+                self.featured.set_row_data(i, row);
+            }
+        }
+        self.search_paged.patch_package(pkg);
+        self.installed_paged.patch_package(pkg);
+        self.browse_paged.patch_package(pkg);
+        for p in self
+            .installed_all
+            .iter_mut()
+            .chain(self.browse_all_packages.iter_mut())
+            .chain(self.featured_packages.iter_mut())
+            .filter(|p| p.name == pkg.name)
+        {
+            *p = pkg.clone();
+        }
+        if self
+            .current
+            .as_ref()
+            .is_some_and(|c| c.name == pkg.name)
+        {
+            self.current = Some(pkg.clone());
+            if let Some(ui) = self.ui.upgrade() {
+                ui.set_current_package(convert::to_ui(pkg, self.icons.get(&pkg.name)));
+            }
+        }
+    }
+
     /// Copy the console buffer into Slint if it changed (called by a timer).
     pub fn flush_console(&mut self) {
         if self.console_dirty {
@@ -2355,6 +2497,9 @@ impl State {
         if !self.backend.supports(Feature::Details) && !is_script {
             return;
         }
+        // An explicit open must not be mistaken for a page refresh whose page
+        // was already left.
+        self.page_exact_requests.remove(&name);
         self.bus.publish(&Message::ExactRequested { name });
     }
 
@@ -2673,6 +2818,12 @@ impl State {
             self.bus.publish(&Message::DetailsRequested {
                 name: pkg.name.clone(),
             });
+            // The engine owns update detection; its exact row carries
+            // `installed_version` and `update_available`.
+            self.page_exact_requests.insert(pkg.name.clone());
+            self.bus.publish(&Message::ExactRequested {
+                name: pkg.name.clone(),
+            });
         }
         self.current = Some(pkg);
         self.sync_nav();
@@ -2818,6 +2969,26 @@ impl State {
             0.0
         };
         if self.begin_operation(OpKind::Install, &pkg.name, ratio) {
+            self.bus
+                .publish(&Message::InstallRequested { name: pkg.name });
+        }
+    }
+
+    /// The Update button of an installed package page. Whether an update
+    /// exists is the engine's decision (`Package::update_available`); the UI
+    /// only sends the same single-package transaction it uses for installs,
+    /// which every supported manager resolves as an upgrade.
+    pub fn update_current(&mut self) {
+        if !self.backend.supports(Feature::Install) {
+            return;
+        }
+        let Some(pkg) = self.current.clone() else {
+            return;
+        };
+        if !pkg.installed || !pkg.update_available {
+            return;
+        }
+        if self.begin_operation(OpKind::Update, &pkg.name, 0.0) {
             self.bus
                 .publish(&Message::InstallRequested { name: pkg.name });
         }
@@ -3068,6 +3239,8 @@ impl State {
     pub fn open_cover(&mut self) {
         if let Some(cover) = self.covers.get(self.cover_idx) {
             let name = cover_package(&cover.name).to_string();
+            // An explicit open wins over a stale page-refresh request.
+            self.page_exact_requests.remove(&name);
             self.bus.publish(&Message::ExactRequested { name });
         }
     }

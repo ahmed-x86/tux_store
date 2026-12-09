@@ -1774,6 +1774,7 @@ export component ProgressCard inherits Rectangle {
 
     property <bool> running: root.state.phase == OpPhase.running;
     property <bool> upgrade: root.state.kind == OpKind.upgrade;
+    property <bool> update: root.state.kind == OpKind.update;
     property <bool> removal: root.state.kind == OpKind.remove;
 
     background: Theme.mantle;
@@ -1791,12 +1792,15 @@ export component ProgressCard inherits Rectangle {
                 text: root.running
                     ? (root.removal ? Strings.op-uninstalling
                         : (root.state.progress >= 0.98 ? Strings.op-finishing
-                        : (root.upgrade ? Strings.op-updating : Strings.op-installing)))
+                        : (root.update ? Strings.op-updating-package
+                        : (root.upgrade ? Strings.op-updating : Strings.op-installing))))
                     : (root.state.success
                         ? (root.removal ? Strings.op-uninstalled-ok
-                            : (root.upgrade ? Strings.op-updated-ok : Strings.op-installed-ok))
+                            : (root.update ? Strings.op-updated-package-ok
+                            : (root.upgrade ? Strings.op-updated-ok : Strings.op-installed-ok)))
                         : (root.removal ? Strings.op-uninstalled-fail
-                            : (root.upgrade ? Strings.op-updated-fail : Strings.op-installed-fail)));
+                            : (root.update ? Strings.op-updated-package-fail
+                            : (root.upgrade ? Strings.op-updated-fail : Strings.op-installed-fail))));
                 color: !root.running && !root.state.success ? Theme.red : Theme.text;
                 font-size: 15px;
                 font-weight: 700;

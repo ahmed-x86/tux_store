@@ -20,12 +20,25 @@ the requesting backend's tree. See [APT_SYSTEM.md](APT_SYSTEM.md).
 pub struct Package {
     pub name: String,         // pacman name, e.g. "libreoffice-fresh"
     pub repo: String,         // "extra", "core", … or "aur" when pacman does not know it
-    pub version: String,
+    pub version: String,      // repository version, or the local one for foreign packages
     pub description: String,
     pub installed: bool,
+    pub installed_version: String, // local version; empty when not installed
+    pub update_available: bool,    // backend verdict: version is strictly newer
 }
 ```
 `repo = "aur"` is also used for packages that are installed but absent from the sync databases, and as the stub for curated entries pacman cannot find.
+
+`installed_version` and `update_available` are **owned by the backend**, never computed by
+the UI. Each engine fills them while it builds a row, comparing the candidate `version`
+with the local one using its own package-manager rules: pacman/libalpm use `vercmp`, APT
+uses Debian version comparison, DNF uses `rpmvercmp`. Only a **strictly newer** candidate
+sets the flag; equal or older versions, a missing local copy, and placeholder candidates
+(`unknown`, empty) never do. `Package::set_installed_version` is the shared helper that
+records both fields and enforces those guards. The UI copies the flag onto `UiPackage`
+and renders the package page's **Update** action from it; it does not read
+`UpdatesReady` or compare versions itself. Both fields use `#[serde(default)]`, so older
+modules and cached messages still deserialize (flag `false`).
 
 ### `Dependency`
 `{ name, size_bytes, installed }` — one row of the dependency list.

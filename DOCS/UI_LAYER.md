@@ -25,7 +25,7 @@ Shared building blocks replace the original duplication: one `TopBar` (children 
 
 ```slint
 UiEngineOption   { id, label, description }
-UiPackage        { name, pretty-name, repo, version, description, installed, icon: image, is-same-name }
+UiPackage        { name, pretty-name, repo, version, description, installed, installed-version, update-available, icon: image, is-same-name }
 UiSection        { title, packages: [UiPackage] }
 UiPackageDetails { app-size-str, dependencies, installed-deps-size-str, new-deps-size-str,
                    download-size-str, installed-ratio, new-ratio, app-ratio,
@@ -44,7 +44,7 @@ All sizes arrive pre-formatted and all proportions pre-computed (`convert.rs`): 
 
 - **State properties:** `view: AppView`, `active-tab`, `search-query`, `installed-filter`, `show-console`.
 - **Data properties (set from Rust):** models and strings listed in `main.slint`.
-- **Callbacks (Slint → Rust):** `search-edited`, `search-submitted`, `home-clicked`, `tab-changed`, `app-clicked`, `back-clicked`, `install-clicked`, `remove-clicked(flag)`, `open-url`, `addon-clicked`, `view-all-addons-clicked`, `request-more-results`, `request-more-installed`, `installed-filter-edited`, `refresh-updates`, `upgrade-all`, `downgrade-continue`, `downgrade-all`, `downgrade-selected`, `downgrade-cancel`, `downgrade-toggle(i)`, `cover-prev/next/clicked`, `theme-changed`, `clear-icon-cache`.
+- **Callbacks (Slint → Rust):** `search-edited`, `search-submitted`, `home-clicked`, `tab-changed`, `app-clicked`, `back-clicked`, `install-clicked`, `install-file-clicked`, `update-clicked`, `remove-clicked(flag)`, `open-url`, `addon-clicked`, `view-all-addons-clicked`, `request-more-results`, `request-more-installed`, `installed-filter-edited`, `refresh-updates`, `upgrade-all`, `downgrade-continue`, `downgrade-all`, `downgrade-selected`, `downgrade-cancel`, `downgrade-toggle(i)`, `cover-prev/next/clicked`, `theme-changed`, `clear-icon-cache`.
 - `copy-text(string)` — a public function that copies through a hidden read-only `TextInput` (`select-all()` + `copy()`), which works on X11 and Wayland without extra dependencies.
 
 ## Rust side
@@ -62,6 +62,7 @@ All sizes arrive pre-formatted and all proportions pre-computed (`convert.rs`): 
 - **Navigation history:** opening a package from a suggestion or add-on pushes the current one; *Back* pops it, and returns to Main when empty.
 - **Suggestions:** up to 8, preferring packages of the same Home section.
 - **Operations:** `begin_operation` refuses to start while one is running; on success the *installed* flag is patched in all lists.
+- **Updating one package:** opening any package page also asks for the engine's exact row. The page shows **Update** only when the backend's `update_available` flag is set, next to the normal **Remove**; `update_current` publishes `InstallRequested` (single-package installs upgrade), tags progress `OpKind::Update`, and after success asks for the exact row and the Updates list again. The UI copies `installed-version` / `update-available`; it never compares versions or derives them from `UpdatesReady`. Exact answers requested for a page that has since been left are dropped instead of reopening it.
 - **Downgrade dialog:** *Update all* first publishes `DowngradeCheckRequested`. `on_downgrade_check` either starts a normal update (nothing found, or the check failed) or opens `DowngradeDialog` with every `UiDowngrade` row checked. The choice view maps to `downgrade_continue`, `downgrade_all` and `downgrade_selecting`; the selection view toggles rows, updates `downgrade_selected_count`, and publishes `DowngradeRequested` with the checked names. See [SMART_DOWNGRADES.md](SMART_DOWNGRADES.md).
 
 ### `app.rs`

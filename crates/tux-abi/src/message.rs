@@ -20,9 +20,37 @@ pub struct Package {
     #[serde(default)]
     pub title: String,
     pub repo: String,
+    /// Repository version for packages that are available to install, or the
+    /// local version for foreign / repository-less packages.
     pub version: String,
     pub description: String,
     pub installed: bool,
+    /// Version found in the local database; empty when the package is not
+    /// installed or the backend cannot read it.
+    #[serde(default)]
+    pub installed_version: String,
+    /// The backend compared `version` with `installed_version` using its own
+    /// package-manager rules and found a strictly newer candidate. The UI
+    /// only renders this flag; it never compares versions itself.
+    #[serde(default)]
+    pub update_available: bool,
+}
+
+impl Package {
+    /// Record the installed copy while a backend builds a query answer.
+    /// `update_available` is the verdict of the backend's own version
+    /// comparator; a missing installed copy or a placeholder candidate
+    /// version always means "no update".
+    pub fn set_installed_version(
+        &mut self,
+        installed_version: impl Into<String>,
+        update_available: bool,
+    ) {
+        self.installed_version = installed_version.into();
+        let candidate_is_real = !self.version.is_empty() && self.version != "unknown";
+        self.update_available =
+            update_available && !self.installed_version.is_empty() && candidate_is_real;
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -695,5 +723,36 @@ mod tests {
             assert_eq!(RemoveMode::from_flag(m.flag()), Some(m));
         }
         assert_eq!(RemoveMode::from_flag("-Syu"), None);
+    }
+
+    #[test]
+    fn package_update_fields_default_when_an_old_module_answers() {
+        let old = r#"{"name":"vlc","repo":"extra","version":"3.0","description":"","installed":true}"#;
+        let pkg: Package = serde_json::from_str(old).unwrap();
+        assert!(pkg.installed_version.is_empty());
+        assert!(!pkg.update_available);
+    }
+
+    #[test]
+    fn installed_version_helper_ignores_missing_or_placeholder_versions() {
+        let mut pkg = Package {
+            version: "3.0.7-1".into(),
+            ..Default::default()
+        };
+        pkg.set_installed_version("3.0.6-1", true);
+        assert_eq!(pkg.installed_version, "3.0.6-1");
+        assert!(pkg.update_available);
+
+        // No local copy: never an update.
+        pkg.set_installed_version("", true);
+        assert!(!pkg.update_available);
+
+        // A fallback row with no repository version cannot be compared.
+        pkg.version = "unknown".into();
+        pkg.set_installed_version("3.0.6-1", true);
+        assert!(!pkg.update_available);
+        pkg.version = String::new();
+        pkg.set_installed_version("3.0.6-1", true);
+        assert!(!pkg.update_available);
     }
 }
