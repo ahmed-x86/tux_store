@@ -2,12 +2,13 @@
   "schema": 2,
   "package_manager": "pacman",
   "id": "flatpak-setup-id-1",
-  "title": "Flatpak and Flathub",
-  "description": "Install Flatpak and add the Flathub store, so Flatpak apps can be installed. Can remove Flatpak again.",
+  "title": "Flatpak with Flathub and Cosmic",
+  "description": "Install Flatpak and add the remotes you choose: Flathub, Cosmic, or both. Can remove Flatpak again.",
   "author": "Tux Store Team",
   "keywords": [
     "flatpak",
     "flathub",
+    "cosmic",
     "sandbox",
     "apps",
     "فلات باك",
@@ -31,7 +32,9 @@
     "preflight": "",
     "verify_msg": "",
     "profile": "basic",
-    "pkgs": "flatpak"
+    "pkgs": "flatpak",
+    "remotes": "flathub",
+    "remotes_text": "flathub"
   },
   "info": {
     "download_mb": {
@@ -55,12 +58,12 @@
   "steps": {
     "welcome": {
       "type": "dialog",
-      "title": "Flatpak and Flathub",
+      "title": "Flatpak with Flathub and Cosmic",
       "tone": "info",
       "message": [
-        "Flatpak runs apps in a sandbox. Flathub is the main place to get them.",
+        "Flatpak runs apps in a sandbox. Remotes are the places apps come from.",
         "",
-        "This installs the flatpak package and adds the Flathub remote (system-wide). Log out and in again afterwards so Flatpak apps appear in your menu."
+        "This installs the flatpak package and lets you pick the remotes to add: Flathub, Cosmic, or both. Log out and in again afterwards so Flatpak apps appear in your menu."
       ],
       "buttons": [
         {
@@ -95,7 +98,78 @@
           "goto": "problem"
         }
       ],
-      "default": "find_missing"
+      "default": "choose_remotes"
+    },
+    "choose_remotes": {
+      "type": "choice",
+      "multiple": true,
+      "title": "Choose the Flatpak remotes",
+      "message": "Tick the remotes you want. You can pick Flathub, Cosmic, or both. Untick everything to install Flatpak without adding a remote.",
+      "store_as": "remotes",
+      "default": "flathub",
+      "next": "remotes_gate",
+      "continue_label": "Continue",
+      "options": [
+        {
+          "value": "flathub",
+          "label": "Flathub",
+          "hint": "The main Flatpak store, with the largest app collection.",
+          "icon": [
+            {
+              "theme": "flatpak"
+            },
+            {
+              "theme": "application-x-executable"
+            }
+          ]
+        },
+        {
+          "value": "cosmic",
+          "label": "Cosmic",
+          "hint": "The COSMIC desktop apps from System76 / Pop!_OS.",
+          "icon": [
+            {
+              "theme": "cosmic"
+            },
+            {
+              "theme": "applications-system"
+            }
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "label": "Back",
+          "goto": "welcome"
+        }
+      ]
+    },
+    "remotes_gate": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "remotes",
+            "eq": ""
+          },
+          "goto": "set_no_remotes"
+        }
+      ],
+      "default": "set_remotes"
+    },
+    "set_no_remotes": {
+      "type": "set",
+      "vars": {
+        "remotes_text": "none"
+      },
+      "next": "find_missing"
+    },
+    "set_remotes": {
+      "type": "set",
+      "vars": {
+        "remotes_text": "${remotes}"
+      },
+      "next": "find_missing"
     },
     "problem": {
       "type": "dialog",
@@ -168,6 +242,8 @@
         "",
         "${skipped_text}",
         "",
+        "Flatpak remotes to add: ${remotes_text}",
+        "",
         "You will be asked for your password."
       ],
       "buttons": [
@@ -192,7 +268,7 @@
       "tone": "info",
       "message": [
         "Flatpak is already installed, so no packages will be added.",
-        "This will only add the Flathub remote (system-wide) if it is missing.",
+        "This will only add the remotes you chose, if they are missing: ${remotes_text}",
         "",
         "You will be asked for your password."
       ],
@@ -214,7 +290,7 @@
     },
     "install": {
       "type": "run",
-      "title": "Setting up: Flatpak and Flathub",
+      "title": "Setting up: Flatpak and remotes",
       "message": "Please don't turn off the computer until I'm finished.",
       "commands": [
         {
@@ -226,11 +302,10 @@
           "script": "installing-packages.sh"
         },
         {
-          "label": "Adding the Flathub remote",
-          "root": true,
-          "expected_secs": 15,
+          "label": "Adding the Flatpak remotes",
+          "expected_secs": 20,
           "percent": 95,
-          "script": "adding-the-flathub-remote.sh"
+          "script": "adding-remotes.sh"
         }
       ],
       "on_success": "verify",
@@ -277,7 +352,8 @@
       "mark": "installed",
       "button": "Close",
       "message": [
-        "Flatpak is installed and Flathub is added.",
+        "Flatpak is installed.",
+        "Flatpak remotes added: ${remotes_text}",
         "Log out and back in once so applications show up in your menu."
       ]
     },
@@ -336,13 +412,13 @@
     },
     "un_confirm": {
       "type": "dialog",
-      "title": "Remove Flatpak and Flathub?",
+      "title": "Remove Flatpak?",
       "tone": "warning",
       "message": [
         "These packages were installed by this add-on and will be removed:",
         "${recorded_packages}",
         "",
-        "Apps you installed through Flatpak, and the Flathub remote, stay in /var/lib/flatpak but will not start until Flatpak is installed again.",
+        "Apps you installed through Flatpak, and the remotes you added, stay on your system but will not start until Flatpak is installed again.",
         "",
         "You will be asked for your password."
       ],
@@ -383,7 +459,7 @@
     },
     "un_run": {
       "type": "run",
-      "title": "Removing Flatpak and Flathub…",
+      "title": "Removing Flatpak…",
       "message": "Please don't turn off the computer until I'm finished.",
       "commands": [
         {
@@ -403,7 +479,7 @@
       "success": true,
       "mark": "uninstalled",
       "button": "Close",
-      "message": "Flatpak was removed. Your Flatpak apps and the Flathub remote stay in /var/lib/flatpak."
+      "message": "Flatpak was removed. Your Flatpak apps and the remotes you added stay on your system."
     },
     "un_failed": {
       "type": "dialog",
