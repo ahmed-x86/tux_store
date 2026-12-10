@@ -407,7 +407,13 @@ pub enum Message {
     /// The user picked another package-manager engine. Everything that talks
     /// to pacman must switch to it and drop its caches.
     EngineChanged {
+        /// Legacy two-value form (Direct/Libalpm). Kept so older senders keep
+        /// working; receivers prefer `engine_id` when it is not empty.
+        #[serde(default)]
         engine: Engine,
+        /// Stable id of the chosen engine (an `EngineOption::id`).
+        #[serde(default)]
+        engine_id: String,
     },
     /// A short, non-blocking note for the UI: an invalid backend override,
     /// an unavailable engine, or a detected manager without a package adapter.
@@ -676,6 +682,15 @@ pub enum Message {
 }
 
 impl Message {
+    /// Build `EngineChanged` from an engine id, filling the legacy field too.
+    pub fn engine_changed(engine_id: &str) -> Message {
+        Message::EngineChanged {
+            engine: Engine::from_key(engine_id).unwrap_or_default(),
+            engine_id: engine_id.to_string(),
+        }
+    }
+
+
     pub fn encode(&self) -> Result<Vec<u8>, serde_json::Error> {
         serde_json::to_vec(self)
     }

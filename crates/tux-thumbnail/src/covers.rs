@@ -89,7 +89,7 @@ fn recently_missing(dir: &Path) -> bool {
 /// so the carousel can show their name and ask for them when they appear.
 pub fn scan_all() -> Vec<Cover> {
     let mut covers = scan_local();
-    for (name, entry) in tux_abi::remote::load_for(tux_prime_package_manager::detect().kind) {
+    for (name, entry) in tux_abi::remote::load_for(tux_prime_package_manager::detect_cached().kind) {
         if entry.covers.is_empty() || covers.iter().any(|c| c.name == name) {
             continue; // a shipped folder always wins
         }
@@ -112,7 +112,7 @@ pub fn serve_one(bus: &Bus, name: &str) {
     }
     // A local folder wins and needs nothing.
     if images_in(&paths::data_dir().join("images/cover").join(name)).is_empty() {
-        let entry = tux_abi::remote::load_for(tux_prime_package_manager::detect().kind)
+        let entry = tux_abi::remote::load_for(tux_prime_package_manager::detect_cached().kind)
             .into_iter()
             .find(|(n, _)| n == name)
             .map(|(_, e)| e);

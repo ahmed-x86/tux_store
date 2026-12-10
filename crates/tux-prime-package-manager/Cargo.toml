@@ -5,15 +5,43 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+# One Cargo feature per backend. A backend that is not selected is not
+# compiled and not linked into the host or into any libtux_*.so.
+#
+#   pacman      tux-pacman (Direct engine) + tux-libalpm without libalpm
+#   libalpm     the in-process libalpm engine (needs libalpm >= 16 at build time)
+#   apt         tux-apt
+#   dnf         tux-dnf
+#   addons-only no package backend at all (add-on scripts only)
+#   packagekit  tux-packagekit scaffold: an alternative engine for the deb/rpm
+#               families (registered, but not selectable until implemented)
+#   overlay-flatpak, overlay-snap
+#               overlay managers (tux-overlay scaffold): they augment the
+#               primary backend and live in a separate registry
+#
+# Bundles: `portable` = every backend that links no C library (what the
+# Fedora/Ubuntu builds ship), `all` = portable + libalpm (the Arch build).
+# `./build.sh` is the supported way to pick a set; with plain cargo use
+#   cargo build --no-default-features --features tux-prime-package-manager/apt,tux-prime-package-manager/dnf
 [features]
-# Mirrors tux-libalpm's feature so --no-default-features builds stay dlopen-free.
-default = ["libalpm"]
-libalpm = ["tux-libalpm/libalpm"]
+default = ["all"]
+all = ["portable", "libalpm"]
+portable = ["pacman", "apt", "dnf"]
+pacman = ["dep:tux-pacman", "dep:tux-libalpm"]
+libalpm = ["pacman", "tux-libalpm/libalpm"]
+apt = ["dep:tux-apt"]
+dnf = ["dep:tux-dnf"]
+addons-only = []
+packagekit = ["dep:tux-packagekit"]
+overlay-flatpak = ["dep:tux-overlay", "tux-overlay/flatpak"]
+overlay-snap = ["dep:tux-overlay", "tux-overlay/snap"]
 
 [dependencies]
 tux-abi.workspace = true
-tux-pacman.workspace = true
-tux-libalpm.workspace = true
-tux-apt.workspace = true
-tux-dnf.workspace = true
+tux-pacman = { workspace = true, optional = true }
+tux-libalpm = { workspace = true, optional = true }
+tux-apt = { workspace = true, optional = true }
+tux-dnf = { workspace = true, optional = true }
+tux-packagekit = { workspace = true, optional = true }
+tux-overlay = { workspace = true, optional = true }
 log.workspace = true

@@ -1,0 +1,93 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { UiPackage } from "../types.slint";
+import { AppCard } from "app_card.slint";
+
+// Responsive grid of cards inside a Flickable, with an optional "Show more".
+export component PackageGrid inherits Flickable {
+    in property <[UiPackage]> packages;
+    in property <bool> has-more: false;
+    in property <string> empty-text: "";
+    in property <int> refresh-tick: 0;
+    // Updates tab: show "old → new" and an Update label on each card.
+    in property <bool> update-mode: false;
+    callback app-clicked(UiPackage);
+    callback more-clicked();
+    callback icons-needed(int, int);
+
+    property <length> card-w: 200px;
+    property <length> card-h: 180px;
+    property <length> gap: 16px;
+    property <length> pad: 24px;
+    property <int> cols: max(1, floor((self.width - pad * 2 + gap) / (card-w + gap)));
+    property <int> total-rows: packages.length > 0 ? floor((packages.length + cols - 1) / cols) : 0;
+    property <length> button-row: root.has-more ? 72px : 0px;
+    content-height: max(self.height, pad + total-rows * (card-h + gap) + button-row);
+
+    // Only the rows intersecting the viewport; the index range is inclusive.
+    property <int> first-row: max(0, floor((0px - root.content-y - root.pad) / (root.card-h + root.gap)));
+    property <int> last-row: min(root.total-rows - 1, max(0, floor((0px - root.content-y - root.pad + root.height) / (root.card-h + root.gap))));
+    property <int> first-visible: max(0, min(root.packages.length - 1, root.first-row * root.cols));
+    property <int> last-visible: max(0, min(root.packages.length - 1, (root.last-row + 1) * root.cols - 1));
+    public function report-icons() {
+        if (root.packages.length > 0 && root.last-visible >= root.first-visible) {
+            root.icons-needed(root.first-visible, root.last-visible);
+        }
+    }
+    changed first-visible => { root.report-icons(); }
+    changed last-visible => { root.report-icons(); }
+    changed packages => { root.report-icons(); }
+    changed refresh-tick => { root.report-icons(); }
+    changed height => { root.report-icons(); }
+    Timer {
+        interval: 120ms;
+        running: true;
+        triggered => { root.report-icons(); self.running = false; }
+    }
+
+    for pkg[idx] in root.packages : AppCard {
+        x: root.pad + mod(idx, root.cols) * (root.card-w + root.gap);
+        y: root.pad + floor(idx / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+        pkg: pkg;
+        old-version: root.update-mode ? pkg.installed-version : "";
+        action-label: root.update-mode ? Strings.update : "";
+        accent-idx: idx;
+        clicked => { root.app-clicked(pkg); }
+    }
+
+    if root.packages.length == 0 && root.empty-text != "" : Text {
+        x: 0px;
+        y: 80px;
+        width: root.width;
+        text: root.empty-text;
+        color: Theme.overlay1;
+        font-size: 16px;
+        horizontal-alignment: center;
+    }
+
+    if root.has-more : Rectangle {
+        x: root.pad;
+        y: root.pad + root.total-rows * (root.card-h + root.gap) + 8px;
+        width: root.width - root.pad * 2;
+        height: 48px;
+        border-radius: 12px;
+        background: more-ta.has-hover ? Theme.surface1 : Theme.surface0;
+        border-color: more-ta.has-hover ? Theme.blue : Theme.surface1;
+        border-width: 1px;
+        animate background { duration: 150ms; }
+        animate border-color { duration: 150ms; }
+
+        more-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.more-clicked(); }
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            Text { text: Strings.show-more; color: more-ta.has-hover ? Theme.blue : Theme.text; font-size: 14px; font-weight: 700; vertical-alignment: center; }
+            Text { text: "↓"; color: more-ta.has-hover ? Theme.blue : Theme.overlay1; font-size: 16px; font-weight: 700; vertical-alignment: center; }
+        }
+    }
+}

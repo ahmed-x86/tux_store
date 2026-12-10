@@ -26,6 +26,7 @@ pub struct PacmanEngine {
 
 impl PacmanEngine {
     pub fn new() -> Self {
+        log::trace!("{}", crate::BACKEND_MARKER);
         Self::default()
     }
 
@@ -63,6 +64,7 @@ impl PackageEngine for PacmanEngine {
             id: Engine::Direct.key().into(),
             label: "Direct pacman".into(),
             description: "Spawns pacman commands per operation.".into(),
+            family: "arch".into(),
         }]
     }
 

@@ -1,7 +1,10 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { UiPackage } from "types.slint";
-import { PackageGrid, PillButton, TopBar, UnsupportedState } from "components.slint";
+import { PackageGrid } from "components/package_grid.slint";
+import { PillButton } from "components/pill_button.slint";
+import { TopBar } from "components/top_bar.slint";
+import { UnsupportedState } from "components/unsupported_state.slint";
 
 export component AddonsStore inherits Rectangle {
     in property <[UiPackage]> packages;

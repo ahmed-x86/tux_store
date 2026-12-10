@@ -1,0 +1,30 @@
+import { Theme } from "../theme.slint";
+
+// Compact filter pill used by Categories drill-down, Groups, Updates, and Installed.
+export component FilterChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 30px;
+    preferred-width: chip-txt.preferred-width + 24px;
+    border-radius: 15px;
+    border-width: 1px;
+    border-color: root.active ? Theme.blue : (chip-ta.has-hover ? Theme.surface2 : Theme.surface1);
+    background: root.active ? Theme.blue : (chip-ta.has-hover ? Theme.surface1 : Theme.surface0);
+    animate background { duration: Theme.motion-fast; }
+    animate border-color { duration: Theme.motion-fast; }
+
+    chip-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    chip-txt := Text {
+        text: root.label;
+        color: root.active ? Theme.crust : Theme.text;
+        font-size: 12px;
+        font-weight: root.active ? 700 : 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

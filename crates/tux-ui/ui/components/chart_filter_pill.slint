@@ -1,0 +1,28 @@
+import { Theme } from "../theme.slint";
+
+export component ChartFilterPill inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    preferred-width: lbl.preferred-width + 28px;
+    height: 32px;
+    border-radius: 16px;
+    background: root.active ? Theme.blue : (ta.has-hover ? Theme.surface0 : Theme.mantle);
+    border-width: root.active ? 0px : 1px;
+    border-color: Theme.surface1;
+    animate background { duration: 140ms; }
+
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+    lbl := Text {
+        text: root.label;
+        color: root.active ? Theme.crust : Theme.subtext1;
+        font-size: 12px;
+        font-weight: root.active ? 700 : 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

@@ -106,6 +106,34 @@ pub struct EngineOption {
     pub id: String,
     pub label: String,
     pub description: String,
+    /// Ecosystem family this engine serves (see [`family`]): engines of the
+    /// same family are alternatives for each other and are grouped under one
+    /// Settings switcher. Empty = unspecified (treated as its own group).
+    pub family: String,
+}
+
+/// Ecosystem family ids used in [`EngineOption::family`]. A family is the
+/// *package format* an engine understands, not the program it runs: `apt` and
+/// a PackageKit-on-Debian engine are both `deb`, so the catalogs, scripts and
+/// hidden lists keyed by [`crate::BackendKind`] keep working for either.
+pub mod family {
+    /// pacman packages (`.pkg.tar.*`): Arch and derivatives.
+    pub const ARCH: &str = "arch";
+    /// Debian packages: Debian, Ubuntu and derivatives.
+    pub const DEB: &str = "deb";
+    /// RPM packages: Fedora, RHEL and derivatives.
+    pub const RPM: &str = "rpm";
+
+    /// The family a [`crate::BackendKind`] belongs to ("" when it has none).
+    pub fn of(kind: crate::BackendKind) -> &'static str {
+        use crate::BackendKind as K;
+        match kind {
+            K::Pacman | K::Libalpm => ARCH,
+            K::Apt => DEB,
+            K::Dnf => RPM,
+            K::Zypper | K::Nix | K::None => "",
+        }
+    }
 }
 
 /// Backend-supplied source descriptions shown in Browse section headers.
@@ -165,6 +193,14 @@ pub trait PackageEngine: Send + Sync {
         } else {
             None
         }
+    }
+
+    /// A user-facing sentence for a saved engine id that is not offered by
+    /// [`available_engines`](Self::available_engines) on this build (for
+    /// example a saved `libalpm` choice on a build without that engine).
+    /// `None` = nothing worth saying. Keeps engine-specific wording out of the UI.
+    fn unavailable_engine_notice(&self, _engine_id: &str) -> Option<String> {
+        None
     }
 
     /// Drop any engine-internal caches (for example cached taxonomy indexes).

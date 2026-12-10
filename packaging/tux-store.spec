@@ -2,7 +2,7 @@
 #
 # Built by .github/workflows/release.yml in a `fedora` container via
 # packaging/build-rpm.sh. The script compiles with `--profile dist
-# --no-default-features` (no libalpm engine), stages the files and passes
+# --features tux-prime-package-manager/portable` (no libalpm engine), stages the files and passes
 # the staging directory to this spec as `tux_payload`. rpmbuild only copies
 # the payload into the buildroot, so no build-directory assumptions are made.
 #

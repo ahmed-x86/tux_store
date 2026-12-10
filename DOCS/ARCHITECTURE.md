@@ -42,7 +42,7 @@ See the table in [README.md](README.md#module-map).
 ## The host (`tux-store`)
 
 1. Chooses the module directory: `$TUX_MODULE_DIR`, the executable's directory, then `<exe>/../lib/tux-store`.
-2. Detects the package manager once, then `dlopen`s only the modules that machine needs: the core modules plus any module whose name matches the active backend (`libtux_apt.so` on apt, `libtux_dnf.so` on dnf). A stale backend module for another manager is ignored *before* `dlopen`. Every selected file is checked with `tux_module_abi_version()` and then `tux_module_create(&HostApi)` is called.
+2. Detects the package manager once, then `dlopen`s only the modules that machine needs: the core modules plus any module whose name matches the active backend. In the current tree the backends (`tux-pacman`, `tux-libalpm`, `tux-apt`, `tux-dnf`) are rlibs linked through `tux-prime-package-manager` into the host and into every `libtux_*.so`; there are no separate `libtux_apt.so` / `libtux_dnf.so` modules, so the name filter only matters for stale files. Which backends exist in a build is therefore decided at **compile time** (one Cargo feature per backend, see [BUILD_CONFIGURATION.md](BUILD_CONFIGURATION.md)); runtime detection then picks among the compiled ones. A stale backend module for another manager is ignored *before* `dlopen`. Every selected file is checked with `tux_module_abi_version()` and then `tux_module_create(&HostApi)` is called.
 3. Finds the module whose `tux_module_main_loop()` is 1 (the UI) and calls its `tux_module_run()` on the main thread. It blocks until the window closes.
 4. Marks every module not-alive (so no more messages are delivered), then destroys them in reverse order.
 

@@ -1,0 +1,106 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { UiPackage } from "../types.slint";
+
+export component ChartRow inherits Rectangle {
+    in property <int> rank;
+    in property <UiPackage> pkg;
+    in property <string> category: "";
+    in property <int> accent-idx: 0;
+    callback clicked();
+
+    height: 70px;
+    border-radius: 12px;
+    background: row-ta.has-hover ? Theme.surface0.transparentize(0.45) : transparent;
+    animate background { duration: 120ms; }
+
+    row-ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 12px;
+
+        Text {
+            width: 22px;
+            text: root.rank;
+            color: Theme.overlay0;
+            font-size: 13px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            if root.pkg.icon.width > 0 : Image {
+                source: root.pkg.icon;
+                width: 48px;
+                height: 48px;
+            }
+            if root.pkg.icon.width == 0 : Rectangle {
+                width: 48px;
+                height: 48px;
+                border-radius: 12px;
+                background: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.pkg.pretty-name;
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 700;
+                overflow: elide;
+            }
+            Text {
+                text: root.category != ""
+                    ? (root.category + " • " + root.pkg.repo)
+                    : root.pkg.repo;
+                color: Theme.overlay1;
+                font-size: 11px;
+                overflow: elide;
+            }
+            Text {
+                text: root.pkg.version;
+                color: Theme.overlay0;
+                font-size: 11px;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                min-width: 68px;
+                preferred-width: btn-lbl.preferred-width + 24px;
+                height: 30px;
+                border-radius: 15px;
+                background: btn-ta.has-hover ? Theme.surface0 : Theme.mantle;
+                border-width: 1px;
+                border-color: Theme.surface1;
+                animate background { duration: 120ms; }
+
+                btn-ta := TouchArea {
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => { root.clicked(); }
+                }
+                btn-lbl := Text {
+                    text: root.pkg.installed ? Strings.badge-installed : Strings.action-get;
+                    color: root.pkg.installed ? Theme.green : Theme.blue;
+                    font-size: 12px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

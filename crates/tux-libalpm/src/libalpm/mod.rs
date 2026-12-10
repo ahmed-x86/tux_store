@@ -18,6 +18,9 @@ use alpm::{Alpm, SigLevel, Usage};
 use config::Config;
 use std::path::Path;
 
+/// See `tux_pacman::BACKEND_MARKER`: present only when the libalpm engine is compiled in.
+pub const BACKEND_MARKER: &str = "tux-backend-marker:libalpm";
+
 /// Default used by pacman when `pacman.conf` says nothing.
 const DEFAULT_SIGLEVEL: &str = "Required DatabaseOptional";
 
@@ -27,6 +30,7 @@ pub(crate) fn open() -> Result<Alpm, String> {
 }
 
 pub(crate) fn open_with(cfg: &Config) -> Result<Alpm, String> {
+    log::trace!("{}", BACKEND_MARKER);
     let mut handle = Alpm::new(cfg.root.as_str(), cfg.dbpath.as_str())
         .map_err(|e| format!("cannot initialize libalpm: {e}"))?;
 

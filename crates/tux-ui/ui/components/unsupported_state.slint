@@ -1,0 +1,20 @@
+import { Theme } from "../theme.slint";
+
+// The one message shown when the machine has no usable package manager (or
+// the detected one has no adapter yet). Centred, read-only, no controls.
+export component UnsupportedState inherits Rectangle {
+    in property <string> message;
+    background: Theme.base;
+
+    Text {
+        width: min(parent.width - 64px, 620px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        text: root.message;
+        color: Theme.overlay1;
+        font-size: 16px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+}

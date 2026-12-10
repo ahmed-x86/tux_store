@@ -1,0 +1,89 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { UiPackage } from "../types.slint";
+
+export component SuggestionListCard inherits Rectangle {
+    in property <UiPackage> pkg;
+    in property <int> accent-idx: 0;
+    callback clicked();
+
+    height: 76px;
+    border-radius: 14px;
+    background: ta.has-hover ? Theme.surface0 : Theme.mantle;
+    border-width: 1px;
+    border-color: ta.has-hover ? Theme.surface2 : Theme.surface0;
+    animate background { duration: 140ms; }
+    animate border-color { duration: 140ms; }
+
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+
+        VerticalLayout {
+            alignment: center;
+            if root.pkg.icon.width > 0 : Image {
+                source: root.pkg.icon;
+                width: 44px;
+                height: 44px;
+            }
+            if root.pkg.icon.width == 0 : Rectangle {
+                width: 44px;
+                height: 44px;
+                border-radius: 11px;
+                background: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.pkg.pretty-name;
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 700;
+                overflow: elide;
+            }
+            Text {
+                text: root.pkg.repo;
+                color: Theme.overlay1;
+                font-size: 11px;
+                overflow: elide;
+            }
+            Text {
+                text: root.pkg.version;
+                color: Theme.overlay0;
+                font-size: 11px;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                min-width: 56px;
+                preferred-width: get-lbl.preferred-width + 20px;
+                height: 28px;
+                border-radius: 14px;
+                background: Theme.surface0;
+                border-width: 1px;
+                border-color: Theme.surface1;
+                get-lbl := Text {
+                    text: root.pkg.installed ? Strings.badge-installed : Strings.action-get;
+                    color: root.pkg.installed ? Theme.green : Theme.text;
+                    font-size: 11px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

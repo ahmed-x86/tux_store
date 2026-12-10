@@ -1,13 +1,13 @@
 [package]
 name = "tux-libalpm"
-description = "libtux_libalpm.so — the pluggable package engine: direct pacman commands or libalpm"
+description = "tux-libalpm — the Arch engine: direct pacman commands or libalpm (rlib, routed through tux-prime-package-manager)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
 name = "tux_libalpm"
-crate-type = ["rlib", "cdylib"]
+crate-type = ["rlib"]
 
 [features]
 # The Arch package builds with default features (libalpm available, exactly

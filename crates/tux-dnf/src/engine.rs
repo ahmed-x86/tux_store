@@ -27,6 +27,7 @@ pub struct DnfEngine {
 
 impl DnfEngine {
     pub fn new() -> Self {
+        log::trace!("{}", crate::BACKEND_MARKER);
         Self::default()
     }
 
@@ -68,6 +69,7 @@ impl PackageEngine for DnfEngine {
             id: "dnf".into(),
             label: "DNF".into(),
             description: "Uses dnf / rpm commands directly.".into(),
+            family: "rpm".into(),
         }]
     }
 

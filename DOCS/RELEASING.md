@@ -14,7 +14,7 @@ third job:
 
 All three build artifacts include every `libtux_*.so` (`libtux_ui.so`,
 `libtux_search.so`, `libtux_install.so`, `libtux_thumbnail.so`,
-`libtux_script.so`, and `libtux_libalpm.so`). The `tux-apt` and `tux-dnf`
+and `libtux_script.so`; `tux-libalpm` is an rlib only). The `tux-apt` and `tux-dnf`
 backends are compiled directly into `tux-prime-package-manager` as rlibs (there
 are no separate `libtux_apt.so` or `libtux_dnf.so` modules).
 

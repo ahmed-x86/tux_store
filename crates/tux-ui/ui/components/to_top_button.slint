@@ -1,0 +1,30 @@
+import { Theme } from "../theme.slint";
+
+// Round "back to the top" button, shown by a page once it is scrolled far down.
+export component ToTopButton inherits Rectangle {
+    in property <color> accent: Theme.blue;
+    callback clicked();
+
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: top-ta.has-hover ? Theme.surface1 : Theme.surface0;
+    border-width: 1px;
+    border-color: top-ta.has-hover ? root.accent : Theme.surface1;
+    drop-shadow-blur: 10px;
+    drop-shadow-color: Theme.scrim;
+    animate background { duration: 150ms; }
+
+    Text {
+        text: "↑";
+        color: Theme.text;
+        font-size: 22px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    top-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

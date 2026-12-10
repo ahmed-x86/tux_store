@@ -1,0 +1,75 @@
+import { Theme } from "../theme.slint";
+import { UiPackage } from "../types.slint";
+import { HScrollBar } from "h_scroll_bar.slint";
+import { AppCard } from "app_card.slint";
+
+// A titled, horizontally scrolling shelf of cards (one Home section).
+export component AppRow inherits Rectangle {
+    in property <string> title;
+    in property <[UiPackage]> pkgs;
+    in property <int> row-idx;
+    // Lazy icons: the shelf reports only the cards inside the window.
+    in property <length> view-y: 0px;
+    in property <length> view-h: 0px;
+    in property <int> refresh-tick: 0;
+    callback clicked(UiPackage);
+    callback icons-needed(int, int, int);
+
+    height: root.pkgs.length > 0 ? 260px : 0px;
+    clip: true;
+
+    property <length> step: 216px; // card width + gap
+    property <bool> on-screen: root.pkgs.length > 0
+        && root.y + root.height > -root.view-y
+        && root.y < -root.view-y + root.view-h;
+    property <int> first-visible: max(0, floor((0px - flick.content-x) / root.step));
+    property <int> last-visible: min(root.pkgs.length - 1, floor((flick.width - flick.content-x) / root.step));
+    public function report-icons() {
+        if (root.on-screen && root.last-visible >= root.first-visible) {
+            root.icons-needed(root.row-idx, root.first-visible, root.last-visible);
+        }
+    }
+    changed on-screen => { root.report-icons(); }
+    changed first-visible => { root.report-icons(); }
+    changed last-visible => { root.report-icons(); }
+    changed pkgs => { root.report-icons(); }
+    changed refresh-tick => { root.report-icons(); }
+    // The layout is ready a moment after creation; only visible shelves report.
+    Timer {
+        interval: 120ms;
+        running: root.pkgs.length > 0;
+        triggered => { root.report-icons(); self.running = false; }
+    }
+
+    VerticalLayout {
+        visible: root.pkgs.length > 0;
+        spacing: 12px;
+        padding-left: 24px;
+        padding-right: 24px;
+
+        Text { text: root.title; font-size: 20px; font-weight: 800; color: Theme.text; }
+
+        Rectangle {
+            height: 190px;
+            flick := Flickable {
+                content-width: max(self.width, root.pkgs.length * (200px + 16px));
+                HorizontalLayout {
+                    spacing: 16px;
+                    for pkg[idx] in root.pkgs : AppCard {
+                        width: 200px;
+                        height: 180px;
+                        pkg: pkg;
+                        accent-idx: root.row-idx * 10 + idx;
+                        clicked => { root.clicked(pkg); }
+                    }
+                }
+            }
+        }
+
+        HScrollBar {
+            content-width: flick.content-width;
+            visible-width: flick.width;
+            offset <=> flick.content-x;
+        }
+    }
+}

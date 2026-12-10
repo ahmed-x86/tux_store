@@ -20,6 +20,7 @@ pub mod hidden;
 pub mod logging;
 pub mod message;
 pub mod module;
+pub mod overlay_engine;
 pub mod package_engine;
 pub mod package_manager;
 pub mod paths;

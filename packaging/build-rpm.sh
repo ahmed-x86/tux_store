@@ -5,7 +5,7 @@
 #   VERSION=0.20.0 OUT=/work/dist ./packaging/build-rpm.sh
 #
 # Same build flags as the portable artifacts: --profile dist with
-# --no-default-features (no libalpm engine), so the RPM runs on Fedora and
+# the `portable` backend bundle (no libalpm engine), so the RPM runs on Fedora and
 # the RHEL family with the dnf adapter built in.
 #
 # The compile and the file staging happen here, where the working directory
@@ -31,7 +31,7 @@ case "$TARGET_DIR" in
 esac
 
 CARGO_TARGET_DIR="$TARGET_DIR" \
-  cargo build --profile dist --workspace --no-default-features
+  cargo build --profile dist --workspace --no-default-features --features tux-prime-package-manager/portable
 
 BIN_DIR="$TARGET_DIR/dist"
 [[ -x "$BIN_DIR/tux-store" ]] || { echo "missing $BIN_DIR/tux-store" >&2; exit 1; }

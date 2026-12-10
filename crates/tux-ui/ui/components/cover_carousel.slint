@@ -1,0 +1,79 @@
+import { Theme } from "../theme.slint";
+
+export component CoverCarousel inherits Rectangle {
+    in property <string> caption;
+    in property <image> picture;
+    in property <int> count;
+    callback prev();
+    callback next();
+    callback clicked();
+
+    width: 100%;
+    property <length> banner-width: min(root.width - 64px, 1000px);
+    height: root.count > 0 ? root.banner-width * 9 / 16 : 0px;
+
+    if root.count > 0 : Rectangle {
+        width: root.banner-width;
+        height: root.height;
+        x: (parent.width - self.width) / 2;
+        border-radius: 20px;
+        clip: true;
+        background: Theme.surface0;
+
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.picture;
+            image-fit: cover;
+        }
+
+        banner-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+        }
+
+        // Auto-advance, paused while the pointer is over the banner.
+        Timer {
+            interval: 8s;
+            running: root.count > 1 && !banner-ta.has-hover;
+            triggered => { root.next(); }
+        }
+
+        Rectangle {
+            y: parent.height - self.height;
+            width: 100%;
+            height: 120px;
+            background: @linear-gradient(180deg, Theme.scrim-clear 0%, Theme.scrim-strong 100%);
+            Text {
+                x: 32px;
+                y: parent.height - 70px;
+                text: root.caption;
+                color: white;
+                font-size: 36px;
+                font-weight: 800;
+            }
+        }
+
+        if root.count > 1 : Rectangle {
+            x: 16px;
+            y: (parent.height - self.height) / 2;
+            width: 48px;
+            height: 48px;
+            border-radius: 24px;
+            background: left-ta.has-hover ? Theme.overlay-button-hover : Theme.overlay-button;
+            Text { text: "<"; color: black; font-size: 24px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; width: 100%; height: 100%; }
+            left-ta := TouchArea { mouse-cursor: pointer; clicked => { root.prev(); } }
+        }
+
+        if root.count > 1 : Rectangle {
+            x: parent.width - self.width - 16px;
+            y: (parent.height - self.height) / 2;
+            width: 48px;
+            height: 48px;
+            border-radius: 24px;
+            background: right-ta.has-hover ? Theme.overlay-button-hover : Theme.overlay-button;
+            Text { text: ">"; color: black; font-size: 24px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; width: 100%; height: 100%; }
+            right-ta := TouchArea { mouse-cursor: pointer; clicked => { root.next(); } }
+        }
+    }
+}

@@ -1,0 +1,85 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { OpPhase, OpKind, UiInstallState } from "../types.slint";
+import { PillButton } from "pill_button.slint";
+
+export component ProgressCard inherits Rectangle {
+    in property <UiInstallState> state;
+    callback console-clicked();
+
+    property <bool> running: root.state.phase == OpPhase.running;
+    property <bool> upgrade: root.state.kind == OpKind.upgrade;
+    property <bool> update: root.state.kind == OpKind.update;
+    property <bool> removal: root.state.kind == OpKind.remove;
+
+    background: Theme.mantle;
+    border-color: Theme.surface0;
+    border-width: 1px;
+    border-radius: 16px;
+
+    VerticalLayout {
+        padding: 22px;
+        spacing: 14px;
+
+        HorizontalLayout {
+            alignment: space-between;
+            Text {
+                text: root.running
+                    ? (root.removal ? Strings.op-uninstalling
+                        : (root.state.progress >= 0.98 ? Strings.op-finishing
+                        : (root.update ? Strings.op-updating-package
+                        : (root.upgrade ? Strings.op-updating : Strings.op-installing))))
+                    : (root.state.success
+                        ? (root.removal ? Strings.op-uninstalled-ok
+                            : (root.update ? Strings.op-updated-package-ok
+                            : (root.upgrade ? Strings.op-updated-ok : Strings.op-installed-ok)))
+                        : (root.removal ? Strings.op-uninstalled-fail
+                            : (root.update ? Strings.op-updated-package-fail
+                            : (root.upgrade ? Strings.op-updated-fail : Strings.op-installed-fail))));
+                color: !root.running && !root.state.success ? Theme.red : Theme.text;
+                font-size: 15px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            Text {
+                text: round(root.state.progress * 100) + "%";
+                color: Theme.overlay1;
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 10px;
+                border-radius: 5px;
+                background: Theme.surface1;
+                clip: true;
+                // blue = dependencies, mauve = the app itself, grey = still to do
+                HorizontalLayout {
+                    Rectangle {
+                        background: Theme.progress-deps;
+                        horizontal-stretch: max(0.0001, min(root.state.progress, root.state.deps-ratio));
+                    }
+                    Rectangle {
+                        background: Theme.progress-app;
+                        horizontal-stretch: max(0.0001, max(0.0, root.state.progress - root.state.deps-ratio));
+                    }
+                    Rectangle {
+                        background: Theme.progress-remaining;
+                        horizontal-stretch: max(0.0001, 1.0 - min(root.state.progress, root.state.deps-ratio)
+                            - max(0.0, root.state.progress - root.state.deps-ratio));
+                    }
+                }
+            }
+
+            PillButton {
+                text: Strings.console-button;
+                clicked => { root.console-clicked(); }
+            }
+        }
+    }
+}

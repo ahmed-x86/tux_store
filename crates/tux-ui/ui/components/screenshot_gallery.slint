@@ -1,0 +1,81 @@
+import { Theme } from "../theme.slint";
+import { HScrollBar } from "h_scroll_bar.slint";
+import { GalleryArrow } from "gallery_arrow.slint";
+
+// Horizontal strip of screenshots: drag it, use the two arrows, or move the
+// slider underneath.
+export component ScreenshotGallery inherits Rectangle {
+    in property <[image]> images;
+    in property <color> accent: Theme.blue;
+    in property <length> shot-w: 480px;
+    in property <length> shot-h: 300px;
+    in property <bool> show-scrollbar: true;
+    /// A picture was clicked (its index): the page opens the big viewer.
+    callback shot-clicked(int);
+
+    property <length> gap: 16px;
+    property <length> step: root.shot-w + root.gap;
+    // One arrow click moves by the pictures that fit, at least one.
+    property <length> page-w: max(1, floor(strip.width / root.step)) * root.step;
+    property <length> max-scroll: max(0px, strip.content-width - strip.width);
+
+    height: root.show-scrollbar ? (root.shot-h + 14px + 6px) : root.shot-h;
+
+    VerticalLayout {
+        spacing: 14px;
+
+        Rectangle {
+            height: root.shot-h;
+
+            strip := Flickable {
+                content-width: max(self.width, root.images.length * root.step - root.gap);
+                interactive: true;
+                HorizontalLayout {
+                    spacing: root.gap;
+                    alignment: start;
+                    for img[idx] in root.images : Rectangle {
+                        width: root.shot-w;
+                        height: root.shot-h;
+                        background: Theme.mantle;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: shot-ta.has-hover ? root.accent : Theme.surface0;
+                        animate border-color { duration: 150ms; }
+                        clip: true;
+                        Image {
+                            source: img;
+                            width: parent.width;
+                            height: parent.height;
+                            image-fit: contain;
+                        }
+                        shot-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.shot-clicked(idx); }
+                        }
+                    }
+                }
+            }
+
+            if strip.content-x < -2px : GalleryArrow {
+                x: 12px;
+                y: (parent.height - self.height) / 2;
+                accent: root.accent;
+                clicked => { strip.content-x = min(0px, strip.content-x + root.page-w); }
+            }
+            if root.max-scroll > 0px && strip.content-x > -root.max-scroll + 2px : GalleryArrow {
+                x: parent.width - self.width - 12px;
+                y: (parent.height - self.height) / 2;
+                points-right: true;
+                accent: root.accent;
+                clicked => { strip.content-x = max(-root.max-scroll, strip.content-x - root.page-w); }
+            }
+        }
+
+        if root.show-scrollbar : HScrollBar {
+            content-width: strip.content-width;
+            visible-width: strip.width;
+            offset <=> strip.content-x;
+            accent: root.accent;
+        }
+    }
+}

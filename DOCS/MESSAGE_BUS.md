@@ -46,6 +46,7 @@ A single enum, `Message`, is the whole vocabulary. On the wire it is JSON with a
 | `ScreenshotsRequested{name}` | ui | thumbnail | find / download the screenshots of a package |
 | `ScreenshotsReady{name, images}` | thumbnail | ui | complete list of picture paths so far (may repeat while downloading) |
 | `ClearIconCache` / `IconCacheCleared{removed}` | ui / thumbnail | thumbnail / ui | settings button |
+| `EngineChanged{engine, engine_id}` | ui | search, install | the user picked an engine in Settings. `engine_id` (an `EngineOption::id`, e.g. `direct`, `libalpm`) is authoritative; `engine` is the legacy two-value enum, filled for older receivers. Both fields are `#[serde(default)]`. Receivers call `PackageEngine::set_engine_by_id` when `engine_id` is not empty. Build it with `Message::engine_changed(id)` |
 | `InstallRequested{name}` | ui | install | `pacman -S` |
 | `InstallFileRequested{path}` | ui | install | `pacman -U` on a local package file |
 | `RemoveRequested{name, mode}` | ui | install | `pacman -R…` (see [Uninstall_Engine.md](Uninstall_Engine.md)) |

@@ -1,0 +1,94 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { UiPackage, UiSection } from "../types.slint";
+import { ChartRow } from "chart_row.slint";
+import { ChartFilterPill } from "chart_filter_pill.slint";
+
+export component TopChartsSection inherits Rectangle {
+    in property <[UiSection]> sections;
+    in property <int> refresh-tick: 0;
+    callback app-clicked(UiPackage);
+    callback icons-needed(int, int, int);
+
+    property <int> active-filter: 0; // 0 Top free · 1 Top installed · 2 Top trending · 3 New releases
+    property <int> source-row: root.sections.length == 0 ? 0 : mod(root.active-filter, root.sections.length);
+    property <bool> has-items: root.sections.length > 0 && root.sections[root.source-row].packages.length > 0;
+
+    public function report-chart-icons() {
+        if (root.has-items) {
+            root.icons-needed(root.source-row, 0, min(8, root.sections[root.source-row].packages.length - 1));
+        }
+    }
+    changed source-row => { root.report-chart-icons(); }
+    changed sections => { root.report-chart-icons(); }
+    changed refresh-tick => { root.report-chart-icons(); }
+    Timer {
+        interval: 140ms;
+        running: root.has-items;
+        triggered => { root.report-chart-icons(); self.running = false; }
+    }
+
+    visible: root.has-items;
+    height: root.has-items ? self.preferred-height : 0px;
+
+    VerticalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        spacing: 14px;
+
+        Text {
+            text: Strings.top-charts;
+            color: Theme.text;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            ChartFilterPill {
+                label: Strings.chart-top-free;
+                active: root.active-filter == 0;
+                clicked => { root.active-filter = 0; }
+            }
+            ChartFilterPill {
+                label: Strings.chart-top-installed;
+                active: root.active-filter == 1;
+                clicked => { root.active-filter = 1; }
+            }
+            ChartFilterPill {
+                label: Strings.chart-top-trending;
+                active: root.active-filter == 2;
+                clicked => { root.active-filter = 2; }
+            }
+            ChartFilterPill {
+                label: Strings.chart-new-releases;
+                active: root.active-filter == 3;
+                clicked => { root.active-filter = 3; }
+            }
+        }
+
+        // 3 columns x 3 rows, column-major (1-3, 4-6, 7-9)
+        HorizontalLayout {
+            spacing: 24px;
+            for col in [0, 1, 2] : VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 10px;
+                for row in [0, 1, 2] : Rectangle {
+                    property <int> idx: col * 3 + row;
+                    property <bool> show-row: root.has-items && idx < root.sections[root.source-row].packages.length;
+                    height: show-row ? 70px : 0px;
+                    visible: show-row;
+                    if show-row : ChartRow {
+                        width: parent.width;
+                        rank: idx + 1;
+                        pkg: root.sections[root.source-row].packages[idx];
+                        category: root.sections[root.source-row].title;
+                        accent-idx: idx;
+                        clicked => { root.app-clicked(root.sections[root.source-row].packages[idx]); }
+                    }
+                }
+            }
+        }
+    }
+}

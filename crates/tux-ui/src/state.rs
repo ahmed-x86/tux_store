@@ -21,7 +21,7 @@ use std::rc::Rc;
 use tux_abi::script::InputRules;
 use tux_abi::text::prettify_name;
 use tux_abi::{
-    Backend, BackendKind, Bus, Cover, DowngradeEntry, Engine, Feature, Message, Operation,
+    Backend, BackendKind, Bus, Cover, DowngradeEntry, Feature, Message, Operation,
     Package, PackageDetails, RemoveMode, ScriptInfo, ScriptValues, ScriptViewData, Section,
     SpecialCase, Taxonomy, TaxonomyEntry, TaxonomyKind, UpdateEntry,
 };
@@ -375,7 +375,6 @@ pub struct State {
     ui: Weak<MainWindow>,
     bus: Bus,
     /// Package-manager sub-engine selected in Settings (when supported).
-    engine: Engine,
     active_engine_id: String,
     engine_options: Vec<EngineOption>,
     ui_meta: BackendUiMeta,
@@ -557,32 +556,25 @@ impl State {
     pub fn new(ui: Weak<MainWindow>, bus: Bus) -> Self {
         let (detected_engine, mut notices) = tux_prime_package_manager::detect_engine_with_notice();
         let backend = Backend::new(detected_engine.kind());
-        let engine_options = detected_engine.available_engines();
+        let engine_options = tux_prime_package_manager::family_engine_options(
+            detected_engine.kind(),
+            detected_engine.available_engines(),
+        );
         let mut active_engine_id = detected_engine.active_engine_id();
-        let mut engine = Engine::from_key(&active_engine_id).unwrap_or(Engine::Direct);
         if let Some(saved) = crate::config::load().engine {
             if engine_options.iter().any(|opt| opt.id == saved) {
                 if let Some(notice) = detected_engine.set_engine_by_id(&saved) {
                     notices.push(notice);
                 }
                 active_engine_id = detected_engine.active_engine_id();
-                if let Some(sub) = Engine::from_key(&active_engine_id) {
-                    engine = sub;
-                }
-            } else if saved == Engine::Libalpm.key()
-                && engine_options.iter().any(|opt| opt.id == Engine::Direct.key())
-            {
-                notices.push(
-                    "libalpm engine is unavailable in this build; using Direct (pacman commands)."
-                        .into(),
-                );
+            } else if let Some(notice) = detected_engine.unavailable_engine_notice(&saved) {
+                notices.push(notice);
             }
         }
         let ui_meta = detected_engine.ui_metadata();
         State {
             ui,
             bus,
-            engine,
             active_engine_id,
             engine_options,
             ui_meta,
@@ -2445,9 +2437,8 @@ impl State {
 
     pub fn startup(&mut self) {
         // Before anything asks a question, tell every module which backend to use.
-        self.bus.publish(&Message::EngineChanged {
-            engine: self.engine,
-        });
+        self.bus
+            .publish(&Message::engine_changed(&self.active_engine_id));
         self.bus.publish(&Message::UiReady);
         if !self.backend.is_supported() {
             // The window shows the unsupported state; asking for data would
@@ -2466,18 +2457,8 @@ impl State {
     /// The Engine setting changed: persist it, tell the backends, and refresh
     /// everything that was answered by the old engine.
     pub fn set_engine(&mut self, key: &str) {
+        // Only engines the backend itself offers can be chosen.
         if !self.engine_options.iter().any(|opt| opt.id == key) {
-            if key == Engine::Libalpm.key()
-                && self
-                    .engine_options
-                    .iter()
-                    .any(|opt| opt.id == Engine::Direct.key())
-            {
-                self.push_notice(
-                    "libalpm engine is unavailable in this build; using Direct (pacman commands)."
-                        .into(),
-                );
-            }
             return;
         }
         if key == self.active_engine_id {
@@ -2491,10 +2472,7 @@ impl State {
             ui.set_engine(key.into());
         }
 
-        if let Some(engine) = Engine::from_key(key) {
-            self.engine = engine;
-            self.bus.publish(&Message::EngineChanged { engine });
-        }
+        self.bus.publish(&Message::engine_changed(key));
         self.request_home();
         self.refresh_installed();
         self.request_updates();

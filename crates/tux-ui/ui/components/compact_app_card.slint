@@ -1,0 +1,130 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { UiPackage } from "../types.slint";
+
+// Horizontal compact package card matching screens 07, 08, and 13.
+export component CompactAppCard inherits Rectangle {
+    in property <UiPackage> pkg;
+    in property <int> accent-idx;
+    in property <bool> show-action-pill: true;
+    callback clicked();
+
+    height: 96px;
+    background: ta.has-hover ? Theme.surface1 : Theme.surface0;
+    border-color: ta.has-hover ? Theme.blue : Theme.surface1;
+    border-width: 1px;
+    border-radius: 14px;
+    animate background { duration: Theme.motion-fast; }
+    animate border-color { duration: Theme.motion-fast; }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 16px;
+
+        VerticalLayout {
+            alignment: center;
+            if root.pkg.icon.width > 0 : Image {
+                source: root.pkg.icon;
+                width: 52px;
+                height: 52px;
+                image-fit: contain;
+            }
+            if root.pkg.icon.width == 0 : Rectangle {
+                width: 52px;
+                height: 52px;
+                border-radius: 13px;
+                background: Theme.accents[mod(root.accent-idx, Theme.accents.length)].transparentize(0.75);
+                Text {
+                    text: "↻";
+                    color: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+                    font-size: 20px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: root.pkg.pretty-name;
+                color: Theme.text;
+                font-size: 15px;
+                font-weight: 700;
+                overflow: elide;
+            }
+            if root.pkg.description != "" : Text {
+                text: root.pkg.description;
+                color: Theme.subtext0;
+                font-size: 12px;
+                overflow: elide;
+            }
+            Text {
+                text: root.pkg.repo + " · " + root.pkg.version;
+                color: Theme.overlay1;
+                font-size: 11px;
+                overflow: elide;
+            }
+        }
+
+        if root.show-action-pill : VerticalLayout {
+            alignment: center;
+            spacing: 5px;
+
+            if root.pkg.repo == "script" : HorizontalLayout {
+                alignment: end;
+                Rectangle {
+                    height: 20px;
+                    horizontal-stretch: 0;
+                    border-radius: 10px;
+                    background: Theme.mauve.transparentize(0.84);
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        Text {
+                            text: Strings.badge-addon;
+                            color: Theme.mauve;
+                            font-size: 10px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                Rectangle {
+                    height: 28px;
+                    min-width: 64px;
+                    horizontal-stretch: 0;
+                    border-radius: 14px;
+                    background: root.pkg.installed ? Theme.green.transparentize(0.85) : Theme.surface1;
+                    border-width: 1px;
+                    border-color: root.pkg.installed ? Theme.green.transparentize(0.5) : Theme.surface2;
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        Text {
+                            text: root.pkg.installed ? Strings.badge-installed : Strings.card-get;
+                            color: root.pkg.installed ? Theme.green : Theme.text;
+                            font-size: 12px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

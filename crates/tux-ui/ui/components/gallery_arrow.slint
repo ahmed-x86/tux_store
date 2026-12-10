@@ -1,0 +1,30 @@
+import { Theme } from "../theme.slint";
+
+// Round arrow button floating over the edge of the gallery.
+export component GalleryArrow inherits Rectangle {
+    in property <bool> points-right: false;
+    in property <color> accent: Theme.blue;
+    callback clicked();
+
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: arrow-ta.has-hover ? Theme.surface1 : Theme.surface0;
+    border-width: 1px;
+    border-color: arrow-ta.has-hover ? root.accent : Theme.surface1;
+    animate background { duration: 150ms; }
+
+    Text {
+        text: root.points-right ? "›" : "‹";
+        color: Theme.text;
+        font-size: 28px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    arrow-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

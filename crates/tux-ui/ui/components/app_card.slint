@@ -1,0 +1,84 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { UiPackage } from "../types.slint";
+
+export component AppCard inherits Rectangle {
+    in property <UiPackage> pkg;
+    in property <int> accent-idx;
+    // When set, the version line reads "old → new" (Updates tab).
+    in property <string> old-version: "";
+    // Overrides the status line, e.g. "Update" on an update card.
+    in property <string> action-label: "";
+    callback clicked();
+
+    background: ta.has-hover ? Theme.surface1 : Theme.surface0;
+    border-color: ta.has-hover ? Theme.surface2 : Theme.surface1;
+    border-width: 1px;
+    border-radius: 12px;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 12px;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+            if root.pkg.icon.width > 0 : Image {
+                source: root.pkg.icon;
+                width: 64px;
+                height: 64px;
+            }
+            if root.pkg.icon.width == 0 : Rectangle {
+                width: 64px;
+                height: 64px;
+                background: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+                border-radius: 12px;
+                Text {
+                    text: "↻";
+                    color: Theme.crust;
+                    font-size: 24px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        VerticalLayout {
+            spacing: 3px;
+            Text {
+                text: root.pkg.pretty-name;
+                color: Theme.text;
+                font-weight: 700;
+                font-size: 14px;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: (root.pkg.repo != "" ? root.pkg.repo + " • " : "")
+                    + (root.old-version != "" ? root.old-version + "  →  " + root.pkg.version : root.pkg.version);
+                color: Theme.overlay1;
+                font-size: 11px;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: root.action-label != ""
+                    ? root.action-label
+                    : (root.pkg.repo == "script" ? (root.pkg.installed ? Strings.badge-installed-addon : Strings.badge-addon)
+                        : (root.pkg.installed ? Strings.badge-installed : Strings.badge-not-installed));
+                color: root.action-label != ""
+                    ? Theme.blue
+                    : (root.pkg.repo == "script" ? (root.pkg.installed ? Theme.green : Theme.mauve)
+                        : (root.pkg.installed ? Theme.green : Theme.overlay0));
+                font-size: 11px;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}

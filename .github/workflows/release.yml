@@ -135,7 +135,7 @@ jobs:
 
   # ─────────────────────────────────────────────────────────────────────────
   # Fedora container: builds ONLY the .rpm, next to the arch job.
-  # Same flags as the portable build (--no-default-features: no libalpm);
+  # Same flags as the portable build (the `portable` backend bundle: no libalpm);
   # packaging/tux-store.spec produces tux-store-<version>-1.x86_64.rpm.
   # ─────────────────────────────────────────────────────────────────────────
   fedora:
@@ -213,11 +213,11 @@ jobs:
   # Ubuntu 22.04 container: builds ONLY portable artifacts:
   #   - tux-store-<version>-x86_64-linux.tar.gz  (same name/pattern as before)
   #   - tux-store_<version>_amd64.deb
-  # --no-default-features removes the libalpm link; glibc 2.35 is the
-  # compatibility baseline so the tarball runs on older and newer distros.
-  # Optional backend bus modules are shipped in the same libtux_*.so glob:
-  # libtux_apt.so (apt) and libtux_dnf.so (dnf); leaving either out only
-  # removes its announcement module, not the adapter compiled into search.
+  # The `portable` backend bundle (pacman + apt + dnf, no libalpm) removes the
+  # libalpm link; glibc 2.35 is the compatibility baseline so the tarball runs
+  # on older and newer distros. tux-apt / tux-dnf are rlibs linked into every
+  # module through tux-prime-package-manager (there are no libtux_apt.so /
+  # libtux_dnf.so); packaging/verify-build.sh proves which backends a build has.
   # All backend data trees live under data/ (data/pacman, data/apt, data/dnf,
   # shared data/scripts).
   # ─────────────────────────────────────────────────────────────────────────

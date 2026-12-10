@@ -1,0 +1,55 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { UiPackage } from "../types.slint";
+
+export component SuggestionCard inherits Rectangle {
+    in property <UiPackage> pkg;
+    in property <int> accent-idx;
+    callback clicked();
+
+    width: 168px;
+    height: 190px;
+    background: ta.has-hover ? Theme.surface1 : Theme.surface0;
+    border-color: ta.has-hover ? Theme.accents[mod(root.accent-idx, Theme.accents.length)] : Theme.surface1;
+    border-width: 1px;
+    border-radius: 14px;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
+        alignment: start;
+
+        if root.pkg.icon.width > 0 : Image {
+            source: root.pkg.icon;
+            width: 48px;
+            height: 48px;
+            horizontal-alignment: left;
+        }
+        if root.pkg.icon.width == 0 : Rectangle {
+            width: 48px;
+            height: 48px;
+            background: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+            border-radius: 10px;
+        }
+
+        VerticalLayout {
+            spacing: 4px;
+            Text { text: root.pkg.pretty-name; color: Theme.text; font-weight: 700; font-size: 13px; overflow: elide; }
+            Text { text: root.pkg.repo; color: Theme.overlay1; font-size: 10px; overflow: elide; }
+        }
+
+        Rectangle { vertical-stretch: 1; }
+
+        Text {
+            text: root.pkg.repo == "script" ? Strings.view-addon : (root.pkg.installed ? Strings.badge-installed : Strings.view-details);
+            color: root.pkg.installed && root.pkg.repo != "script" ? Theme.green : Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+            font-size: 11px;
+            font-weight: 700;
+        }
+    }
+}

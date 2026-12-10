@@ -65,6 +65,10 @@ impl ArchEngine {
     }
 }
 
+/// Shown when a saved/requested `libalpm` choice cannot be honoured.
+const LIBALPM_UNAVAILABLE: &str =
+    "libalpm engine is unavailable in this build; using Direct (pacman commands).";
+
 impl PackageEngine for ArchEngine {
     fn kind(&self) -> BackendKind {
         match self.current_engine() {
@@ -88,6 +92,7 @@ impl PackageEngine for ArchEngine {
                 id: Engine::Libalpm.key().into(),
                 label: "libalpm".into(),
                 description: "Queries libalpm directly in-process.".into(),
+                family: "arch".into(),
             });
         }
         opts
@@ -109,6 +114,14 @@ impl PackageEngine for ArchEngine {
         self.direct.package_url(repo, name)
     }
 
+    fn unavailable_engine_notice(&self, engine_id: &str) -> Option<String> {
+        if engine_id == Engine::Libalpm.key() && !engine_available(Engine::Libalpm) {
+            Some(LIBALPM_UNAVAILABLE.into())
+        } else {
+            None
+        }
+    }
+
     fn set_sub_engine(&self, engine: Engine) -> Option<String> {
         let next = if engine_available(engine) {
             engine
@@ -119,7 +132,7 @@ impl PackageEngine for ArchEngine {
         crate::set_active(engine);
         self.invalidate_caches();
         if engine == Engine::Libalpm && !engine_available(engine) {
-            Some("libalpm engine is unavailable in this build; using Direct (pacman commands).".into())
+            Some(LIBALPM_UNAVAILABLE.into())
         } else {
             None
         }

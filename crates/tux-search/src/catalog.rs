@@ -10,7 +10,9 @@
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
-use std::path::Path;
+use std::ops::Deref;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use tux_abi::backend::BackendKind;
 use tux_abi::script::LoadedScript;
 use tux_abi::{Addon, Package, SpecialCase};
@@ -60,6 +62,42 @@ pub struct Catalog {
     /// and `hidden_packages.json`. Names are trimmed and lowercased.
     known: HashSet<String>,
     pub scripts: Vec<LoadedScript>,
+}
+
+/// A [`Catalog`] that is read from disk the first time something asks for it,
+/// not when the module is created. `categories.json`, the special-case files
+/// and every add-on script JSON are therefore parsed on the worker thread that
+/// serves the first Home/Search request instead of on the host's main thread
+/// before the window exists.
+pub struct LazyCatalog {
+    data_dir: PathBuf,
+    backend: BackendKind,
+    cell: OnceLock<Catalog>,
+}
+
+impl LazyCatalog {
+    pub fn new(data_dir: &Path, backend: BackendKind) -> Self {
+        Self {
+            data_dir: data_dir.to_path_buf(),
+            backend,
+            cell: OnceLock::new(),
+        }
+    }
+
+    /// Has the catalog been read yet? (Used by the start-up laziness test.)
+    #[cfg(test)]
+    pub fn is_loaded(&self) -> bool {
+        self.cell.get().is_some()
+    }
+}
+
+impl Deref for LazyCatalog {
+    type Target = Catalog;
+
+    fn deref(&self) -> &Catalog {
+        self.cell
+            .get_or_init(|| Catalog::load(&self.data_dir, self.backend))
+    }
 }
 
 impl Catalog {

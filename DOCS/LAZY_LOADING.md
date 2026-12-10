@@ -22,6 +22,14 @@ Not requested at start-up: taxonomy (categories / groups / repositories),
 search results, installed and update lists, screenshots, icons of off-screen
 cards, remote cover pictures, details of any package.
 
+### Module start-up work
+
+`create()` runs on the host's main thread before the window exists, so modules do no disk work there:
+
+- `tux-search` builds a `LazyCatalog`; `categories.json`, the special-case files, the hidden list and every add-on script are read on first use, which is the worker thread that answers the first `HomeRequested`. (Test: `catalog_is_read_on_first_use_not_when_the_module_is_created`.)
+- Per-request script lookups in `tux-thumbnail` (screenshots, icons) use `script::load_all_for_cached`, which reuses the parsed scripts until a script file is added, removed or changed (path + mtime + length are compared), instead of re-parsing every add-on for each request.
+- `tux-thumbnail` and `tux-script` call `detect_cached()` (one `PATH` probe per process) instead of `detect()` per request.
+
 ## Resources
 
 | Resource | Requested when | Message |

@@ -1,0 +1,54 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { PillButton } from "pill_button.slint";
+
+// Full-window overlay showing the raw package-manager output.
+export component ConsoleOverlay inherits Rectangle {
+    in property <string> text;
+    callback close();
+
+    background: Theme.crust.transparentize(0.15);
+    TouchArea {} // swallows clicks behind the dialog
+
+    Rectangle {
+        x: 60px;
+        y: 60px;
+        width: parent.width - 120px;
+        height: parent.height - 120px;
+        background: Theme.mantle;
+        border-color: Theme.surface1;
+        border-width: 1px;
+        border-radius: 14px;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text { text: Strings.console-title; color: Theme.text; font-size: 15px; font-weight: 700; vertical-alignment: center; }
+                PillButton { text: Strings.close; clicked => { root.close(); } }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.crust;
+                border-radius: 8px;
+                clip: true;
+                Flickable {
+                    content-height: max(self.height, log-text.height + 20px);
+                    log-text := Text {
+                        x: 10px;
+                        y: 10px;
+                        width: parent.width - 20px;
+                        text: root.text;
+                        color: Theme.console-text;
+                        font-size: 11px;
+                        font-family: "monospace";
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+}

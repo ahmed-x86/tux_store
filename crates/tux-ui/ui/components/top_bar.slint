@@ -1,0 +1,133 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { SearchBox } from "search_box.slint";
+
+// The header bar used by every screen. Whatever is placed inside a TopBar
+// ends up on its right-hand side.
+export component TopBar inherits Rectangle {
+    // Main screen: the left slot is the side-menu button.
+    in property <bool> menu-clickable: false;
+    callback menu-clicked();
+    // Details screen: the left slot is a back button.
+    in property <bool> back-clickable: false;
+    callback back-clicked();
+    // Other screens keep the gear (unused when the menu or back button is shown).
+    in property <bool> settings-clickable: false;
+    callback settings-clicked();
+    // Optional centered search pill (used by MainWindow and DetailsView).
+    in property <bool> show-search: false;
+    in-out property <string> search-query;
+    callback search-edited(string);
+    callback search-submitted(string);
+
+    height: 64px;
+    background: Theme.mantle;
+    border-color: Theme.surface0;
+    border-width: 1px;
+
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                if root.menu-clickable : Rectangle {
+                    width: 40px;
+                    height: 38px;
+                    border-radius: 11px;
+                    background: menu-ta.has-hover ? Theme.surface0 : transparent;
+                    border-color: menu-ta.has-hover ? Theme.surface1 : transparent;
+                    border-width: 1px;
+                    animate background { duration: 150ms; }
+                    animate border-color { duration: 150ms; }
+
+                    menu-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.menu-clicked(); }
+                    }
+                    // The app icon (penguin with its bag) opens the side menu.
+                    Image {
+                        source: @image-url("../penguin_bag_clean.svg");
+                        width: 26px;
+                        height: 28px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+                if root.back-clickable && !root.menu-clickable : Rectangle {
+                    width: 40px;
+                    height: 38px;
+                    border-radius: 11px;
+                    background: back-ta.has-hover ? Theme.surface0 : transparent;
+                    border-color: back-ta.has-hover ? Theme.surface1 : transparent;
+                    border-width: 1px;
+                    animate background { duration: 150ms; }
+                    animate border-color { duration: 150ms; }
+
+                    back-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.back-clicked(); }
+                    }
+                    Text {
+                        text: "⟨";
+                        color: back-ta.has-hover ? Theme.blue : Theme.text;
+                        font-size: 20px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        animate color { duration: 150ms; }
+                    }
+                }
+                if root.settings-clickable && !root.menu-clickable && !root.back-clickable : Rectangle {
+                    width: 32px;
+                    height: 32px;
+                    gear-ta := TouchArea {
+                        enabled: root.settings-clickable;
+                        mouse-cursor: MouseCursor.pointer;
+                        clicked => { root.settings-clicked(); }
+                    }
+                    Image {
+                        source: @image-url("../settings.svg");
+                        width: 22px;
+                        height: 22px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        colorize: gear-ta.has-hover ? Theme.blue : Theme.text;
+                        animate colorize { duration: 150ms; }
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Text { text: Strings.app-name; color: Theme.blue; font-size: 18px; font-weight: 700; }
+                Text { text: Strings.app-subtitle; color: Theme.overlay1; font-size: 11px; }
+            }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 12px;
+                @children
+            }
+        }
+    }
+
+    if root.show-search : SearchBox {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(380px, max(200px, parent.width - 420px));
+        pill: true;
+        centered: true;
+        text <=> root.search-query;
+        placeholder: Strings.search-placeholder;
+        edited(t) => { root.search-edited(t); }
+        accepted(t) => { root.search-submitted(t); }
+    }
+}

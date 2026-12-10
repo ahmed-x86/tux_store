@@ -9,11 +9,6 @@ build = "build.rs"
 [lib]
 crate-type = ["cdylib"]
 
-[features]
-# Mirrors tux-libalpm's feature: portable builds hide the Libalpm engine choice.
-default = ["libalpm"]
-libalpm = []
-
 [dependencies]
 tux-abi.workspace = true
 tux-prime-package-manager.workspace = true

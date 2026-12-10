@@ -14,9 +14,9 @@
 //! changes; every module keeps its own copy of `ACTIVE` because the host
 //! broadcasts the message to all loaded `.so` files.
 //!
-//! The crate builds both an `rlib` (linked into the host and the modules) and
-//! a `cdylib`, so the build tree contains `libtux_libalpm.so` just like the
-//! other libraries.
+//! The crate builds only an `rlib`; it is linked, through
+//! `tux-prime-package-manager`, into the modules that need an engine. (It used
+//! to also build a `cdylib` that the host had to skip.)
 //!
 //! The `libalpm` Cargo feature (on by default, off for portable builds) is the
 //! only link-time dependency on `libalpm.so`. Without it the Direct engine is

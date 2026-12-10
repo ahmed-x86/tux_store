@@ -27,6 +27,7 @@ pub struct AptEngine {
 
 impl AptEngine {
     pub fn new() -> Self {
+        log::trace!("{}", crate::BACKEND_MARKER);
         Self::default()
     }
 
@@ -72,6 +73,7 @@ impl PackageEngine for AptEngine {
             id: "apt".into(),
             label: "APT".into(),
             description: "Uses apt-cache / apt-get / dpkg.".into(),
+            family: "deb".into(),
         }]
     }
 

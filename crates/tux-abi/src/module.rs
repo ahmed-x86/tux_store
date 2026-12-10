@@ -17,7 +17,10 @@ use std::ffi::c_void;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 /// Bump when the C ABI below changes incompatibly.
-pub const ABI_VERSION: u32 = 1;
+// History: 1 = initial; 2 = `EngineChanged` gained `engine_id`, `EngineOption` gained
+// `family`, `PackageEngine` gained `unavailable_engine_notice` (all modules are
+// rebuilt together; the host refuses stale `libtux_*.so` files).
+pub const ABI_VERSION: u32 = 2;
 
 /// Function table the host hands to every module.
 #[repr(C)]

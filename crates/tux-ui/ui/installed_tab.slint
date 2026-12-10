@@ -1,7 +1,9 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { UiPackage } from "types.slint";
-import { CompactPackageGrid, FilterChip, SearchBox } from "components.slint";
+import { CompactPackageGrid } from "components/compact_package_grid.slint";
+import { FilterChip } from "components/filter_chip.slint";
+import { SearchBox } from "components/search_box.slint";
 
 export component InstalledTab inherits Rectangle {
     in property <[UiPackage]> packages;

@@ -16,7 +16,7 @@ mod normalize;
 
 pub use normalize::normalize_arabic;
 
-use catalog::Catalog;
+use catalog::{Catalog, LazyCatalog};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -36,7 +36,7 @@ const DETAILS_CACHE_MAX: usize = 12;
 pub struct SearchModule {
     bus: Bus,
     engine: Arc<dyn PackageEngine>,
-    catalog: Arc<Catalog>,
+    catalog: Arc<LazyCatalog>,
     home_cache: Arc<Mutex<Option<Vec<Section>>>>,
     details_cache: Arc<Mutex<HashMap<String, (Instant, PackageDetails)>>>,
     /// Package whose details were requested most recently (the open page);
@@ -53,8 +53,13 @@ impl Module for SearchModule {
 
     fn on_message(&self, msg: Message) {
         match msg {
-            Message::EngineChanged { engine } => {
-                if let Some(text) = self.engine.set_sub_engine(engine) {
+            Message::EngineChanged { engine, engine_id } => {
+                let notice = if engine_id.is_empty() {
+                    self.engine.set_sub_engine(engine)
+                } else {
+                    self.engine.set_engine_by_id(&engine_id)
+                };
+                if let Some(text) = notice {
                     self.bus.publish(&Message::Notice { text });
                 }
                 *lock(&self.home_cache) = None;
@@ -166,7 +171,9 @@ impl Module for SearchModule {
 
 impl SearchModule {
     fn with_engine(bus: Bus, engine: Arc<dyn PackageEngine>) -> Self {
-        let catalog = Arc::new(Catalog::load(paths::data_dir(), engine.kind()));
+        // Read on first use (see `LazyCatalog`), not here: `create()` runs on the
+        // host's main thread before the window opens.
+        let catalog = Arc::new(LazyCatalog::new(paths::data_dir(), engine.kind()));
         Self {
             bus,
             engine,
@@ -226,7 +233,7 @@ impl SearchModule {
                     secs
                 }
                 None => {
-                    let secs = build_home(engine.as_ref(), &catalog, scripts_only);
+                    let secs = build_home(engine.as_ref(), &*catalog, scripts_only);
                     *lock(&cache) = Some(secs.clone());
                     secs
                 }
@@ -636,6 +643,7 @@ mod tests {
                 id: "dnf".into(),
                 label: "DNF".into(),
                 description: String::new(),
+                ..Default::default()
             }]
         }
         fn active_engine_id(&self) -> String {
@@ -801,6 +809,18 @@ mod tests {
     }
 
     #[test]
+    fn catalog_is_read_on_first_use_not_when_the_module_is_created() {
+        let (_rx, bus) = test_bus();
+        let engine = Arc::new(StubEngine {
+            invalidated: Arc::new(Mutex::new(0usize)),
+        });
+        let module = SearchModule::with_engine(bus, engine);
+        assert!(!module.catalog.is_loaded(), "create() must not touch the disk");
+        let _ = module.catalog.is_hidden("htop");
+        assert!(module.catalog.is_loaded());
+    }
+
+    #[test]
     fn search_module_delegates_strictly_through_package_engine() {
         let (rx, bus) = test_bus();
         let invalidated = Arc::new(Mutex::new(0usize));
@@ -811,6 +831,7 @@ mod tests {
 
         module.on_message(Message::EngineChanged {
             engine: Engine::Libalpm,
+            engine_id: String::new(),
         });
         // No libalpm/pacman Notice on EngineChanged for non-Arch engine.
         assert!(rx.try_recv().is_err());

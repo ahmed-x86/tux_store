@@ -1,7 +1,10 @@
 import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { UiPackage, UiInstallState, OpPhase } from "types.slint";
-import { PackageGrid, FilterChip, PillButton, ProgressCard } from "components.slint";
+import { PackageGrid } from "components/package_grid.slint";
+import { FilterChip } from "components/filter_chip.slint";
+import { PillButton } from "components/pill_button.slint";
+import { ProgressCard } from "components/progress_card.slint";
 
 export component UpdateTab inherits Rectangle {
     in property <[UiPackage]> updates;

@@ -36,8 +36,13 @@ impl Module for InstallModule {
 
     fn on_message(&self, msg: Message) {
         match msg {
-            Message::EngineChanged { engine } => {
-                if let Some(text) = self.engine.set_sub_engine(engine) {
+            Message::EngineChanged { engine, engine_id } => {
+                let notice = if engine_id.is_empty() {
+                    self.engine.set_sub_engine(engine)
+                } else {
+                    self.engine.set_engine_by_id(&engine_id)
+                };
+                if let Some(text) = notice {
                     self.bus.publish(&Message::Notice { text });
                 }
                 lock(&self.plans).clear();
@@ -215,6 +220,7 @@ mod tests {
                 id: "dnf".into(),
                 label: "DNF".into(),
                 description: String::new(),
+                ..Default::default()
             }]
         }
         fn active_engine_id(&self) -> String {
@@ -355,6 +361,7 @@ mod tests {
 
         module.on_message(Message::EngineChanged {
             engine: Engine::Libalpm,
+            engine_id: String::new(),
         });
         // No Notice when sub_engine returns None.
         assert!(rx.try_recv().is_err());

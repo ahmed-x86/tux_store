@@ -61,7 +61,16 @@ caller derives updates from the `Updates` list or compares versions itself.
 
 ## Adding a new backend
 
-1. Create `crates/tux-<manager>` depending only on `tux-abi` (and `tux-appstream` if using AppStream categories).
-2. Keep all command invocation, output/error parsing, and `ProgressTracker` private inside that crate.
-3. Implement `PackageEngine` for `<Manager>Engine`.
-4. Add one detection/construction arm in `crates/tux-prime-package-manager/src/lib.rs` (`build_engine` + `detect_automatic` / `manager_present`). Do not add backend branches to `tux-ui`, `tux-search`, or `tux-install`.
+1. Create `crates/tux-<manager>` (`crate-type = ["rlib"]`) depending only on `tux-abi` (and `tux-appstream` if using AppStream categories). Add it to the workspace `members` and `[workspace.dependencies]`.
+2. Keep all command invocation, output/error parsing, and `ProgressTracker` private inside that crate. Add `pub const BACKEND_MARKER: &str = "tux-backend-marker:<key>";` and `log::trace!("{}", BACKEND_MARKER)` in the engine's `new()`; `packaging/verify-build.sh` finds the backend in a binary through that string.
+3. Implement `PackageEngine` for `<Manager>Engine`; report its ecosystem through `kind()` and `EngineOption::family` (`tux_abi::package_engine::family`).
+4. In `tux-prime-package-manager`: an optional dependency plus a Cargo feature `<manager>`, and one `#[cfg(feature = "<manager>")]` arm in each of `build_engine`, `manager_present`, `compiled_in` (and `detect_automatic` for a new primary manager). Do not add backend branches to `tux-ui`, `tux-search`, `tux-install`, `tux-script` or `tux-thumbnail`.
+5. `build.sh` (`KNOWN_BACKENDS`) and `packaging/verify-build.sh` (`ALL_BACKENDS`) learn the new key.
+
+A **new primary manager** (a new `BackendKind`) additionally touches `tux-abi`: `BackendKind` (`key`, `from_key`, `display_name`), a `Capabilities::<MANAGER>` constant, `Backend::new`, `paths::for_backend` and the `family::of` mapping, because `BackendKind` is also the key of the `data/` trees. An **alternative engine for an existing ecosystem** (PackageKit on Debian) needs none of that: it reports the existing `BackendKind` and a family, see [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md).
+
+## Engine families and overlays
+
+Engines that manage the same package format are alternatives and are grouped by `EngineOption::family` (`arch`, `deb`, `rpm`); the Settings switcher appears only when a family has two or more usable members. Overlay managers (Flatpak, Snap) are a different category with their own trait, `OverlayEngine`, and are never mixed into `available_engines()`. Details, the registry and the current scaffolds: [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md).
+
+`PackageEngine::unavailable_engine_notice(id)` lets an engine word the message for a saved engine id that this build does not offer (the Arch engine uses it for `libalpm`), so the UI carries no engine-specific text.

@@ -1842,6 +1842,57 @@ pub fn load_all() -> Vec<LoadedScript> {
     all
 }
 
+/// `(path, modified, length)` of every script file — what [`load_all_cached`]
+/// compares to decide whether anything changed on disk.
+type ScriptSignature = Vec<(PathBuf, Option<std::time::SystemTime>, u64)>;
+
+fn script_signature() -> ScriptSignature {
+    let mut sig = ScriptSignature::new();
+    for dir in [
+        crate::paths::system_scripts_dir(),
+        crate::paths::user_scripts_dir(),
+    ] {
+        let Ok(rd) = fs::read_dir(&dir) else { continue };
+        for entry in rd.flatten() {
+            let path = entry.path();
+            if path.extension().is_some_and(|e| e == "json") {
+                if let Ok(meta) = entry.metadata() {
+                    sig.push((path, meta.modified().ok(), meta.len()));
+                }
+            }
+        }
+    }
+    sig.sort();
+    sig
+}
+
+/// [`load_all`] for per-request callers (screenshots, icon lookups): the parsed
+/// scripts are reused while no script file was added, removed or modified, so
+/// asking for one add-on no longer re-parses all of them. A changed file is
+/// picked up on the next call, exactly like [`load_all`].
+pub fn load_all_cached() -> Vec<LoadedScript> {
+    use std::sync::Mutex;
+    static CACHE: Mutex<Option<(ScriptSignature, Vec<LoadedScript>)>> = Mutex::new(None);
+    let sig = script_signature();
+    let mut guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((cached_sig, scripts)) = guard.as_ref() {
+        if *cached_sig == sig {
+            return scripts.clone();
+        }
+    }
+    let scripts = load_all();
+    *guard = Some((sig, scripts.clone()));
+    scripts
+}
+
+/// [`load_all_cached`] restricted to the add-ons that work with `kind`.
+pub fn load_all_for_cached(kind: BackendKind) -> Vec<LoadedScript> {
+    load_all_cached()
+        .into_iter()
+        .filter(|l| l.script.package_manager.supports(kind))
+        .collect()
+}
+
 /// Like [`load_all`], but only the add-ons that work with `kind`. Every place
 /// that lists scripts (search, Home, Categories, the engine) uses this so a
 /// `pacman` add-on never appears while the active manager is apt or dnf.
@@ -2538,5 +2589,27 @@ mod shipped {
                 assert!(!l.script.package_manager.supports(other_kind), "{id} must not support {other_kind:?}");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+
+    #[test]
+    fn signature_is_stable_and_sorted() {
+        let a = script_signature();
+        let b = script_signature();
+        assert_eq!(a, b);
+        assert!(a.windows(2).all(|w| w[0] <= w[1]));
+    }
+
+    #[test]
+    fn cached_load_matches_a_fresh_load() {
+        let fresh: Vec<String> = load_all().into_iter().map(|l| l.script.id).collect();
+        let cached: Vec<String> = load_all_cached().into_iter().map(|l| l.script.id).collect();
+        let again: Vec<String> = load_all_cached().into_iter().map(|l| l.script.id).collect();
+        assert_eq!(fresh, cached);
+        assert_eq!(cached, again);
     }
 }

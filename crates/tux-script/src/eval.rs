@@ -28,7 +28,7 @@ fn output_of(spec: &CommandSpec, vars: &Vars, path: &std::path::Path) -> Option<
 }
 
 pub fn run(bus: Bus, id: &str, confirmed: bool) {
-    let Some(loaded) = load_all_for(tux_prime_package_manager::detect().kind)
+    let Some(loaded) = load_all_for(tux_prime_package_manager::detect_cached().kind)
         .into_iter()
         .find(|l| l.script.id == id)
     else {

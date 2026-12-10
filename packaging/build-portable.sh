@@ -4,7 +4,7 @@
 # Usage (inside the container, from the repository root):
 #   VERSION=0.18.0 OUT=/work/dist ./packaging/build-portable.sh
 #
-# The build deliberately uses --no-default-features: the `libalpm` Cargo
+# The build deliberately selects the `portable` backend bundle (no libalpm): the `libalpm` Cargo
 # feature is off, so neither the host nor any libtux_*.so links libalpm, and
 # only the Direct engine is compiled in. Ubuntu 22.04's glibc 2.35 is the
 # compatibility baseline (see DOCS/PORTABLE_LINUX_BUILD.md).
@@ -26,7 +26,7 @@ echo "== building portable Tux Store $VERSION (glibc baseline: $(ldd --version |
 echo "== cargo target: $TARGET_DIR (binaries in $BIN_DIR)"
 
 CARGO_TARGET_DIR="$TARGET_DIR" \
-  cargo build --profile dist --workspace --no-default-features
+  cargo build --profile dist --workspace --no-default-features --features tux-prime-package-manager/portable
 
 mkdir -p "$STAGE"
 install -m755 "$BIN_DIR/tux-store" "$STAGE/"

@@ -1,0 +1,85 @@
+import { UiPackage, UiFeaturedItem } from "../types.slint";
+import { HScrollBar } from "h_scroll_bar.slint";
+import { GalleryArrow } from "gallery_arrow.slint";
+import { FeaturedCard } from "featured_card.slint";
+
+export component FeaturedRow inherits Rectangle {
+    in property <[UiFeaturedItem]> items;
+    callback app-clicked(UiPackage);
+
+    property <bool> has-items: root.items.length > 0;
+    property <length> card-w: max(340px, (root.width - 48px - 40px) / 3);
+    property <length> gap: 20px;
+    property <length> step: root.card-w + root.gap;
+    property <length> max-scroll: max(0px, strip.content-width - strip.width);
+
+    min-width: 0px;
+    height: root.has-items ? 328px : 0px;
+    visible: root.has-items;
+    clip: true;
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        visible: root.has-items;
+        spacing: 10px;
+
+        Rectangle {
+            min-width: 0px;
+            height: 312px;
+            clip: true;
+
+            strip := Flickable {
+                width: parent.width;
+                height: parent.height;
+                content-width: max(self.width, 48px + root.items.length * root.step - root.gap);
+                content-height: self.height;
+                interactive: true;
+
+                TouchArea {
+                    width: strip.content-width;
+                    height: parent.height;
+                    scroll-event(event) => {
+                        if (abs(event.delta-x) > 0px && root.max-scroll > 0px) {
+                            strip.content-x = clamp(strip.content-x + event.delta-x, -root.max-scroll, 0px);
+                            return EventResult.accept;
+                        }
+                        return EventResult.reject;
+                    }
+                }
+
+                for item[idx] in root.items : FeaturedCard {
+                    x: 24px + idx * root.step;
+                    y: 0px;
+                    width: root.card-w;
+                    pkg: item.pkg;
+                    banner: item.banner;
+                    accent-idx: idx;
+                    clicked => { root.app-clicked(item.pkg); }
+                }
+            }
+
+            if strip.content-x < -2px : GalleryArrow {
+                x: 12px;
+                y: (parent.height - self.height) / 2;
+                clicked => { strip.content-x = min(0px, strip.content-x + root.step); }
+            }
+            if root.max-scroll > 0px && strip.content-x > -root.max-scroll + 2px : GalleryArrow {
+                x: parent.width - self.width - 12px;
+                y: (parent.height - self.height) / 2;
+                points-right: true;
+                clicked => { strip.content-x = max(-root.max-scroll, strip.content-x - root.step); }
+            }
+        }
+
+        if root.max-scroll > 0px : HorizontalLayout {
+            padding-left: 24px;
+            padding-right: 24px;
+            HScrollBar {
+                content-width: strip.content-width;
+                visible-width: strip.width;
+                offset <=> strip.content-x;
+            }
+        }
+    }
+}

@@ -1,0 +1,42 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+
+export component SearchBox inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: Strings.generic-search-placeholder;
+    in property <bool> pill: false;
+    in property <bool> centered: false;
+    callback edited(string);
+    callback accepted(string);
+
+    preferred-width: 260px;
+    height: 36px;
+    background: Theme.surface0;
+    border-radius: root.pill ? 18px : 10px;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.blue : Theme.surface1;
+    animate border-color { duration: 150ms; }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        Rectangle {
+            input := TextInput {
+                text <=> root.text;
+                color: Theme.text;
+                font-size: 13px;
+                horizontal-alignment: root.centered ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+                vertical-alignment: center;
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(self.text); }
+            }
+            if root.text == "" : Text {
+                text: root.placeholder;
+                color: Theme.overlay0;
+                font-size: 13px;
+                horizontal-alignment: root.centered ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

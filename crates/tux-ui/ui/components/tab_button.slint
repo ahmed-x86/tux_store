@@ -1,0 +1,34 @@
+import { Theme } from "../theme.slint";
+
+// One segment of the floating tab bar.
+export component TabButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    in property <color> c1;
+    in property <color> c2;
+    callback clicked();
+
+    min-width: 0px;
+    property <float> grow: root.active ? 1.5 : 1.0;
+    animate grow { duration: 300ms; easing: ease-in-out; }
+    horizontal-stretch: grow;
+    border-radius: 8px;
+    background: root.active ? @linear-gradient(90deg, root.c1, root.c2)
+        : (ta.has-hover ? @linear-gradient(90deg, root.c1.transparentize(0.85), root.c2.transparentize(0.85)) : transparent);
+    drop-shadow-blur: root.active ? 12px : (ta.has-hover ? 8px : 0px);
+    drop-shadow-color: root.active ? root.c1.transparentize(0.3) : (ta.has-hover ? root.c1.transparentize(0.5) : transparent);
+    drop-shadow-offset-y: root.active ? 3px : (ta.has-hover ? 2px : 0px);
+    animate background { duration: 200ms; easing: ease-in-out; }
+    animate drop-shadow-blur { duration: 200ms; }
+
+    ta := TouchArea { clicked => { root.clicked(); } }
+    Text {
+        text: root.label;
+        color: root.active ? Theme.crust : (ta.has-hover ? root.c1 : Theme.overlay1);
+        font-weight: root.active ? 800 : 600;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        animate color { duration: 200ms; }
+    }
+}

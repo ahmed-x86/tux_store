@@ -75,7 +75,8 @@ The five UI flavours compose dnf/rpm commands; the exact table is in
 All dnf/rpm logic lives in the single canonical crate `crates/tux-dnf/`
 (`DnfEngine` implementing `PackageEngine`), routed through
 `tux-prime-package-manager`. There is no separate `tux-dnf-module` or
-`libtux_dnf.so` crate.
+`libtux_dnf.so` crate. The adapter is behind the `dnf` Cargo feature of
+`tux-prime-package-manager` (see [BUILD_CONFIGURATION.md](BUILD_CONFIGURATION.md)).
 
 `tux-dnf` links **no C library**: no `librpm`, no `libdnf`. Everything is a
 `dnf` / `rpm` subprocess (with explicit `\n` terminators in `--qf` strings for

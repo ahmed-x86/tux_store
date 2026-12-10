@@ -1,0 +1,40 @@
+import { Theme } from "../theme.slint";
+
+// Thin horizontal scrollbar for a Flickable (bind `offset <=> flick.content-x`).
+export component HScrollBar inherits Rectangle {
+    in property <length> content-width;
+    in property <length> visible-width;
+    in-out property <length> offset;
+    in property <color> accent: Theme.blue;
+
+    height: 6px;
+    border-radius: 3px;
+    background: Theme.surface0;
+
+    property <length> total: max(root.content-width, root.visible-width);
+    property <length> thumb-width: max(36px, root.width * (root.visible-width / root.total));
+    property <length> max-thumb-x: root.width - root.thumb-width;
+    property <length> max-scroll: root.total - root.visible-width;
+    property <length> thumb-x: root.max-thumb-x > 0px ? (-root.offset / max(1px, root.max-scroll)) * root.max-thumb-x : 0px;
+
+    Rectangle {
+        x: root.thumb-x;
+        y: 0px;
+        width: root.thumb-width;
+        height: root.height;
+        border-radius: 3px;
+        background: thumb-ta.has-hover || thumb-ta.pressed ? root.accent : Theme.surface2;
+    }
+
+    thumb-ta := TouchArea {
+        property <length> press-thumb-x: 0px;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down { self.press-thumb-x = root.thumb-x; }
+        }
+        moved => {
+            if self.pressed && root.max-thumb-x > 0px {
+                root.offset = -(max(0px, min(root.max-thumb-x, self.press-thumb-x + (self.mouse-x - self.pressed-x))) / root.max-thumb-x) * root.max-scroll;
+            }
+        }
+    }
+}

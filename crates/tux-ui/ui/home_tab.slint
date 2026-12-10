@@ -1,5 +1,7 @@
 import { UiPackage, UiFeaturedItem, UiSection } from "types.slint";
-import { AppRow, FeaturedRow, TopChartsSection } from "components.slint";
+import { AppRow } from "components/app_row.slint";
+import { FeaturedRow } from "components/featured_row.slint";
+import { TopChartsSection } from "components/top_charts_section.slint";
 
 export component HomeTab inherits Flickable {
     in property <[UiFeaturedItem]> featured;

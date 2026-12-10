@@ -72,13 +72,13 @@ fn main() -> ExitCode {
         );
         return ExitCode::SUCCESS;
     }
-    if arg == tux_libalpm::HELPER_FLAG {
+    if arg == tux_prime_package_manager::HELPER_FLAG {
         let json = std::env::args().nth(2).unwrap_or_default();
         if json.is_empty() {
-            eprintln!("usage: tux-store {} JSON", tux_libalpm::HELPER_FLAG);
+            eprintln!("usage: tux-store {} JSON", tux_prime_package_manager::HELPER_FLAG);
             return ExitCode::FAILURE;
         }
-        return if tux_libalpm::run_helper(&json) == 0 {
+        return if tux_prime_package_manager::run_privileged_helper(&json) == 0 {
             ExitCode::SUCCESS
         } else {
             ExitCode::FAILURE
@@ -94,6 +94,20 @@ fn main() -> ExitCode {
     // libtux_apt.so / libtux_dnf.so files out of a pacman process (and vice
     // versa) instead of merely skipping them after dlopen.
     let active_backend = tux_prime_package_manager::detect().kind;
+    tux_abi::log::info!(
+        "[host] compiled backends: {}; alternative engines: {}; overlays: {}",
+        tux_prime_package_manager::compiled_backends().join(","),
+        tux_prime_package_manager::engine_registry()
+            .iter()
+            .map(|e| format!("{}({})", e.id, e.family))
+            .collect::<Vec<_>>()
+            .join(","),
+        tux_prime_package_manager::overlay_infos()
+            .iter()
+            .map(|o| format!("{}[available={}]", o.id, o.available))
+            .collect::<Vec<_>>()
+            .join(","),
+    );
 
     let Some(dir) = loader::module_dir(active_backend) else {
         eprintln!("tux-store: no libtux_*.so modules found next to the executable.\nBuild everything with `cargo build --release` (or set TUX_MODULE_DIR).");

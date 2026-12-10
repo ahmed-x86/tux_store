@@ -10,7 +10,25 @@
 //! 3. Construct the matching `Box<dyn PackageEngine>` so no caller outside this
 //!    crate ever imports or branches on concrete backend crates.
 
+#[cfg(not(any(
+    feature = "pacman",
+    feature = "apt",
+    feature = "dnf",
+    feature = "addons-only"
+)))]
+compile_error!(
+    "tux-prime-package-manager: no package backend selected. Enable at least one of the \
+     features `pacman`, `apt`, `dnf` (or `addons-only` on purpose); `./build.sh --help` \
+     lists the options."
+);
+
 pub use tux_abi::package_engine::*;
+
+mod registry;
+pub use registry::{
+    build_alternative_engine, engine_registry, family_engine_options, group_options,
+    overlay_infos, overlay_registry, switcher_visible, EngineEntry,
+};
 
 use std::collections::HashSet;
 use std::env;
@@ -77,6 +95,7 @@ impl PackageEngine for AddonsOnlyEngine {
                 id: self.kind.key().into(),
                 label: self.kind.display_name().into(),
                 description: "Add-ons only (package transactions are not supported yet).".into(),
+                ..Default::default()
             }]
         }
     }
@@ -202,23 +221,71 @@ impl PackageEngine for AddonsOnlyEngine {
     }
 }
 
+/// Privileged-helper flag handled by the host (`tux-store --engine-transaction JSON`).
+pub const HELPER_FLAG: &str = "--engine-transaction";
+
+/// Run the privileged libalpm helper the host was started as. Returns the
+/// process exit code. Builds without the `libalpm` feature report that the
+/// engine is unavailable.
+pub fn run_privileged_helper(json: &str) -> i32 {
+    #[cfg(feature = "pacman")]
+    {
+        tux_libalpm::run_helper(json)
+    }
+    #[cfg(not(feature = "pacman"))]
+    {
+        let _ = json;
+        eprintln!("tux-store: the libalpm engine is not available in this build");
+        2
+    }
+}
+
+/// Was the adapter for `kind` compiled into this build? `Libalpm` is only
+/// `true` when the in-process libalpm engine itself is compiled in.
+pub fn compiled_in(kind: BackendKind) -> bool {
+    match kind {
+        BackendKind::Pacman => cfg!(feature = "pacman"),
+        BackendKind::Libalpm => cfg!(feature = "libalpm"),
+        BackendKind::Apt => cfg!(feature = "apt"),
+        BackendKind::Dnf => cfg!(feature = "dnf"),
+        BackendKind::Zypper | BackendKind::Nix | BackendKind::None => true,
+    }
+}
+
+/// The backends compiled into this build, as `BackendKind::key()` strings.
+pub fn compiled_backends() -> Vec<&'static str> {
+    [BackendKind::Pacman, BackendKind::Libalpm, BackendKind::Apt, BackendKind::Dnf]
+        .into_iter()
+        .filter(|k| compiled_in(*k))
+        .map(|k| k.key())
+        .collect()
+}
+
 /// Construct the concrete [`PackageEngine`] for `kind`.
 ///
 /// This is the single place outside the backend crates themselves that maps a
 /// detected [`BackendKind`] to its concrete engine implementation.
 pub fn build_engine(kind: BackendKind) -> Box<dyn PackageEngine> {
     match kind {
+        #[cfg(feature = "pacman")]
         BackendKind::Pacman => Box::new(tux_libalpm::ArchEngine::new()),
+        #[cfg(feature = "pacman")]
         BackendKind::Libalpm => {
             let engine = tux_libalpm::ArchEngine::new();
             let _ = engine.set_sub_engine(tux_abi::Engine::Libalpm);
             Box::new(engine)
         }
+        #[cfg(feature = "apt")]
         BackendKind::Apt => Box::new(tux_apt::AptEngine::new()),
+        #[cfg(feature = "dnf")]
         BackendKind::Dnf => Box::new(tux_dnf::DnfEngine::new()),
         BackendKind::Zypper | BackendKind::Nix | BackendKind::None => {
             Box::new(AddonsOnlyEngine::new(kind))
         }
+        // The adapter for this manager was left out of the build: behave
+        // like a machine without a supported manager (add-ons only).
+        #[allow(unreachable_patterns)]
+        _ => Box::new(AddonsOnlyEngine::new(BackendKind::None)),
     }
 }
 
@@ -239,6 +306,15 @@ pub fn detect() -> Backend {
     detect_with_notice().0
 }
 
+/// [`detect`], computed once per process and reused. For code that asks on
+/// every request (thumbnails, scripts): re-running detection probes `PATH`
+/// each time, and the answer cannot change while the program runs. Anything
+/// that must honour a changed `TUX_BACKEND` (tests, startup) uses [`detect`].
+pub fn detect_cached() -> Backend {
+    static CACHE: std::sync::OnceLock<Backend> = std::sync::OnceLock::new();
+    CACHE.get_or_init(detect).clone()
+}
+
 /// Detect the backend metadata and any short notices the UI should show once.
 pub fn detect_with_notice() -> (Backend, Vec<String>) {
     let mut notices = Vec::new();
@@ -249,14 +325,18 @@ pub fn detect_with_notice() -> (Backend, Vec<String>) {
             if kind == BackendKind::None {
                 return (Backend::none(), notices);
             }
-            if manager_present(kind) {
+            if !compiled_in(kind) && kind != BackendKind::Libalpm {
+                notices.push(format!(
+                    "{} support is not compiled into this build; detecting automatically",
+                    kind.display_name()
+                ));
+            } else if manager_present(kind) {
                 let backend = Backend::new(kind);
                 if let Some(text) = override_notice(kind, true) {
                     notices.push(text);
                 }
                 return (backend, notices);
-            }
-            if let Some(text) = override_notice(kind, false) {
+            } else if let Some(text) = override_notice(kind, false) {
                 notices.push(text);
             }
         } else {
@@ -308,15 +388,21 @@ fn detect_automatic() -> BackendKind {
 /// Is the given manager actually installed on the host?
 pub fn manager_present(kind: BackendKind) -> bool {
     match kind {
+        #[cfg(feature = "pacman")]
         BackendKind::Pacman | BackendKind::Libalpm => {
             tux_pacman::PacmanEngine::new().is_available_on_this_system()
         }
+        #[cfg(feature = "apt")]
         BackendKind::Apt => tux_apt::AptEngine::new().is_available_on_this_system(),
+        #[cfg(feature = "dnf")]
         BackendKind::Dnf => tux_dnf::DnfEngine::new().is_available_on_this_system(),
         BackendKind::Zypper | BackendKind::Nix => {
             AddonsOnlyEngine::new(kind).is_available_on_this_system()
         }
         BackendKind::None => false,
+        // Not compiled into this build: never reported as present.
+        #[allow(unreachable_patterns)]
+        _ => false,
     }
 }
 
@@ -383,11 +469,38 @@ mod tests {
             assert_eq!(b.kind, kind);
 
             let engine = build_engine(kind);
-            assert_eq!(engine.capabilities(), b.capabilities);
             if kind == BackendKind::Libalpm && !cfg!(feature = "libalpm") {
-                assert_eq!(engine.kind(), BackendKind::Pacman);
-            } else {
+                // Without the libalpm engine the Arch engine runs Direct.
+                if cfg!(feature = "pacman") {
+                    assert_eq!(engine.kind(), BackendKind::Pacman);
+                } else {
+                    assert_eq!(engine.kind(), BackendKind::None);
+                }
+            } else if compiled_in(kind) {
+                assert_eq!(engine.capabilities(), b.capabilities);
                 assert_eq!(engine.kind(), kind);
+            } else {
+                // Left out of this build: add-ons only, never a broken engine.
+                assert_eq!(engine.kind(), BackendKind::None);
+                assert_eq!(engine.capabilities(), Capabilities::NONE);
+            }
+        }
+    }
+
+    #[test]
+    fn compiled_backends_matches_features() {
+        let list = compiled_backends();
+        assert_eq!(list.contains(&"pacman"), cfg!(feature = "pacman"));
+        assert_eq!(list.contains(&"libalpm"), cfg!(feature = "libalpm"));
+        assert_eq!(list.contains(&"apt"), cfg!(feature = "apt"));
+        assert_eq!(list.contains(&"dnf"), cfg!(feature = "dnf"));
+    }
+
+    #[test]
+    fn excluded_backend_is_never_detected_as_present() {
+        for kind in [BackendKind::Pacman, BackendKind::Apt, BackendKind::Dnf] {
+            if !compiled_in(kind) {
+                assert!(!manager_present(kind), "{kind:?} is not compiled in");
             }
         }
     }
@@ -395,6 +508,9 @@ mod tests {
     #[test]
     fn non_arch_engines_never_expose_direct_pacman_option() {
         for kind in [BackendKind::Dnf, BackendKind::Apt] {
+            if !compiled_in(kind) {
+                continue;
+            }
             let engine = build_engine(kind);
             let options = engine.available_engines();
             assert_eq!(options.len(), 1);

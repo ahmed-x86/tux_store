@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Verify a --no-default-features build is safe to ship to arbitrary distros.
+# Verify a portable build (`--no-default-features --features tux-prime-package-manager/portable`)
+# is safe to ship to arbitrary distros, and that it contains exactly the backends it should.
 # Usage: ./packaging/check-portable.sh [bin-dir]
 # The default is the "dist" profile inside the portable target directory.
 set -euo pipefail
@@ -38,5 +39,9 @@ for f in "$BIN_DIR/tux-store" "$BIN_DIR"/libtux_*.so; do
   [[ -f "$f" ]] || { echo "::error::missing $f"; fail=1; continue; }
   check_file "$f"
 done
+
+# 4. Exactly the portable backend set is compiled in (no libalpm). Override with
+#    EXPECT_BACKENDS=apt,dnf when checking a trimmed build.
+"$ROOT/packaging/verify-build.sh" --expect="${EXPECT_BACKENDS:-pacman,apt,dnf}" "$BIN_DIR" || fail=1
 
 exit "$fail"

@@ -39,7 +39,8 @@ Nothing about apt is hard-coded in the UI: `tux-prime-package-manager` detects a
 All apt/dpkg logic lives in the single canonical crate `crates/tux-apt/`
 (`AptEngine` implementing `PackageEngine`), linked through
 `tux-prime-package-manager`. There is no separate `tux-apt-module` or
-`libtux_apt.so` crate.
+`libtux_apt.so` crate. The adapter is behind the `apt` Cargo feature of
+`tux-prime-package-manager` (see [BUILD_CONFIGURATION.md](BUILD_CONFIGURATION.md)).
 
 ## `TUX_BACKEND=apt`
 

@@ -1,0 +1,20 @@
+[package]
+name = "tux-overlay"
+description = "tux-overlay — overlay package managers (Flatpak, Snap) that augment the primary backend; SCAFFOLD: availability only"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "tux_overlay"
+crate-type = ["rlib"]
+
+# One feature per overlay, so an overlay that is not selected is not compiled.
+[features]
+default = []
+flatpak = []
+snap = []
+
+[dependencies]
+tux-abi.workspace = true
+log.workspace = true

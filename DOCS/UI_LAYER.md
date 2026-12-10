@@ -10,7 +10,11 @@ The UI is [Slint](https://slint.dev), compiled by `slint-build` from `ui/main.sl
 |---|---|
 | `theme.slint` | `global Theme` (Catppuccin palette, `is-dark`, 14 `accents`) |
 | `types.slint` | enums `AppView`, `OpPhase`, `OpKind` and all `Ui*` structs |
-| `components.slint` | `PillButton`, `TopBar`, `SearchBox`, `TabButton`, `HScrollBar`, `AppCard`, `SuggestionCard`, `AppRow`, `PackageGrid`, `DepRow`, `CoverCarousel`, `ProgressCard`, `DowngradeDialog`, `ConsoleOverlay` |
+| `components/*.slint` | one file per shared component (33 files, listed below); each `export`s its component and imports `Theme`, `Strings`, the `Ui*` types and any sibling component it uses |
+| `strings.slint` | `global Strings` — the user-visible texts |
+| `metric_strip.slint` | `MetricStrip` — compact numbers row used by the details page |
+| `search_view.slint` | `SearchView` — search results (uses `PackageGrid`) |
+| `browse_view.slint` | `BrowseView` — repository / group / category pages |
 | `home_tab.slint` | `HomeTab` — banner + one `AppRow` per section |
 | `installed_tab.slint` | `InstalledTab` — filterable paginated grid |
 | `update_tab.slint` | `UpdateTab` — update list + *Update all* + progress |
@@ -18,6 +22,12 @@ The UI is [Slint](https://slint.dev), compiled by `slint-build` from `ui/main.sl
 | `addons_store.slint` | `AddonsStore` |
 | `settings_view.slint` | `SettingsView` |
 | `main.slint` | `MainWindow`: navigation, search, tabs, overlays |
+
+### `components/`
+
+`app_card`, `app_row`, `chart_filter_pill`, `chart_row`, `compact_app_card`, `compact_package_grid`, `console_overlay`, `cover_carousel`, `dep_row`, `downgrade_dialog`, `featured_card`, `featured_row`, `filter_chip`, `gallery_arrow`, `h_scroll_bar`, `menu_row`, `meta_member_row`, `package_grid`, `pill_button`, `progress_card`, `screenshot_gallery`, `screenshot_viewer`, `script_dialog`, `script_option_card`, `search_box`, `suggestion_card`, `suggestion_list_card`, `tab_button`, `to_top_button`, `top_bar`, `top_charts_section`, `unsupported_state`, `v_scroll_bar`.
+
+File names are the snake_case of the component name (`HScrollBar` → `h_scroll_bar.slint`). `@image-url(...)` paths in these files are relative to `components/`, hence the leading `../`. Helpers that only one component uses (`GalleryArrow`, `FeaturedCard`, `ChartRow`, `ChartFilterPill`, `ScriptOptionCard`) are exported too, so each component lives in exactly one file.
 
 Shared building blocks replace the original duplication: one `TopBar` (children go to the right via `@children`), one `PackageGrid` for search, installed and add-ons, one `ProgressCard` for installs, removals and every update/downgrade variant, one `HScrollBar` for every horizontal shelf.
 
@@ -53,7 +63,7 @@ All sizes arrive pre-formatted and all proportions pre-computed (`convert.rs`): 
 `State` owns every model and cache for the UI thread: icon map, section/search/installed/add-on/suggestion models, covers, history, last details, console buffer. `State::handle(Message)` is the only place bus results are applied. Highlights:
 
 - **Stale answers are dropped:** search results carry their query; details/add-ons check that the package is still the current one.
-- **Screenshots:** `open_package` clears the `screenshots` model and publishes `ScreenshotsRequested`; `on_screenshots` loads the files and replaces the model (`current-screenshots`, `[image]`). Screenshots are requested only here, never in the background. `ScreenshotGallery` (components.slint) is the slider: a Flickable, two arrows, an `HScrollBar`.
+- **Screenshots:** `open_package` clears the `screenshots` model and publishes `ScreenshotsRequested`; `on_screenshots` loads the files and replaces the model (`current-screenshots`, `[image]`). Screenshots are requested only here, never in the background. `ScreenshotGallery` (`components/screenshot_gallery.slint`) is the slider: a Flickable, two arrows, an `HScrollBar`.
 - **Icons are viewport-driven:** `request_icons` publishes one `IconRequested` per package ever; `on_icon` loads the file once, caches the `Image`, and patches every model row with that name. Grids and shelves report their visible index range through `*-icons-needed` callbacks (Home sends its shelf row too), and side-menu rows report their own icon key through `browse-icon-needed`. Nothing off screen is requested. After the cache is cleared, `icon-refresh-tick` makes the visible cards ask again.
 - **Taxonomy on demand:** the UI no longer sends `TaxonomyRequested` at start-up. `request_taxonomy(kind)` sends `TaxonomySectionRequested` the first time a side-menu page opens and caches each `kind` separately; changing engine or a finished operation clears that cache.
 - **Covers on demand:** `CoversReady` lists covers from disk (remote ones with no pictures yet). `show_cover` decodes only the visible cover; if it has no local pictures it publishes `CoverImagesRequested` and `on_cover_images` merges the answer.
@@ -97,7 +107,7 @@ otherwise a "not supported yet" message is shown.
 
 ## Theming
 
-`Theme` is a global with `is-dark`; every colour is a property that switches on it. Colours in `.slint` files should reference `Theme.*`; the progress bars still use three literal hex colours (`#89b4fa`, `#cba6f7`, `#6c7086`) — a good first clean-up.
+`Theme` is a global with `is-dark`; every colour is a property that switches on it. Colours in `.slint` files should reference `Theme.*`; the progress bars use `Theme.progress-*`, the gradient start is `Theme.scrim-clear` and the cover-carousel arrows use `Theme.overlay-button` / `Theme.overlay-button-hover`. No literal colour is left outside `theme.slint`; keep it that way.
 
 ## Slint notes (for the version in use)
 

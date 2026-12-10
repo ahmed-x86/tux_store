@@ -19,7 +19,7 @@ Release: `cargo build --release`, or `make`. Install: `sudo make install`.
 
 - Rust 2021, `rustfmt` defaults, no `unwrap()` on external data (process output, files, JSON).
 - **Never block in `on_message`.** Spawn a thread; publish the answer later.
-- **Every external process has a timeout** — use `tux_pacman::runner::run`, never a bare `Command::output()`.
+- **Every external process has a timeout** — use the timeout-wrapped runner of the crate you are in (each backend crate has a private `runner`; `tux-script` has its own), never a bare `Command::output()`.
 - **Package names are untrusted** until `is_valid_package_name` passes, and are passed to commands after `--`.
 - Share logic as plain functions in `tux-pacman` (testable) and keep modules as thin adapters.
 - **Slint files stay logic-free:** receive formatted strings and ratios; do math and formatting in `convert.rs`.
@@ -46,7 +46,6 @@ Release: `cargo build --release`, or `make`. Install: `sudo make install`.
 
 ## Good first contributions
 
-- Replace the three literal hex colours in the progress bars with `Theme.*`.
 - `prettify_name`: special-case acronyms (`vlc → VLC`, `gimp → GIMP`).
 - Cancel support for running transactions.
 - Icon cache size limit / eviction (only the negative cache expires today).

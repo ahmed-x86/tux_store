@@ -109,7 +109,7 @@ impl Module for ThumbnailModule {
 
         ThumbnailModule {
             bus,
-            backend: tux_prime_package_manager::detect(),
+            backend: tux_prime_package_manager::detect_cached(),
             resolver,
             inflight,
             shots: Arc::default(),

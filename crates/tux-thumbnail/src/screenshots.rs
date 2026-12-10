@@ -147,7 +147,7 @@ fn run(bus: Option<&Bus>, inflight: &Inflight, name: &str) {
     if !is_valid_package_name(name) {
         return;
     }
-    let kind = tux_prime_package_manager::detect().kind;
+    let kind = tux_prime_package_manager::detect_cached().kind;
     for root in [
         paths::user_screenshots_dir(),
         paths::system_screenshots_dir(),
@@ -162,7 +162,7 @@ fn run(bus: Option<&Bus>, inflight: &Inflight, name: &str) {
             publish(bus, name, &local);
             return;
         }
-        let Some(manifest) = read_manifest(&dir, name, tux_prime_package_manager::detect().kind) else {
+        let Some(manifest) = read_manifest(&dir, name, tux_prime_package_manager::detect_cached().kind) else {
             continue;
         };
         if let Some(id) = manifest.flathub {
@@ -240,7 +240,7 @@ fn ready_slots(slots: &[Slot], cache: &Path, name: &str) -> Vec<PathBuf> {
 }
 
 fn from_script(bus: Option<&Bus>, inflight: &Inflight, name: &str) {
-    let Some(loaded) = tux_abi::script::load_all_for(tux_prime_package_manager::detect().kind)
+    let Some(loaded) = tux_abi::script::load_all_for_cached(tux_prime_package_manager::detect_cached().kind)
         .into_iter()
         .find(|l| l.script.id == name)
     else {

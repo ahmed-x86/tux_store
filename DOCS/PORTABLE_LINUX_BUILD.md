@@ -31,8 +31,11 @@ pointers. Instead:
   dependency edges cannot silently re-enable it.
 - Arch: plain `cargo build --profile dist` → feature on → byte-for-byte the
   same engine set as before.
-- Ubuntu: `cargo build --profile dist --workspace --no-default-features` →
-  feature off → the `libalpm` module is not compiled; only Direct remains.
+- Ubuntu: `cargo build --profile dist --workspace --no-default-features --features tux-prime-package-manager/portable` →
+  the `portable` bundle (pacman + apt + dnf, no libalpm) → the `libalpm`
+  module is not compiled; only Direct remains. (Since the per-backend features
+  exist, `--no-default-features` alone selects *no* backend and fails with a
+  `compile_error!`; see [BUILD_CONFIGURATION.md](BUILD_CONFIGURATION.md).)
 - Selecting Libalpm in a build without it is ignored with a `Notice` message,
   the option is hidden in Settings, and a saved `libalpm` setting is reset to
   Direct at start-up. No crash, no missing library.
@@ -63,7 +66,8 @@ baseline.
 
 - has a `NEEDED` entry for `libalpm`,
 - requires a glibc symbol newer than 2.35,
-- has an unresolved shared library.
+- has an unresolved shared library,
+- contains a backend that the build was not configured with (or lacks one it was): `packaging/verify-build.sh --expect=pacman,apt,dnf` greps every artifact for the per-backend marker strings. `EXPECT_BACKENDS=apt,dnf packaging/check-portable.sh` checks a trimmed build.
 
 ## Runtime behaviour without a package adapter
 
