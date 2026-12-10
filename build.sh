@@ -19,7 +19,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 KNOWN_BACKENDS=(pacman libalpm apt dnf packagekit)
-KNOWN_OVERLAYS=(flatpak snap)
+KNOWN_SECONDARY=(flatpak snap)
 PORTABLE_SET=(pacman apt dnf)          # every backend that links no C library
 ALL_SET=(pacman libalpm apt dnf)       # the Arch build
 
@@ -39,10 +39,11 @@ built and not linked into the host or any libtux_*.so):
   --enable-BACKEND         add one backend to the default set
   --disable-BACKEND        remove one backend from the default set
   --allow-addons-only      permit an empty backend set (add-on scripts only)
-  --with-overlays=LIST     overlay managers to compile in (flatpak,snap; default none).
-                           They augment the primary backend and are scaffolds today.
-  --enable-flatpak / --enable-snap   add one overlay
-  --list-backends          print the known backends and overlays and exit
+  --with-second-managers=LIST   secondary package managers to compile in
+                           (flatpak,snap; default none). They work next to the
+                           primary backend and are scaffolds today.
+  --enable-flatpak / --enable-snap   add one secondary package manager
+  --list-backends          print the known backends and secondary managers and exit
   Default set: `all` where libalpm >= 16 is installed (Arch), otherwise
   `portable`. TUX_PORTABLE=1 forces `portable`.
   libalpm needs pacman and is added automatically. `packagekit` (a scaffold,
@@ -86,16 +87,16 @@ has_libalpm() {
 }
 
 is_known() { local b; for b in "${KNOWN_BACKENDS[@]}"; do [ "$b" = "$1" ] && return 0; done; return 1; }
-is_overlay() { local b; for b in "${KNOWN_OVERLAYS[@]}"; do [ "$b" = "$1" ] && return 0; done; return 1; }
+is_secondary() { local b; for b in "${KNOWN_SECONDARY[@]}"; do [ "$b" = "$1" ] && return 0; done; return 1; }
 
 # ---------- parse options ----------
 WITH_LIST=""        # --with-backends given?
-OVERLAY_LIST=""
+SECONDARY_LIST=""
 WITH_GIVEN=0
 declare -a DELTA=() # ordered enable/disable operations: "+apt" "-libalpm"
 ALLOW_EMPTY=0
 FRONT_GUI=1; FRONT_CLI=0; FRONT_TUI=0
-OVERLAY_DISABLE=""
+SECONDARY_DISABLE=""
 PROFILE=""; JOBS=""; EXTRA_CARGO=""; VERIFY=1; DRY=0; ASSUME_YES=0; LIST_ONLY=0
 
 for arg in "$@"; do
@@ -103,15 +104,17 @@ for arg in "$@"; do
     -h|--help) usage; exit 0 ;;
     --list-backends) LIST_ONLY=1 ;;
     --with-backends=*) WITH_GIVEN=1; WITH_LIST="${arg#--with-backends=}" ;;
-    --with-overlays=*) OVERLAY_LIST="${arg#--with-overlays=}" ;;
+    --with-second-managers=*) SECONDARY_LIST="${arg#--with-second-managers=}" ;;
+    --with-second-package-managers=*) SECONDARY_LIST="${arg#--with-second-package-managers=}" ;;
+    --with-overlays=*) SECONDARY_LIST="${arg#--with-overlays=}" ;;   # legacy alias
     --enable-gui) FRONT_GUI=1 ;;
     --disable-gui) FRONT_GUI=0 ;;
     --enable-cli|--cli) FRONT_CLI=1 ;;
     --disable-cli) FRONT_CLI=0 ;;
     --enable-tui|--tui) FRONT_TUI=1 ;;
     --disable-tui) FRONT_TUI=0 ;;
-    --enable-flatpak|--enable-snap) OVERLAY_LIST+="${OVERLAY_LIST:+,}${arg#--enable-}" ;;
-    --disable-flatpak|--disable-snap) OVERLAY_DISABLE+=" ${arg#--disable-}" ;;
+    --enable-flatpak|--enable-snap) SECONDARY_LIST+="${SECONDARY_LIST:+,}${arg#--enable-}" ;;
+    --disable-flatpak|--disable-snap) SECONDARY_DISABLE+=" ${arg#--disable-}" ;;
     --enable-*) DELTA+=("+${arg#--enable-}") ;;
     --disable-*) DELTA+=("-${arg#--disable-}") ;;
     --allow-addons-only) ALLOW_EMPTY=1 ;;
@@ -135,7 +138,7 @@ Backends:
   apt      Debian/Ubuntu apt/dpkg                                 no C library
   dnf      Fedora/RHEL dnf (DNF4 and DNF5)                        no C library
   packagekit  PackageKit engine for deb/rpm (SCAFFOLD, not selectable yet; needs apt or dnf)
-Overlays (augment the primary backend; scaffolds): flatpak, snap
+Secondary package managers (work next to the primary backend; scaffolds): flatpak, snap
 Bundles: all = pacman,libalpm,apt,dnf   portable = pacman,apt,dnf   none = (add-ons only)
 Frontends: gui (Slint window, available) · cli, tui (not implemented yet)
 LIST
@@ -217,17 +220,17 @@ else
   done
 fi
 
-# overlays
+# secondary package managers
 declare -A OSEL=()
-if [ -n "$OVERLAY_LIST" ]; then
-  IFS=',' read -r -a oitems <<<"$OVERLAY_LIST"
+if [ -n "$SECONDARY_LIST" ]; then
+  IFS=',' read -r -a oitems <<<"$SECONDARY_LIST"
   for o in "${oitems[@]}"; do
     [ -z "$o" ] && continue
-    is_overlay "$o" || die "unknown overlay '$o' (known: ${KNOWN_OVERLAYS[*]})"
+    is_secondary "$o" || die "unknown secondary package manager '$o' (known: ${KNOWN_SECONDARY[*]})"
     OSEL[$o]=1
   done
 fi
-for o in $OVERLAY_DISABLE; do unset "OSEL[$o]"; done
+for o in $SECONDARY_DISABLE; do unset "OSEL[$o]"; done
 
 NOTES=()
 if [ -n "${SEL[libalpm]:-}" ] && [ -z "${SEL[pacman]:-}" ]; then
@@ -268,8 +271,8 @@ FEATS=()
 for b in "${KNOWN_BACKENDS[@]}"; do
   [ -n "${SEL[$b]:-}" ] && FEATS+=("tux-prime-package-manager/$b")
 done
-for o in "${KNOWN_OVERLAYS[@]}"; do
-  [ -n "${OSEL[$o]:-}" ] && FEATS+=("tux-prime-package-manager/overlay-$o")
+for o in "${KNOWN_SECONDARY[@]}"; do
+  [ -n "${OSEL[$o]:-}" ] && FEATS+=("tux-prime-package-manager/second-$o")
 done
 [ "${#SEL[@]}" = 0 ] && FEATS+=("tux-prime-package-manager/addons-only")
 FEATURE_CSV=$(IFS=,; echo "${FEATS[*]}")
@@ -283,7 +286,7 @@ CARGO=(cargo build --profile "$PROFILE" --workspace --no-default-features --feat
 [ -z "${SEL[apt]:-}" ] && CARGO+=(--exclude tux-apt)
 [ -z "${SEL[dnf]:-}" ] && CARGO+=(--exclude tux-dnf)
 [ -z "${SEL[packagekit]:-}" ] && CARGO+=(--exclude tux-packagekit)
-[ "${#OSEL[@]}" = 0 ] && CARGO+=(--exclude tux-overlay)
+[ "${#OSEL[@]}" = 0 ] && CARGO+=(--exclude tux-second-package-manager)
 # shellcheck disable=SC2206
 [ -n "$EXTRA_CARGO" ] && CARGO+=($EXTRA_CARGO)
 
@@ -292,7 +295,7 @@ OUT_DIR="${CARGO_TARGET_DIR:-target}/$OUT_SUB"
 
 EXPECT_CSV=""
 for b in "${KNOWN_BACKENDS[@]}"; do [ -n "${SEL[$b]:-}" ] && EXPECT_CSV+="${EXPECT_CSV:+,}$b"; done
-for o in "${KNOWN_OVERLAYS[@]}"; do [ -n "${OSEL[$o]:-}" ] && EXPECT_CSV+="${EXPECT_CSV:+,}$o"; done
+for o in "${KNOWN_SECONDARY[@]}"; do [ -n "${OSEL[$o]:-}" ] && EXPECT_CSV+="${EXPECT_CSV:+,}$o"; done
 EXPECT_CSV="${EXPECT_CSV:-none}"
 
 # ---------- summary ----------
@@ -304,8 +307,8 @@ for b in "${KNOWN_BACKENDS[@]}"; do
   if [ -n "${SEL[$b]:-}" ]; then printf '[x] %-8s' "$b"; else printf '[ ] %-8s' "$b"; fi
 done
 echo
-printf ' %-10s' "overlays:"
-for o in "${KNOWN_OVERLAYS[@]}"; do
+printf ' %-11s' "secondary:"
+for o in "${KNOWN_SECONDARY[@]}"; do
   if [ -n "${OSEL[$o]:-}" ]; then printf '[x] %-8s' "$o"; else printf '[ ] %-8s' "$o"; fi
 done
 echo

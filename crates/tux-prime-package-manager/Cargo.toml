@@ -15,9 +15,10 @@ license.workspace = true
 #   addons-only no package backend at all (add-on scripts only)
 #   packagekit  tux-packagekit scaffold: an alternative engine for the deb/rpm
 #               families (registered, but not selectable until implemented)
-#   overlay-flatpak, overlay-snap
-#               overlay managers (tux-overlay scaffold): they augment the
-#               primary backend and live in a separate registry
+#   second-flatpak, second-snap
+#               secondary package managers (tux-second-package-manager
+#               scaffold): they work next to the primary backend and live in a
+#               separate registry
 #
 # Bundles: `portable` = every backend that links no C library (what the
 # Fedora/Ubuntu builds ship), `all` = portable + libalpm (the Arch build).
@@ -33,8 +34,8 @@ apt = ["dep:tux-apt"]
 dnf = ["dep:tux-dnf"]
 addons-only = []
 packagekit = ["dep:tux-packagekit"]
-overlay-flatpak = ["dep:tux-overlay", "tux-overlay/flatpak"]
-overlay-snap = ["dep:tux-overlay", "tux-overlay/snap"]
+second-flatpak = ["dep:tux-second-package-manager", "tux-second-package-manager/flatpak"]
+second-snap = ["dep:tux-second-package-manager", "tux-second-package-manager/snap"]
 
 [dependencies]
 tux-abi.workspace = true
@@ -43,5 +44,5 @@ tux-libalpm = { workspace = true, optional = true }
 tux-apt = { workspace = true, optional = true }
 tux-dnf = { workspace = true, optional = true }
 tux-packagekit = { workspace = true, optional = true }
-tux-overlay = { workspace = true, optional = true }
+tux-second-package-manager = { workspace = true, optional = true }
 log.workspace = true

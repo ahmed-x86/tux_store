@@ -8,7 +8,7 @@ members = [
     "crates/tux-apt",
     "crates/tux-dnf",
     "crates/tux-packagekit",
-    "crates/tux-overlay",
+    "crates/tux-second-package-manager",
     "crates/tux-libalpm",
     "crates/tux-search",
     "crates/tux-thumbnail",
@@ -19,7 +19,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 
@@ -42,7 +42,7 @@ tux-pacman = { path = "crates/tux-pacman" }
 tux-apt = { path = "crates/tux-apt" }
 tux-dnf = { path = "crates/tux-dnf" }
 tux-packagekit = { path = "crates/tux-packagekit" }
-tux-overlay = { path = "crates/tux-overlay", default-features = false }
+tux-second-package-manager = { path = "crates/tux-second-package-manager", default-features = false }
 # default-features = false is intentional: the workspace root controls the
 # `libalpm` feature. Arch builds select tux-libalpm with its default features;
 # portable builds use `cargo build --no-default-features` and get no libalpm.

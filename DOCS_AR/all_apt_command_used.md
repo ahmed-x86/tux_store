@@ -25,26 +25,25 @@
 | مقارنة الإصدارات | `crates/tux-apt/src/vercmp.rs:6` | مقارنة Debian `epoch:upstream-revision`، و `~` يأتي قبل كل شيء |
 | المعاملات | `crates/tux-apt/src/transaction.rs:76` | يحوّل `Operation` إلى أوامر apt/dpkg ويشغّلها عبر `pkexec script -qec` على pty |
 | القدرات | `crates/tux-abi/src/backend.rs:155` | `Capabilities::APT` — ما يستطيع apt فعله وما لا يستطيع |
-| التوجيه | `crates/tux-search/src/lib.rs`، `crates/tux-install/src/lib.rs:157` | عند `BackendKind::Apt` تُجابة الطلبات عبر `tux_apt::*` بدل `tux_libalpm::*` |
-| الوحدة الاختيارية | `crates/tux-apt-module/src/lib.rs:26` | cdylib باسم `libtux_apt.so`، يُصدّر وحدة الناقل `"apt"` |
+| التوجيه | `crates/tux-search/src/lib.rs`، `crates/tux-install/src/lib.rs:157` | تستدعي `PackageEngine` من `tux-prime-package-manager`؛ ويختار الكشف `tux_apt::AptEngine` عند `BackendKind::Apt` |
 | بيانات البيانات (metadata) | `data/pacman/*.json`، `data/pacman/special_case_packages/`، `data/pacman/screenshots/` | حقول `package_manager` ومجلد `data/apt/` تحت `data/` |
-| التغليف | `packaging/build-portable.sh:33`، `:50` | يشحن كل `libtux_*.so`، بما فيها `libtux_apt.so` الاختيارية، في الأرشيف و `.deb` |
+| التغليف | `packaging/build-portable.sh:33`، `:50` | يشحن كل `libtux_*.so` في الأرشيف و `.deb`؛ apt مرتبط داخل `tux-prime-package-manager`، فلا يوجد `libtux_apt.so` |
 
 ---
 
-## 2. الحزمتان الجديدتان
+## 2. حزمة apt
 
-- **`crates/tux-apt`** — `[lib] crate-type = ["rlib"]`، تُرتبط بـ `tux-search`
-  و `tux-install`. وحداتها العامة: `runner` و `info` (محلّل deb822) و `localdb`
-  (قارئ dpkg status) و `queries` و `taxonomy` و `progress` و `vercmp` و
-  `transaction`. إنها مكتبة عادية (بلا ناقل رسائل وبلا FFI) حتى يمكن اختبارها
-  كوحدات مثل `tux-pacman`.
-- **`crates/tux-apt-module`** — `[lib] crate-type = ["cdylib"]`، تُنتج
-  `libtux_apt.so` الاختيارية. تستخدم `tux_abi::export_module!(AptModule, "apt")`
-  ولا تُعلن على الناقل سوى أن مُكيّف apt مثبّت (تسجّل عند `Message::UiReady`).
-  كل العمل الحقيقي يحدث في مكتبة `tux-apt` rlib المرتبطة بـ `tux-search` /
-  `tux-install`. المضيف يعامل كل `libtux_*.so` كملف اختياري، لذا يمكن لتثبيت
-  pacman فقط حذف هذا الملف والعمل كما كان.
+- **`crates/tux-apt`** — `[lib] crate-type = ["rlib"]`، تُرتبط عبر
+  `tux-prime-package-manager` داخل المضيف وداخل كل `libtux_*.so`، وتُفعّلها
+  ميزة Cargo باسم `apt`. وحداتها العامة: `runner` و `info` (محلّل deb822)
+  و `localdb` (قارئ dpkg status) و `queries` و `taxonomy` و `progress`
+  و `vercmp` و `transaction`. إنها مكتبة عادية (بلا ناقل رسائل وبلا FFI) حتى
+  يمكن اختبارها كوحدات مثل `tux-pacman`.
+
+لا توجد حزمة `tux-apt-module` ولا `libtux_apt.so`: الخلفية مكتبة rlib خلف ميزة
+Cargo باسم `apt`، ولا يربط المحرك إلا بناء يفعّلها (راجع
+[BUILD_CONFIGURATION.md](BUILD_CONFIGURATION.md)). و`tux-search` و`tux-install`
+لا يصلان إليها إلا عبر `tux-prime-package-manager`.
 
 لا يوجد أي كود مُكيّف apt داخل `tux-ui` ولا داخل محرك السكربتات.
 
@@ -113,9 +112,9 @@
 | `downgrade` | **لا** بعد — يحتاج أهدافًا صريحة `pkg=version` |
 
 و `Backend::new(BackendKind::Apt)` يختار هذه المجموعة، فأصبح apt خلفية حقيقية
-ولم يعد يعرض إشعار «الإضافات فقط». ويُبقي `crates/tux-backend/src/lib.rs`
+ولم يعد يعرض إشعار «الإضافات فقط». ويُبقي `tux-prime-package-manager`
 المتغير `TUX_BACKEND` في المقدمة ويتحقق من وجود المدير (`apt-get` / `apt` في
-`$PATH`، أو وجود `/var/lib/dpkg/status`)؛ وإلا يُعرض إشعار ويعمل الكشف
+`$PATH`، أو وجود `/var/lib/dpkg/status`)؛ وإلا يُسجّل إشعار ويعمل الكشف
 التلقائي. والكشف التلقائي لا يزال يفضّل pacman، ثم apt، ثم dnf / zypper /
 nix. الواجهة تقرأ `Backend` / `Capabilities` فقط ولا تشغّل أي أمر apt.
 
@@ -275,6 +274,6 @@ libapt داخل العملية (apt يبقى قصدًا على محرك Direct)�
 | التقدّم | مراحل pacman | مراحل apt/dpkg، بعقد 98% نفسه |
 
 > القاعدة الذهبية لم تتغيّر: كل ما يعرف مدير الحزم محصور في طبقة المُكيّف
-> (`tux-pacman`/`tux-libalpm`/`tux-backend` لـ Arch، و `tux-apt` +
-> `tux-apt-module` لـ apt، إضافة إلى مُكيّفي `tux-search` / `tux-install`
-> الخفيفين). الواجهة ومحرك السكربتات لا يعرفان شيئًا عن أوامر مدير الحزم.
+> (`tux-pacman`/`tux-libalpm` لـ Arch و `tux-apt` لـ apt، تُختار عبر
+> `tux-prime-package-manager`). الواجهة ومحرك السكربتات لا يعرفان شيئًا عن
+> أوامر مدير الحزم.

@@ -95,14 +95,14 @@ fn main() -> ExitCode {
     // versa) instead of merely skipping them after dlopen.
     let active_backend = tux_prime_package_manager::detect().kind;
     tux_abi::log::info!(
-        "[host] compiled backends: {}; alternative engines: {}; overlays: {}",
+        "[host] compiled backends: {}; alternative engines: {}; secondary managers: {}",
         tux_prime_package_manager::compiled_backends().join(","),
         tux_prime_package_manager::engine_registry()
             .iter()
             .map(|e| format!("{}({})", e.id, e.family))
             .collect::<Vec<_>>()
             .join(","),
-        tux_prime_package_manager::overlay_infos()
+        tux_prime_package_manager::second_package_manager_infos()
             .iter()
             .map(|o| format!("{}[available={}]", o.id, o.available))
             .collect::<Vec<_>>()

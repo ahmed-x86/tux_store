@@ -22,7 +22,7 @@ The `PackageEngine` trait and its shared DTOs live in `tux-abi::package_engine` 
 | `OperationHandle` | Wraps either a spawned `JoinHandle<i32>` (`spawned`) or an immediate exit code (`finished`), exposing `wait(self) -> i32` |
 | `LocalPackageInfo` | `{ package, details, reinstall }` returned by `local_package` |
 | `TaxonomyPackages` | `{ kind, id, title, subtitle, packages }` returned by `taxonomy_packages` |
-| `EngineOption` | `{ id, label, description }` selectable in Settings > Package Engine for the detected distro |
+| `EngineOption` | `{ id, label, description, family }` selectable in Settings > Package Engine for the detected distro; `family` is the package format (`arch` / `deb` / `rpm`) that groups interchangeable engines |
 | `TaxonomySourceLabels` | `{ categories, groups, repositories }` source descriptions for Browse headers |
 | `BackendUiMeta` | `{ console_title, taxonomy_source_labels, no_plan_message, meta_remove_hint, local_pkg_extensions, required_modules_hint }` |
 | `AddonsOnlyEngine` | Built-in `PackageEngine` for `Zypper`, `Nix` (`Capabilities::ADDONS_ONLY`) and `None` (`Capabilities::NONE`) |
@@ -31,7 +31,7 @@ The `PackageEngine` trait and its shared DTOs live in `tux-abi::package_engine` 
 
 | Group | Methods | Notes |
 |---|---|---|
-| Identity & settings | `kind()`, `display_name()`, `is_available_on_this_system()`, `capabilities()`, `available_engines()`, `active_engine_id()`, `set_sub_engine(engine)`, `set_engine_by_id(id)`, `invalidate_caches()` | `available_engines()` returns only engines valid on the detected distro; `set_sub_engine` switches `Direct` ↔ `Libalpm` on Arch |
+| Identity & settings | `kind()`, `display_name()`, `is_available_on_this_system()`, `capabilities()`, `available_engines()`, `active_engine_id()`, `set_sub_engine(engine)`, `set_engine_by_id(id)`, `unavailable_engine_notice(id)`, `invalidate_caches()` | `available_engines()` returns only engines valid on the detected distro; `set_sub_engine` switches `Direct` ↔ `Libalpm` on Arch; `unavailable_engine_notice` words a saved id this build cannot offer so the UI carries no engine-specific text |
 | UI presentation | `ui_metadata()`, `package_url(repo, name)` | Keeps console titles, source labels, AUR filtering, and package web links out of `tux-ui` |
 | Queries | `search(query)`, `packages_by_name(names)`, `exact(name)`, `details(name)`, `local_package(path)`, `is_valid_local_package(path)`, `installed_list()`, `installed_names()`, `updates()`, `downgrade_check()` | `is_valid_local_package` checks backend-specific extensions (`.pkg.tar.*`, `.deb`, `.rpm`) |
 | Taxonomy | `list_categories()`, `list_groups()`, `list_repositories()`, `repositories()`, `groups()`, `taxonomy()`, `taxonomy_section(kind)`, `taxonomy_packages(kind, id)` | Engines own any internal taxonomy caches, cleared by `invalidate_caches()` |
@@ -69,8 +69,8 @@ caller derives updates from the `Updates` list or compares versions itself.
 
 A **new primary manager** (a new `BackendKind`) additionally touches `tux-abi`: `BackendKind` (`key`, `from_key`, `display_name`), a `Capabilities::<MANAGER>` constant, `Backend::new`, `paths::for_backend` and the `family::of` mapping, because `BackendKind` is also the key of the `data/` trees. An **alternative engine for an existing ecosystem** (PackageKit on Debian) needs none of that: it reports the existing `BackendKind` and a family, see [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md).
 
-## Engine families and overlays
+## Engine families and secondary package managers
 
-Engines that manage the same package format are alternatives and are grouped by `EngineOption::family` (`arch`, `deb`, `rpm`); the Settings switcher appears only when a family has two or more usable members. Overlay managers (Flatpak, Snap) are a different category with their own trait, `OverlayEngine`, and are never mixed into `available_engines()`. Details, the registry and the current scaffolds: [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md).
+Engines that manage the same package format are alternatives and are grouped by `EngineOption::family` (`arch`, `deb`, `rpm`); the Settings switcher appears only when a family has two or more usable members. Secondary package managers (Flatpak, Snap) are a different category with their own trait, `SecondPackageManager`, and are never mixed into `available_engines()`. Details, the registry and the current scaffolds: [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md).
 
 `PackageEngine::unavailable_engine_notice(id)` lets an engine word the message for a saved engine id that this build does not offer (the Arch engine uses it for `libalpm`), so the UI carries no engine-specific text.

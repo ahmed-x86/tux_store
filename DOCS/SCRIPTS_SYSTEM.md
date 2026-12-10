@@ -116,10 +116,10 @@ Stores older than 0.17.0 reject the unknown `top_button` key, like every other k
 ### Package managers
 
 A script declares which package manager(s) it can be used with. The store
-compares it with the backend chosen by `tux-backend` (the `TUX_BACKEND`
-environment variable wins; otherwise the manager is detected from the system).
-Only matching add-ons are listed in search, on Home and in Categories, and only
-matching add-ons can be started or evaluated.
+compares it with the backend chosen at start-up by `tux-prime-package-manager`
+(the `TUX_BACKEND` environment variable wins; otherwise the manager is detected
+from the system). Only matching add-ons are listed in search, on Home and in
+Categories, and only matching add-ons can be started or evaluated.
 
 ```json
 "package_manager": "pacman"

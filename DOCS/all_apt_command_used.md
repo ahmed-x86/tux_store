@@ -27,26 +27,25 @@ reads now that it exists.
 | Version comparison | `crates/tux-apt/src/vercmp.rs:6` | Debian `epoch:upstream-revision` comparison, `~` sorts before everything |
 | Transactions | `crates/tux-apt/src/transaction.rs:76` | maps `Operation` → apt/dpkg commands and runs them through `pkexec script -qec` on a pty |
 | Capabilities | `crates/tux-abi/src/backend.rs:155` | `Capabilities::APT` — what apt can and cannot do |
-| Dispatch | `crates/tux-search/src/lib.rs`, `crates/tux-install/src/lib.rs:157` | on `BackendKind::Apt`, answer through `tux_apt::*` instead of `tux_libalpm::*` |
-| Optional module | `crates/tux-apt-module/src/lib.rs:26` | cdylib `libtux_apt.so`, exports the bus module `"apt"` |
+| Dispatch | `crates/tux-search/src/lib.rs`, `crates/tux-install/src/lib.rs:157` | call `PackageEngine` from `tux-prime-package-manager`; detection chooses `tux_apt::AptEngine` on `BackendKind::Apt` |
 | Data metadata | `data/pacman/*.json`, `data/pacman/special_case_packages/`, `data/pacman/screenshots/` | `package_manager` fields and the `data/apt/` subfolder of `data/` |
-| Packaging | `packaging/build-portable.sh:33`, `:50` | ships every `libtux_*.so`, including the optional `libtux_apt.so`, in the tarball and the `.deb` |
+| Packaging | `packaging/build-portable.sh:33`, `:50` | ships every `libtux_*.so` in the tarball and the `.deb`; apt is linked into `tux-prime-package-manager`, so there is no `libtux_apt.so` |
 
 ---
 
-## 2. The two new crates
+## 2. The apt crate
 
-- **`crates/tux-apt`** — `[lib] crate-type = ["rlib"]`, linked into `tux-search`
-  and `tux-install`. Public modules: `runner`, `info` (deb822 parser), `localdb`
-  (dpkg status reader), `queries`, `taxonomy`, `progress`, `vercmp` and
-  `transaction`. It is a plain library (no bus, no FFI) so it can be unit-tested
-  like `tux-pacman`.
-- **`crates/tux-apt-module`** — `[lib] crate-type = ["cdylib"]`, produces the
-  optional `libtux_apt.so`. It uses `tux_abi::export_module!(AptModule, "apt")`
-  and only announces on the bus that the apt adapter is installed (it logs on
-  `Message::UiReady`). All real work happens in the `tux-apt` rlib linked into
-  `tux-search` / `tux-install`. The host already treats every `libtux_*.so` as
-  optional, so a pacman-only install simply omits this file and works as before.
+- **`crates/tux-apt`** — `[lib] crate-type = ["rlib"]`, linked through
+  `tux-prime-package-manager` into the host and every `libtux_*.so`, and enabled
+  by the `apt` Cargo feature. Public modules: `runner`, `info` (deb822 parser),
+  `localdb` (dpkg status reader), `queries`, `taxonomy`, `progress`, `vercmp`
+  and `transaction`. It is a plain library (no bus, no FFI) so it can be
+  unit-tested like `tux-pacman`.
+
+There is no `tux-apt-module` crate and no `libtux_apt.so`: the backend is a rlib
+behind the `apt` Cargo feature, and only a build that enables it links the
+engine (see [BUILD_CONFIGURATION.md](BUILD_CONFIGURATION.md)). `tux-search` and
+`tux-install` reach it only through `tux-prime-package-manager`.
 
 No apt adapter code lives in `tux-ui` or in the script engine.
 
@@ -115,10 +114,10 @@ nothing" property of pacman's `localdb.rs`.
 | `downgrade` | **no** yet — needs explicit `pkg=version` targets |
 
 `Backend::new(BackendKind::Apt)` selects this set, so apt is a real backend and
-no longer shows the "only add-on scripts" notice. `crates/tux-backend/src/lib.rs`
+no longer shows the "only add-on scripts" notice. `tux-prime-package-manager`
 keeps `TUX_BACKEND` as the first choice and verifies the manager is present
 (`apt-get` / `apt` in `$PATH`, or `/var/lib/dpkg/status`); otherwise a notice is
-shown and automatic detection takes over. Automatic detection still prefers
+logged and automatic detection takes over. Automatic detection still prefers
 pacman, then apt, then dnf / zypper / nix. The UI only reads `Backend` /
 `Capabilities` and never runs an apt command.
 
@@ -279,7 +278,6 @@ web links derived from `sources.list` rather than `pacman.conf`.
 | Progress | pacman phases | apt/dpkg phases, same 98 % contract |
 
 > Golden rule, unchanged: everything that knows a package manager is confined
-> to the adapter layer (`tux-pacman`/`tux-libalpm`/`tux-backend` for Arch,
-> `tux-apt` + `tux-apt-module` for apt, plus the thin `tux-search` /
-> `tux-install` dispatch). The UI and the script engine know nothing about
-> package-manager commands.
+> to the adapter layer (`tux-pacman`/`tux-libalpm` for Arch and `tux-apt` for
+> apt, chosen through `tux-prime-package-manager`). The UI and the script engine
+> know nothing about package-manager commands.

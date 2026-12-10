@@ -4,7 +4,7 @@
 
 الملف: `.github/workflows/release.yml`
 
-يُبنى الإصدار في **حاويتين مستقلتين** ثم ينشره عمل ثالث:
+يُبنى الإصدار في **ثلاث حاويات مستقلة** ثم ينشره عمل رابع:
 
 | العمل | الحاوية | الأداة |
 |---|---|---|
@@ -14,7 +14,7 @@
 | `release` | `ubuntu-latest` | ينزّل الثلاثة، يكتب `SHA256SUMS`، وينشر إصدار GitHub |
 
 تحتوي الأدوات الثلاث على كل ملفات `libtux_*.so` (`libtux_ui.so` و`libtux_search.so`
-و`libtux_install.so` و`libtux_thumbnail.so` و`libtux_script.so` و`libtux_libalpm.so`).
+و`libtux_install.so` و`libtux_thumbnail.so` و`libtux_script.so`؛ و`tux-libalpm` مكتبة rlib فقط).
 وتُبنى خلفيتا `tux-apt` و`tux-dnf` مباشرةً داخل `tux-prime-package-manager`
 كمكتبات rlib دون ملفات `libtux_apt.so` أو `libtux_dnf.so` منفصلة.
 
@@ -32,7 +32,7 @@ RHEL (Fedora، RHEL، CentOS Stream، Rocky، AlmaLinux) حيث `dnf` و`rpm` م
 `cargo build --profile dist --workspace --no-default-features`.
 
 - ميزة `libalpm` Cargo **مطفأة**، فلا `tux-store` ولا أي `libtux_*.so` فيه `NEEDED` لـ `libalpm.so`.
-- محرك Direct فقط هو المُترجَم؛ خيار libalpm مخفي، وإذا كان محفوظًا في الإعدادات يرجع إلى Direct مع إشعار صغير.
+- محرك Direct فقط هو المُترجَم؛ خيار libalpm مخفي، وإذا كان محفوظًا في الإعدادات يرجع إلى Direct مع إشعار صغير في السجل.
 - لا توجد رموز أحدث من `GLIBC_2.35` (المشكلة القديمة `GLIBC_2.43` في `atan2f` / `acosf` جاءت من بناء `libtux_ui.so` على Arch).
 - مع وجود apt يستخدم المتجر خلفية `tux-apt` عبر `tux-prime-package-manager`؛
   ومع وجود dnf يستخدم خلفية `tux-dnf`. وتُصفّى إضافات السكربتات حسب
@@ -85,4 +85,4 @@ tar xzf tux-store-0.2.1-x86_64-linux.tar.gz && ./tux-store-0.2.1/tux-store
 - حزم Arch هي `.pkg.tar.zst` افتراضيًا (`PKGEXT` يمكنه تغييرها).
 - تبعيات Arch وقت التشغيل: `pacman polkit util-linux xdg-utils fontconfig libxkbcommon libglvnd`؛ و `pacman-contrib` اختيارية لتبويب Updates.
 - تبعيات النسخة المحمولة: `libc6 (>= 2.35)`, `libgcc-s1`, `libfontconfig1`, `curl`, `xdg-utils`, `polkit`, `util-linux`.
-- `TUX_BACKEND=pacman` على جهاز غير Arch لم يعد يتعطل ولا يعلّق: يُتحقق من وجود الأمر/قاعدة البيانات، يُعرض إشعار، ثم يعمل الكشف التلقائي.
+- `TUX_BACKEND=pacman` على جهاز غير Arch لم يعد يتعطل ولا يعلّق: يُتحقق من وجود الأمر/قاعدة البيانات، يُسجّل إشعار، ثم يعمل الكشف التلقائي.

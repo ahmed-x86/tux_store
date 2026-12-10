@@ -10,7 +10,7 @@ what you are changing. A full Arabic translation of every page lives in
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | host executable, `.so` modules, message bus, threading, Rust↔Slint boundary |
 | [BUILD_CONFIGURATION.md](BUILD_CONFIGURATION.md) ([عربي](../DOCS_AR/BUILD_CONFIGURATION.md)) | `build.sh` flags, one Cargo feature per backend, how an excluded backend is proven absent, frontend status |
-| [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md) ([عربي](../DOCS_AR/ENGINE_FAMILIES.md)) | ecosystem families, the engine switcher, PackageKit scaffold, overlay managers (Flatpak/Snap) |
+| [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md) ([عربي](../DOCS_AR/ENGINE_FAMILIES.md)) | ecosystem families, the engine switcher, PackageKit scaffold, secondary package managers (Flatpak/Snap) |
 | [ENGINE_TRAIT.md](ENGINE_TRAIT.md) | `PackageEngine` trait (`tux-prime-package-manager`), shared boundary types, engine implementations |
 | [MESSAGE_BUS.md](MESSAGE_BUS.md) | every message, who sends it and who reacts |
 | [PACKAGE_MODEL.md](PACKAGE_MODEL.md) | shared types in `tux-abi` and text helpers |
@@ -29,6 +29,7 @@ what you are changing. A full Arabic translation of every page lives in
 |---|---|
 | [UI_LAYER.md](UI_LAYER.md) | Slint components and UI state |
 | [LAZY_LOADING.md](LAZY_LOADING.md) | what loads when: viewport icons, paged lists, on-demand screenshots/covers/taxonomy |
+| [MEMORY_GOVERNOR.md](MEMORY_GOVERNOR.md) ([عربي](../DOCS_AR/MEMORY_GOVERNOR.md)) | RSS budget and the caches shed under memory pressure |
 | [Tab_Navigation.md](Tab_Navigation.md) | Home / Updates / Installed tabs |
 | [Home_Page_Categorization.md](Home_Page_Categorization.md) | data-driven Home shelves |
 | [SCREENSHOTS.md](SCREENSHOTS.md) | screenshot slider and `data/pacman/screenshots/` |

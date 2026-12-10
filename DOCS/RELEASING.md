@@ -2,8 +2,8 @@
 
 File: `.github/workflows/release.yml`
 
-The release is built in **two independent containers** and published by a
-third job:
+The release is built in **three independent containers** and published by a
+fourth job:
 
 | Job | Container | Artifacts |
 |---|---|---|
@@ -35,7 +35,7 @@ The portable tarball and the `.deb` both come from the **Ubuntu 22.04** build
 - the `libalpm` Cargo feature is **off**, so neither `tux-store` nor any
   `libtux_*.so` has a `NEEDED` entry for `libalpm.so`;
 - only the Direct engine is compiled in; the Libalpm choice is hidden and a
-  saved `libalpm` setting falls back to Direct with a small notice;
+  saved `libalpm` setting falls back to Direct with a small notice in the log;
 - no symbol newer than `GLIBC_2.35` is referenced (the old `GLIBC_2.43`
   `atan2f` / `acosf` requirements came from an Arch-built `libtux_ui.so`);
 - with apt present the store uses the `tux-apt` backend via
@@ -106,5 +106,5 @@ tar xzf tux-store-0.2.1-x86_64-linux.tar.gz && ./tux-store-0.2.1/tux-store
 - Portable runtime dependencies: `libc6 (>= 2.35)`, `libgcc-s1`,
   `libfontconfig1`, `curl`, `xdg-utils`, `polkit`, `util-linux`.
 - `TUX_BACKEND=pacman` on a non-Arch machine no longer crashes or hangs: the
-  override is checked for a real command/database, a notice is shown, and
+  override is checked for a real command/database, a notice is logged, and
   automatic detection takes over.

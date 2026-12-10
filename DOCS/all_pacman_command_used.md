@@ -26,7 +26,7 @@ can be reused as-is.
 | Install / remove | `crates/tux-libalpm/src/direct.rs:53` | builds `pacman -S / -R… / -Syu / -Syuu / -S / -U` and runs them on a pty |
 | libalpm engine | `crates/tux-libalpm/src/libalpm/*` | replaces pacman commands with libalpm calls, but still reads `pacman.conf` |
 | Engine gateway | `crates/tux-libalpm/src/lib.rs` | picks `Direct` (pacman) or `Libalpm` from the Engine setting |
-| Backend detection | `crates/tux-backend/src/lib.rs:14` | checks `/var/lib/pacman` or `pacman` in `$PATH` |
+| Backend detection | `crates/tux-prime-package-manager/src/lib.rs` | checks `/var/lib/pacman` or `pacman` in `$PATH` |
 | Web links | `crates/tux-ui/src/links.rs:22` | reads `/etc/pacman.conf` to build package URLs (archlinux.org / AUR / repo `Server`) |
 | Shipped scripts | `data/scripts/*.sh` | 247 of 440 shell scripts call pacman directly; others check `db.lck`, `pacman.conf`, `mirrorlist` |
 | Packaging | `packaging/PKGBUILD`, `.github/workflows/release.yml` | depends on pacman and builds releases with it |
@@ -185,11 +185,12 @@ pkgrel, letters/digits, `~`), so the downgrade detector works in both builds.
 
 ## 7. Backend and capability detection
 
-- `crates/tux-backend/src/lib.rs`: `TUX_BACKEND` wins **only when the named
-  manager is really present** (executable or database). An absent one produces
-  one non-blocking notice and automatic detection takes over: `/var/lib/pacman`
-  and `pacman` in `$PATH`, then `apt-get` / `dnf` / … A detected manager without
-  an adapter gets a short "detected — only add-on scripts" notice.
+- `crates/tux-prime-package-manager/src/lib.rs`: `TUX_BACKEND` wins **only
+  when the named manager is really present** (executable or database). An
+  absent one produces one non-blocking notice, written to the log, and
+  automatic detection takes over: `/var/lib/pacman` and `pacman` in `$PATH`,
+  then `apt-get` / `dnf` / … A detected manager without an adapter logs a short
+  "detected — only add-on scripts" notice.
 - `crates/tux-abi/src/backend.rs:137`: `Capabilities::PACMAN` means every
   feature is available; `ADDONS_ONLY` is used for recognised managers with no
   adapter.
@@ -405,13 +406,13 @@ Notes for an apt/dnf port:
 | 5 | Install progress | `progress.rs` | parse `apt-get` output (completely different) |
 | 6 | Operations | `tux-libalpm/src/direct.rs` | map `Operation` → apt commands + pty |
 | 7 | libalpm engine | `tux-libalpm/src/libalpm/*` | an apt adapter in the `Engine` gateway, or a third engine |
-| 8 | Backend detection | `tux-backend/src/lib.rs` | add apt as a supported manager instead of `ADDONS_ONLY` |
+| 8 | Backend detection | `tux-prime-package-manager/src/lib.rs` | add apt as a supported manager instead of `ADDONS_ONLY` |
 | 9 | Scripts | `data/scripts/*.sh` | apt/dpkg copies, or per-manager command selection inside scripts |
 | 10 | Packaging | `PKGBUILD`, workflow | a `.deb` package / suitable repo + dependencies |
 | 11 | UI | `tux-ui/src/state.rs` | almost no change: everything goes through `Backend` + messages |
 | 12 | Web links | `tux-ui/src/links.rs:22` | read the new manager's sources (`sources.list.d`) instead of `pacman.conf` |
 
 > Golden rule learned from the current code: everything that knows pacman is
-> confined to `tux-pacman` + `tux-libalpm` + `tux-backend`. The UI and the
-> script engine know nothing about package-manager commands, so adding apt is
-> an adapter job in that layer, with no change to the UI.
+> confined to `tux-pacman` + `tux-libalpm` + `tux-prime-package-manager`. The UI
+> and the script engine know nothing about package-manager commands, so adding
+> apt is an adapter job in that layer, with no change to the UI.

@@ -16,7 +16,7 @@
 | `dnf` | `tux-dnf` | |
 | `addons-only` | لا شيء | سكربتات الإضافات فقط؛ الطريقة الوحيدة للبناء بلا backend |
 | `packagekit` | `tux-packagekit` | هيكل أولي (scaffold) وغير قابل للاختيار بعد؛ يحتاج `apt` أو `dnf` |
-| `overlay-flatpak` و`overlay-snap` | `tux-overlay` | هياكل أولية لمديري الـ overlay |
+| `second-flatpak` و`second-snap` | `tux-second-package-manager` | هياكل أولية لمديري الحزم الثانويين |
 
 الحزم المجمّعة: `portable` = `pacman` + `apt` + `dnf` (بدون مكتبات C، وهي ما تشحنه
 بناءات Fedora وUbuntu)، و`all` = `portable` + `libalpm` (بناء Arch، وهي الـ `default`).
@@ -41,7 +41,7 @@ crates الـ backend أعضاء في الـ workspace، فـ `--workspace` كا
 ./build.sh --with-backends=apt,dnf --dist
 ./build.sh --enable-apt --disable-libalpm
 ./build.sh --with-backends=pacman,libalpm
-./build.sh --with-overlays=flatpak
+./build.sh --with-second-managers=flatpak,snap
 ./build.sh --list-backends
 ./build.sh --dry-run ...           تحقق واطبع الخطة دون بناء
 ```
@@ -54,8 +54,8 @@ crates الـ backend أعضاء في الـ workspace، فـ `--workspace` كا
 التحقق (يخرج بالرمز 2 دون بناء): أسماء غير معروفة؛ مجموعة backends فارغة (إلا مع
 `--allow-addons-only`)؛ `libalpm` بدون ملفات التطوير (تحذير فقط مع `--dry-run`)؛
 `packagekit` بدون `apt` أو `dnf`؛ عدم اختيار أي واجهة. اختيار `libalpm` بدون
-`pacman` يضيف `pacman` ويخبرك بذلك. قبل البناء يطبع السكربت الـ backends والـ
-overlays والواجهات والـ profile وعدد المهام وأمر cargo الفعلي. خيارات أخرى:
+`pacman` يضيف `pacman` ويخبرك بذلك. قبل البناء يطبع السكربت الـ backends
+والمديرين الثانويين والواجهات والـ profile وعدد المهام وأمر cargo الفعلي. خيارات أخرى:
 `--dev` / `--dist` و`--jobs=N` و`--cargo-args="..."` و`--no-verify`.
 
 ### الواجهات (Frontends)
@@ -82,7 +82,7 @@ overlays والواجهات والـ profile وعدد المهام وأمر carg
 
 `build.sh` يشغّله بعد البناء، و`packaging/check-portable.sh` يشغّله للبناء المحمول
 (والمتغير `EXPECT_BACKENDS` يغيّر القيمة الافتراضية `pacman,apt,dnf`). المضيف يسجّل
-عند البدء الـ backends المترجمة والمحركات البديلة والـ overlays
+عند البدء الـ backends المترجمة والمحركات البديلة والمديرين الثانويين
 (`[host] compiled backends: ...`).
 
 ## لم يُتحقق منه في بيئة الكتابة

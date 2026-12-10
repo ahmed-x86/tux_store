@@ -47,6 +47,7 @@
 | `ScreenshotsRequested{name}` | ui | thumbnail | إيجاد/تنزيل لقطات شاشة حزمة |
 | `ScreenshotsReady{name, images}` | thumbnail | ui | قائمة كاملة بمسارات الصور حتى الآن (قد تتكرر أثناء التنزيل) |
 | `ClearIconCache` / `IconCacheCleared{removed}` | ui / thumbnail | thumbnail / ui | زر الإعدادات |
+| `EngineChanged{engine, engine_id}` | ui | search, install | اختار المستخدم محركًا في الإعدادات. الحقل `engine_id` (وهو `EngineOption::id`، مثل `direct` أو `libalpm`) هو المرجع؛ و`engine` هو التعداد القديم ذو القيمتين ويُملأ للمستقبلات الأقدم. الحقلان `#[serde(default)]`، ويستدعي المستقبِل `PackageEngine::set_engine_by_id` عندما لا يكون `engine_id` فارغًا. ابنِها بـ`Message::engine_changed(id)` |
 | `InstallRequested{name}` | ui | install | `pacman -S` |
 | `InstallFileRequested{path}` | ui | install | `pacman -U` على ملف حزمة محلي |
 | `RemoveRequested{name, mode}` | ui | install | `pacman -R…` (راجع [Uninstall_Engine.md](Uninstall_Engine.md)) |

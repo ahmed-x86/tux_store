@@ -1,4 +1,4 @@
-# عائلات المحركات والمحركات البديلة ومديرو الـ overlay
+# عائلات المحركات والمحركات البديلة ومديرو الحزم الثانويون
 
 سؤالان مختلفان نُبقيهما منفصلين عمدًا.
 
@@ -24,7 +24,7 @@
 ### PackageKit (هيكل أولي)
 
 الـ crate: `crates/tux-packagekit` والميزة `packagekit`. يتبع وصفة
-[ENGINE_TRAIT.md](../DOCS/ENGINE_TRAIT.md) لكنه لا ينفّذ شيئًا بعد: التوفر =
+[ENGINE_TRAIT.md](ENGINE_TRAIT.md) لكنه لا ينفّذ شيئًا بعد: التوفر =
 وجود `pkcon` في `PATH`، والاستعلامات فارغة، و`Capabilities::NONE`. السجل يعلّمه
 `selectable: false` فلا تعرضه الإعدادات. وسيلة النقل المخطَّطة: سطر أوامر `pkcon`
 (بدون مكتبة C)؛ والبديل عميل D-Bus إن كان خرج `pkcon` خشنًا. **غير موصول:** تبديل
@@ -33,23 +33,26 @@
 (`RwLock<Arc<dyn PackageEngine>>` في `tux-search` و`tux-install` و`tux-ui`) هو العمل
 المتبقي قبل جعل PackageKit قابلًا للاختيار.
 
-## 2. مديرو الـ overlay (Flatpak وSnap)
+## 2. مديرو الحزم الثانويون (Flatpak وSnap)
 
-الـ overlay **يُكمل** المدير الأساسي ولا يستبدله، فهو فئة منفصلة: السمة
-`tux_abi::overlay_engine::OverlayEngine` والـ crate `tux-overlay` (ميزة Cargo لكل
-overlay) والدالتان `overlay_registry()` و`overlay_infos()`. لا يظهرون في
-`available_engines()`، ولا يُضاف لـ `Capabilities` بت للـ overlay (فهي تصف المحرك
+مدير الحزم الثانوي **يُكمل** المدير الأساسي ولا يستبدله، فهو فئة منفصلة: السمة
+`tux_abi::second_package_manager::SecondPackageManager` والـ crate
+`tux-second-package-manager` (ميزة Cargo ومجلد مستقل لكل مدير) والدالتان
+`second_package_manager_registry()` و`second_package_manager_infos()`. لا يظهرون
+في `available_engines()`، ولا يُضاف لـ `Capabilities` بت لهم (فهي تصف المحرك
 الأساسي الوحيد).
 
 أسباب السمة المنفصلة: لا تصنيف توزيعة، وتثبيت على مستوى المستخدم في Flatpak مقابل
 root في Snap، ومعرّفات أصلية ليست أسماء حزم التوزيعة وقد تتعارض معها، وإمكانية عمل
-عدة overlays معًا. معرّفات حزم الـ overlay مركّبة:
-`overlay_package_id("flatpak", "org.mozilla.firefox")` ← `flatpak:org.mozilla.firefox`.
+عدة مديرين معًا. معرّفات حزمهم مركّبة:
+`second_package_id("flatpak", "org.mozilla.firefox")` ← `flatpak:org.mozilla.firefox`.
 ونتائجهم تعيد استخدام `Package` (والحقل `repo` يسمّي المصدر).
 
 الهيكل الأولي يبلّغ عن التوفر فقط (`flatpak` / `snap` في `PATH`)؛ الاستعلامات
-والعمليات هي الافتراضي في السمة ("غير مدعوم"). **غير منجز:** قسم في الإعدادات يعرض
-الـ overlays، وتفعيلها/تعطيلها في `config.json`، وتمديد الناقل (حقل `source`
-افتراضي في طلبات البحث والتفاصيل والتثبيت) لدمج نتائجها في البحث. كما أن
-Flatpak/Flathub يُشحن اليوم كسكربت إضافة مستقل يثبّت Flatpak نفسه؛ الـ overlay معنيّ
-بالتصفح والتثبيت *عبر* Flatpak المثبّت، فلا تعارض بينهما.
+والعمليات هي الافتراضي في السمة ("غير مدعوم"). الإعدادات تعرض الآن قسم
+"Second package manager settings" (يظهر فقط عند بناء مدير ثانوي واحد على الأقل)
+مع صفحة قائمة وصفحة إعدادات فارغة لكل مدير. **غير منجز:** تفعيلها/تعطيلها في
+`config.json`، وتمديد الناقل (حقل `source` افتراضي في طلبات البحث والتفاصيل
+والتثبيت) لدمج نتائجها في البحث. كما أن Flatpak/Flathub يُشحن اليوم كسكربت إضافة
+مستقل يثبّت Flatpak نفسه؛ المدير الثانوي معنيّ بالتصفح والتثبيت *عبر* Flatpak
+المثبّت، فلا تعارض بينهما.

@@ -1,0 +1,27 @@
+import { Strings } from "strings.slint";
+import { UiSecondManager } from "types.slint";
+import { SettingsPageShell, SettingsNavCard } from "components/settings_kit.slint";
+
+// Settings > Second package manager settings: one wide row per compiled-in
+// secondary package manager (Flatpak, Snap, …).
+export component SecondManagersView inherits SettingsPageShell {
+    in property <[UiSecondManager]> managers;
+    callback manager-clicked(string, string);
+
+    page-title: Strings.second-settings-title;
+    page-subtitle: Strings.second-settings-subtitle;
+
+    for m in root.managers : SettingsNavCard {
+        title: m.label;
+        subtitle: m.description;
+        clicked => { root.manager-clicked(m.id, m.label); }
+    }
+}
+
+// One manager's own settings page. Intentionally empty for now: the real
+// settings are added later, one manager at a time.
+export component SecondManagerPage inherits SettingsPageShell {
+    in property <string> manager-title;
+    page-title: root.manager-title;
+    page-subtitle: "";
+}

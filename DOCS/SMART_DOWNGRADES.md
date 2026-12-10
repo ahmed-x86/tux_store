@@ -106,7 +106,7 @@ turns them into `Operation` values.
 `downgrade-packages` and `downgrade-selected-count`; `app.rs` forwards the
 five dialog callbacks to the matching `State` methods.
 
-The `DowngradeDialog` (in `components.slint`, instantiated by `main.slint`)
+The `DowngradeDialog` (in `components/downgrade_dialog.slint`, instantiated by `main.slint`)
 has two views:
 
 | View | Content |

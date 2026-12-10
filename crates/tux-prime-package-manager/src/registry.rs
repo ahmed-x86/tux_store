@@ -1,5 +1,5 @@
 //! Engine registry: which *alternative* engines exist for an ecosystem family,
-//! and the separate registry of overlay managers.
+//! and the separate registry of secondary package managers.
 //!
 //! Two different things live here on purpose (see `DOCS/ENGINE_FAMILIES.md`):
 //!
@@ -9,12 +9,13 @@
 //!   engine's own options with the registered alternatives of its family, and
 //!   [`switcher_visible`] is true only when a family has two or more usable
 //!   members, so a machine with one choice sees no switcher.
-//! * **Overlays** — managers that sit *next to* the primary one (Flatpak, Snap).
-//!   They are never mixed into the engine list: see [`overlay_registry`].
+//! * **Secondary package managers** — managers that sit *next to* the primary
+//!   one (Flatpak, Snap). They are never mixed into the engine list: see
+//!   [`second_package_manager_registry`].
 
 use tux_abi::backend::BackendKind;
-use tux_abi::overlay_engine::{OverlayEngine, OverlayInfo};
 use tux_abi::package_engine::{family, EngineOption, PackageEngine};
+use tux_abi::second_package_manager::{SecondManagerInfo, SecondPackageManager};
 
 /// One alternative engine that is compiled in. (The primary engines manage
 /// their own sub-options through `PackageEngine::available_engines()`.)
@@ -104,21 +105,24 @@ pub fn build_alternative_engine(id: &str, kind: BackendKind) -> Option<Box<dyn P
     None
 }
 
-/// Overlay managers compiled into this build. Independent of the primary
-/// backend: any number can be active at once.
-pub fn overlay_registry() -> Vec<Box<dyn OverlayEngine>> {
+/// Secondary package managers compiled into this build. Independent of the
+/// primary backend: any number can be active at once.
+pub fn second_package_manager_registry() -> Vec<Box<dyn SecondPackageManager>> {
     #[allow(unused_mut)]
-    let mut overlays: Vec<Box<dyn OverlayEngine>> = Vec::new();
-    #[cfg(feature = "overlay-flatpak")]
-    overlays.push(Box::new(tux_overlay::FlatpakOverlay::new()));
-    #[cfg(feature = "overlay-snap")]
-    overlays.push(Box::new(tux_overlay::SnapOverlay::new()));
-    overlays
+    let mut managers: Vec<Box<dyn SecondPackageManager>> = Vec::new();
+    #[cfg(feature = "second-flatpak")]
+    managers.push(Box::new(tux_second_package_manager::FlatpakManager::new()));
+    #[cfg(feature = "second-snap")]
+    managers.push(Box::new(tux_second_package_manager::SnapManager::new()));
+    managers
 }
 
-/// Settings summary of every compiled-in overlay.
-pub fn overlay_infos() -> Vec<OverlayInfo> {
-    overlay_registry().iter().map(|o| o.info()).collect()
+/// Settings summary of every compiled-in secondary package manager.
+pub fn second_package_manager_infos() -> Vec<SecondManagerInfo> {
+    second_package_manager_registry()
+        .iter()
+        .map(|m| m.info())
+        .collect()
 }
 
 #[cfg(test)]
@@ -204,9 +208,12 @@ mod tests {
     }
 
     #[test]
-    fn overlay_registry_matches_features() {
-        let ids: Vec<_> = overlay_registry().iter().map(|o| o.id()).collect();
-        assert_eq!(ids.contains(&"flatpak"), cfg!(feature = "overlay-flatpak"));
-        assert_eq!(ids.contains(&"snap"), cfg!(feature = "overlay-snap"));
+    fn second_package_manager_registry_matches_features() {
+        let ids: Vec<_> = second_package_manager_registry()
+            .iter()
+            .map(|m| m.id())
+            .collect();
+        assert_eq!(ids.contains(&"flatpak"), cfg!(feature = "second-flatpak"));
+        assert_eq!(ids.contains(&"snap"), cfg!(feature = "second-snap"));
     }
 }

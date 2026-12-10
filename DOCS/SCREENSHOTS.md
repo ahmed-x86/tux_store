@@ -1,10 +1,10 @@
 # Screenshots (since 0.9.0)
 
-Files: `data/pacman/screenshots/`, `crates/tux-thumbnail/src/screenshots.rs`, `ScreenshotGallery` in `crates/tux-ui/ui/components.slint`, `tools/fetch_screenshots.py`
+Files: `data/pacman/screenshots/`, `crates/tux-thumbnail/src/screenshots.rs`, `ScreenshotGallery` in `crates/tux-ui/ui/components/screenshot_gallery.slint`, and `ScreenshotViewer` in `crates/tux-ui/ui/components/screenshot_viewer.slint`, `tools/fetch_screenshots.py`
 
 A package's page shows a **Screenshots** slider between the “What you'll download” card and the Dependencies card. It has two round arrows (like Google Play), a draggable strip and a horizontal slider underneath. The section is hidden when a package has no screenshots.
 
-The pointer becomes a hand over a thumbnail. Clicking it opens a full-window viewer (`ScreenshotViewer`, in `components.slint`): the picture is fitted to the window and never enlarged past 100 % at first.
+The pointer becomes a hand over a thumbnail. Clicking it opens a full-window viewer (`ScreenshotViewer`, in `components/screenshot_viewer.slint`): the picture is fitted to the window and never enlarged past 100 % at first.
 
 | Action | How |
 |---|---|

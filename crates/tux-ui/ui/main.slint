@@ -2,7 +2,7 @@ import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
          UiInstallState, UiAddon, UiSpecialCase, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
-         UiTaxonomyEntry, UiEngineOption } from "types.slint";
+         UiTaxonomyEntry, UiEngineOption, UiSecondManager } from "types.slint";
 import { TabButton } from "components/tab_button.slint";
 import { TopBar } from "components/top_bar.slint";
 import { ConsoleOverlay } from "components/console_overlay.slint";
@@ -18,13 +18,14 @@ import { InstalledTab } from "installed_tab.slint";
 import { UpdateTab } from "update_tab.slint";
 import { DetailsView } from "details_view.slint";
 import { SettingsView } from "settings_view.slint";
+import { SecondManagersView, SecondManagerPage } from "second_package_managers_view.slint";
 import { AddonsStore } from "addons_store.slint";
 import { BrowseView } from "browse_view.slint";
 
 // Everything Rust needs to name must be re-exported from the main file.
 export { Theme, Strings, AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
          UiInstallState, UiAddon, UiSpecialCase, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
-         UiTaxonomyEntry, UiEngineOption }
+         UiTaxonomyEntry, UiEngineOption, UiSecondManager }
 
 export component MainWindow inherits Window {
     title: Strings.app-name;
@@ -104,11 +105,13 @@ export component MainWindow inherits Window {
     in property <string> cache-status;
     in-out property <string> engine;
     in property <[UiEngineOption]> engine-options;
+    // Secondary package managers compiled into this build (Flatpak, Snap, …).
+    in property <[UiSecondManager]> second-managers;
+    in-out property <string> second-manager-title;
 
     // ── package-manager backend capabilities (read-only, set from Rust) ──
     in property <bool> backend-supported: true;
     in property <string> backend-message;
-    in property <string> backend-notice;
     in property <bool> can-install: true;
     in property <bool> can-remove: true;
     in property <bool> can-update: true;
@@ -271,29 +274,6 @@ export component MainWindow inherits Window {
                     font-weight: 700;
                     horizontal-alignment: center;
                     vertical-alignment: center;
-                }
-            }
-        }
-
-        // One-line informational banner. Never covers the UI and never blocks
-        // input: it explains a refused backend override / missing engine /
-        // detected manager that has no package adapter yet.
-        if root.view == AppView.main && root.backend-notice != "" : Rectangle {
-            height: 34px;
-            background: Theme.surface0;
-            border-radius: 8px;
-            HorizontalLayout {
-                padding-left: 14px;
-                padding-right: 14px;
-                VerticalLayout {
-                    alignment: center;
-                    Text {
-                        text: root.backend-notice;
-                        color: Theme.yellow;
-                        font-size: 12px;
-                        wrap: word-wrap;
-                        vertical-alignment: center;
-                    }
                 }
             }
         }
@@ -541,11 +521,27 @@ export component MainWindow inherits Window {
         engine-enabled: root.engine-enabled;
         backend-message: root.backend-message;
         required-modules: root.required-modules;
+        second-managers: root.second-managers;
         back-clicked => { root.view = AppView.main; }
         theme-selected(dark) => { root.theme-changed(dark); }
         reduce-motion-selected(rm) => { root.reduce-motion-changed(rm); }
         engine-selected(engine) => { root.engine = engine; root.engine-selected(engine); }
+        second-settings-clicked => { root.view = AppView.second-settings; }
         clear-cache-clicked => { root.clear-icon-cache(); }
+    }
+
+    if root.view == AppView.second-settings : SecondManagersView {
+        managers: root.second-managers;
+        back-clicked => { root.view = AppView.settings; }
+        manager-clicked(id, label) => {
+            root.second-manager-title = label;
+            root.view = AppView.second-page;
+        }
+    }
+
+    if root.view == AppView.second-page : SecondManagerPage {
+        manager-title: root.second-manager-title;
+        back-clicked => { root.view = AppView.second-settings; }
     }
 
     // ═════════════ side menu: Categories / Groups / Repositories ═════════════

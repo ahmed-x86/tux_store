@@ -1,10 +1,18 @@
 // Plain data shared between Rust (tux-ui/src) and the .slint views.
 
-export enum AppView { main, details, settings, addons, browse }
+export enum AppView { main, details, settings, addons, browse, second-settings, second-page }
 export enum OpPhase { idle, running, done }
 export enum OpKind { install, remove, upgrade, update }
 
 export struct UiEngineOption {
+    id: string,
+    label: string,
+    description: string,
+}
+
+// One compiled-in secondary package manager (Flatpak, Snap, …). The settings
+// section and its subpages are only shown when the list is not empty.
+export struct UiSecondManager {
     id: string,
     label: string,
     description: string,

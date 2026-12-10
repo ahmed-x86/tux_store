@@ -31,10 +31,10 @@ dnf code stays in `tux-dnf`, and `tux-prime-package-manager` routes
 
 `TUX_BACKEND` is validated: an override naming a manager that has neither an
 executable nor a database is refused with one non-blocking `Message::Notice`
-and automatic detection takes over (e.g. `TUX_BACKEND=pacman` on Ubuntu →
-"pacman is not available on this machine; detecting automatically"). A
-detected manager without an adapter shows a second short notice and runs in
-add-ons-only mode.
+that is written to the log, and automatic detection takes over (e.g.
+`TUX_BACKEND=pacman` on Ubuntu → "pacman is not available on this machine;
+detecting automatically"). A detected manager without an adapter logs a second
+short notice and runs in add-ons-only mode.
 
 The `alpm` dependency is behind the `libalpm` Cargo feature (default on for
 Arch, off for `cargo build --no-default-features`). Without it the Direct

@@ -46,7 +46,7 @@ All apt/dpkg logic lives in the single canonical crate `crates/tux-apt/`
 
 The override is honoured only when apt is really present (`apt-get` / `apt` in
 `$PATH`, or `/var/lib/dpkg/status`). Otherwise a single non-blocking notice is
-shown and automatic detection takes over. With no override, detection checks
+logged and automatic detection takes over. With no override, detection checks
 pacman first, then apt, then dnf / zypper / nix.
 
 ## Backend-aware data

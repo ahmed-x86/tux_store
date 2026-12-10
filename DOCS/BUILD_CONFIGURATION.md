@@ -17,7 +17,7 @@ selected is therefore not compiled and not linked anywhere. Runtime detection
 | `dnf` | `tux-dnf` | |
 | `addons-only` | nothing | add-on scripts only; the only way to build with no backend |
 | `packagekit` | `tux-packagekit` | scaffold, not selectable yet ([ENGINE_FAMILIES.md](ENGINE_FAMILIES.md)); needs `apt` or `dnf` to be useful |
-| `overlay-flatpak`, `overlay-snap` | `tux-overlay` | scaffolds for overlay managers |
+| `second-flatpak`, `second-snap` | `tux-second-package-manager` | scaffolds for secondary package managers |
 
 Bundles: `portable` = `pacman` + `apt` + `dnf` (no C library; what the Fedora
 and Ubuntu builds ship), `all` = `portable` + `libalpm` (the Arch build, and
@@ -43,7 +43,7 @@ the unselected ones (unlinked). `build.sh` adds the `--exclude` flags for you.
 ./build.sh --with-backends=apt,dnf --dist
 ./build.sh --enable-apt --disable-libalpm
 ./build.sh --with-backends=pacman,libalpm
-./build.sh --with-overlays=flatpak
+./build.sh --with-second-managers=flatpak,snap
 ./build.sh --list-backends
 ./build.sh --dry-run ...           validate, print the plan, build nothing
 ```
@@ -57,7 +57,7 @@ Validation (exit status 2, nothing is built): unknown names; an empty backend
 set unless `--allow-addons-only`; `libalpm` without libalpm development files
 (only a warning under `--dry-run`); `packagekit` without `apt` or `dnf`; no
 frontend. `libalpm` without `pacman` adds `pacman` and says so. Before
-building, the script prints the backends, overlays, frontends, profile, jobs
+building, the script prints the backends, secondary managers, frontends, profile, jobs
 and the exact cargo command. Other options: `--dev` / `--dist`, `--jobs=N`,
 `--cargo-args="..."`, `--no-verify`.
 
@@ -88,8 +88,8 @@ greps the host and every `libtux_*.so`:
 
 `build.sh` runs it after a build; `packaging/check-portable.sh` runs it for
 the portable build (`EXPECT_BACKENDS` overrides the default `pacman,apt,dnf`).
-The host logs the compiled backends, alternative engines and overlays at
-start-up (`[host] compiled backends: ...`), which also keeps the registries
+The host logs the compiled backends, alternative engines and secondary
+package managers at start-up (`[host] compiled backends: ...`), which also keeps the registries
 reachable from the host binary.
 
 ## Not verified in the sandbox this was written in

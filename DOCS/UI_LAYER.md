@@ -10,7 +10,7 @@ The UI is [Slint](https://slint.dev), compiled by `slint-build` from `ui/main.sl
 |---|---|
 | `theme.slint` | `global Theme` (Catppuccin palette, `is-dark`, 14 `accents`) |
 | `types.slint` | enums `AppView`, `OpPhase`, `OpKind` and all `Ui*` structs |
-| `components/*.slint` | one file per shared component (33 files, listed below); each `export`s its component and imports `Theme`, `Strings`, the `Ui*` types and any sibling component it uses |
+| `components/*.slint` | one file per shared component (34 files, listed below); each `export`s its component and imports `Theme`, `Strings`, the `Ui*` types and any sibling component it uses |
 | `strings.slint` | `global Strings` — the user-visible texts |
 | `metric_strip.slint` | `MetricStrip` — compact numbers row used by the details page |
 | `search_view.slint` | `SearchView` — search results (uses `PackageGrid`) |
@@ -20,14 +20,17 @@ The UI is [Slint](https://slint.dev), compiled by `slint-build` from `ui/main.sl
 | `update_tab.slint` | `UpdateTab` — update list + *Update all* + progress |
 | `details_view.slint` | `DetailsView` + uninstall dialog |
 | `addons_store.slint` | `AddonsStore` |
-| `settings_view.slint` | `SettingsView` |
+| `settings_view.slint` | `SettingsView` — appearance, engine, secondary managers, storage, about |
+| `second_package_managers_view.slint` | `SecondManagersView` (one row per compiled-in secondary manager) and `SecondManagerPage` (empty per-manager page) |
 | `main.slint` | `MainWindow`: navigation, search, tabs, overlays |
 
 ### `components/`
 
-`app_card`, `app_row`, `chart_filter_pill`, `chart_row`, `compact_app_card`, `compact_package_grid`, `console_overlay`, `cover_carousel`, `dep_row`, `downgrade_dialog`, `featured_card`, `featured_row`, `filter_chip`, `gallery_arrow`, `h_scroll_bar`, `menu_row`, `meta_member_row`, `package_grid`, `pill_button`, `progress_card`, `screenshot_gallery`, `screenshot_viewer`, `script_dialog`, `script_option_card`, `search_box`, `suggestion_card`, `suggestion_list_card`, `tab_button`, `to_top_button`, `top_bar`, `top_charts_section`, `unsupported_state`, `v_scroll_bar`.
+`app_card`, `app_row`, `chart_filter_pill`, `chart_row`, `compact_app_card`, `compact_package_grid`, `console_overlay`, `cover_carousel`, `dep_row`, `downgrade_dialog`, `featured_card`, `featured_row`, `filter_chip`, `gallery_arrow`, `h_scroll_bar`, `menu_row`, `meta_member_row`, `package_grid`, `pill_button`, `progress_card`, `screenshot_gallery`, `screenshot_viewer`, `script_dialog`, `script_option_card`, `search_box`, `settings_kit`, `suggestion_card`, `suggestion_list_card`, `tab_button`, `to_top_button`, `top_bar`, `top_charts_section`, `unsupported_state`, `v_scroll_bar`.
 
 File names are the snake_case of the component name (`HScrollBar` → `h_scroll_bar.slint`). `@image-url(...)` paths in these files are relative to `components/`, hence the leading `../`. Helpers that only one component uses (`GalleryArrow`, `FeaturedCard`, `ChartRow`, `ChartFilterPill`, `ScriptOptionCard`) are exported too, so each component lives in exactly one file.
+
+The settings screens all use `settings_kit.slint`: `SettingsPageShell` (top bar, centered column, title/subtitle), `SettingsSectionLabel`, `SettingsCard`, `SettingsRow` and `SettingsNavCard` (a whole card that is a button). That keeps the main Settings page and the secondary-package-manager pages identical without duplicating layouts.
 
 Shared building blocks replace the original duplication: one `TopBar` (children go to the right via `@children`), one `PackageGrid` for search, installed and add-ons, one `ProgressCard` for installs, removals and every update/downgrade variant, one `HScrollBar` for every horizontal shelf.
 
@@ -35,6 +38,7 @@ Shared building blocks replace the original duplication: one `TopBar` (children 
 
 ```slint
 UiEngineOption   { id, label, description }
+UiSecondManager  { id, label, description }
 UiPackage        { name, pretty-name, repo, version, description, installed, installed-version, update-available, icon: image, is-same-name }
 UiSection        { title, packages: [UiPackage] }
 UiPackageDetails { app-size-str, dependencies, installed-deps-size-str, new-deps-size-str,
@@ -54,7 +58,7 @@ All sizes arrive pre-formatted and all proportions pre-computed (`convert.rs`): 
 
 - **State properties:** `view: AppView`, `active-tab`, `search-query`, `installed-filter`, `show-console`.
 - **Data properties (set from Rust):** models and strings listed in `main.slint`.
-- **Callbacks (Slint → Rust):** `search-edited`, `search-submitted`, `home-clicked`, `tab-changed`, `app-clicked`, `back-clicked`, `install-clicked`, `install-file-clicked`, `update-clicked`, `remove-clicked(flag)`, `open-url`, `addon-clicked`, `view-all-addons-clicked`, `request-more-results`, `request-more-installed`, `installed-filter-edited`, `refresh-updates`, `upgrade-all`, `downgrade-continue`, `downgrade-all`, `downgrade-selected`, `downgrade-cancel`, `downgrade-toggle(i)`, `cover-prev/next/clicked`, `theme-changed`, `clear-icon-cache`.
+- **Callbacks (Slint → Rust):** `search-edited`, `search-submitted`, `home-clicked`, `tab-changed`, `engine-selected`, `app-clicked`, `back-clicked`, `install-clicked`, `install-file-clicked`, `update-clicked`, `remove-clicked(flag)`, `open-url`, `addon-clicked`, `view-all-addons-clicked`, `request-more-results`, `request-more-installed`, `installed-filter-edited`, `refresh-updates`, `upgrade-all`, `downgrade-continue`, `downgrade-all`, `downgrade-selected`, `downgrade-cancel`, `downgrade-toggle(i)`, `cover-prev/next/clicked`, `theme-changed`, `reduce-motion-changed`, `clear-icon-cache`.
 - `copy-text(string)` — a public function that copies through a hidden read-only `TextInput` (`select-all()` + `copy()`), which works on X11 and Wayland without extra dependencies.
 
 ## Rust side
@@ -67,6 +71,8 @@ All sizes arrive pre-formatted and all proportions pre-computed (`convert.rs`): 
 - **Icons are viewport-driven:** `request_icons` publishes one `IconRequested` per package ever; `on_icon` loads the file once, caches the `Image`, and patches every model row with that name. Grids and shelves report their visible index range through `*-icons-needed` callbacks (Home sends its shelf row too), and side-menu rows report their own icon key through `browse-icon-needed`. Nothing off screen is requested. After the cache is cleared, `icon-refresh-tick` makes the visible cards ask again.
 - **Taxonomy on demand:** the UI no longer sends `TaxonomyRequested` at start-up. `request_taxonomy(kind)` sends `TaxonomySectionRequested` the first time a side-menu page opens and caches each `kind` separately; changing engine or a finished operation clears that cache.
 - **Covers on demand:** `CoversReady` lists covers from disk (remote ones with no pictures yet). `show_cover` decodes only the visible cover; if it has no local pictures it publishes `CoverImagesRequested` and `on_cover_images` merges the answer.
+- **Secondary package managers:** `State::new` fills `second-managers` from `second_package_manager_infos()`. `SettingsView` renders the **Second package manager settings** card only while that list is non-empty; the card opens `SecondManagersView`, a row opens the empty `SecondManagerPage`, and Back walks page → list → Settings → Home. The manager title used by the empty page is held in `second-manager-title`.
+- **Notices are log-only:** missing engines, invalid `TUX_BACKEND` overrides and detected managers without an adapter are written to the log (`[ui] …`); no banner is drawn above Home.
 - **Lazy stats:** set `TUX_LAZY_STATS=1` to log counters on exit (icons loaded/requested, packages materialized, screenshots, covers, taxonomy sections, operations). See [LAZY_LOADING.md](LAZY_LOADING.md).
 - **Pagination:** `Paged` (35 search results first, then 20 per click; installed 60, then 60).
 - **Navigation history:** opening a package from a suggestion or add-on pushes the current one; *Back* pops it, and returns to Main when empty.
@@ -82,10 +88,10 @@ Creates the window, loads the saved theme, binds models, installs the state, wir
 `ConsoleBuffer` interprets `\r` as "rewind to line start" so a progress bar occupies one line; strips ANSI; caps at 200 000 bytes (drops the oldest half at a line boundary). The state copies it into Slint at most every **100 ms**.
 
 ### `config.rs`, `links.rs`
-Config is `~/.config/tux-store/config.json` (`{"dark": true, "engine": ..., "reduce_motion": false}`). `engine` stores the selected engine id (e.g. `"direct"`, `"libalpm"`, `"dnf"`, `"apt"`) and is validated against `PackageEngine::available_engines()` on startup so non-Arch systems never fall back to `"direct"`. `links::package_url(repo, name)` delegates to `tux_prime_package_manager::detect_engine().package_url(repo, name)` and opens it with `xdg-open` (reaping the child).
+Config is `~/.config/tux-store/config.json` (`{"dark": true, "engine": ..., "reduce_motion": false}`). `engine` stores the selected engine id (e.g. `"direct"`, `"libalpm"`, `"dnf"`, `"apt"`) and is validated against the options returned by `family_engine_options()` on startup so non-Arch systems never fall back to `"direct"`. `links::package_url(repo, name)` delegates to `tux_prime_package_manager::detect_engine().package_url(repo, name)` and opens it with `xdg-open` (reaping the child).
 
 ### Backend decoupling (`Settings`, `Browse`, `Installed`, `Console`)
-- `SettingsView` renders `engine-options: [UiEngineOption]` populated by `PackageEngine::available_engines()` (Arch: `Direct pacman` / `libalpm`; Fedora: `DNF` only; Debian/Ubuntu: `APT` only).
+- `SettingsView` renders `engine-options: [UiEngineOption]` built by `family_engine_options()` — the engine's own `available_engines()` plus compiled-in, selectable alternatives of the same family. The switcher is hidden unless `switcher_visible()` is true (Arch: `Direct pacman` / `libalpm`; Fedora: `DNF` only; Debian/Ubuntu: `APT` only).
 - `Strings.console-title`, `Strings.no-install-plan`, `Strings.meta-remove-note`, `required-modules`, and Browse source labels (`from AppStream`, `from dnf groups`, `from yum.repos.d`, `from sources.list`, etc.) are populated from `PackageEngine::ui_metadata()`. The Installed tab's `All` / `Add-ons` / `Non add-ons` chips filter in Rust (`set_installed_type_filter`): an installed add-on is a script package (`repo == "script"`), everything else is a regular package.
 - `DetailsView` uninstall options emit backend-agnostic mode keys (`"basic"`, `"reset"`, `"clean"`, `"force"`, `"complete"`).
 

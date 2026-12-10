@@ -1,0 +1,21 @@
+[package]
+name = "tux-second-package-manager"
+description = "tux-second-package-manager — secondary package managers (Flatpak, Snap) that work next to the primary backend; SCAFFOLD: availability only"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "tux_second_package_manager"
+crate-type = ["rlib"]
+
+# One feature per manager and one folder per manager under src/, so a manager
+# that is not selected is not compiled.
+[features]
+default = []
+flatpak = []
+snap = []
+
+[dependencies]
+tux-abi.workspace = true
+log.workspace = true

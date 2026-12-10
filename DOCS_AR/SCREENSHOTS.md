@@ -2,11 +2,11 @@
 
 # لقطات الشاشة (منذ 0.9.0)
 
-الملفات: `data/pacman/screenshots/`, `crates/tux-thumbnail/src/screenshots.rs`, `ScreenshotGallery` في `crates/tux-ui/ui/components.slint`, `tools/fetch_screenshots.py`
+الملفات: `data/pacman/screenshots/`, `crates/tux-thumbnail/src/screenshots.rs`, `ScreenshotGallery` في `crates/tux-ui/ui/components/screenshot_gallery.slint`، و`ScreenshotViewer` في `crates/tux-ui/ui/components/screenshot_viewer.slint`، و`tools/fetch_screenshots.py`
 
 تعرض صفحة الحزمة منزلق **لقطات الشاشة** بين بطاقة «ما الذي ستنزّله» وبطاقة التبعيات. له سهمان دائريان (كما في Google Play)، وشريط قابل للسحب، ومنزلق أفقي أسفله. يُخفى القسم عندما لا تملك الحزمة لقطات شاشة.
 
-يتحوّل المؤشر إلى يد فوق الصورة المصغّرة، والنقر عليها يفتح عارضًا بملء النافذة (`ScreenshotViewer`، في `components.slint`): تُطابق الصورة حجم النافذة ولا تُكبَّر فوق 100 % في البداية.
+يتحوّل المؤشر إلى يد فوق الصورة المصغّرة، والنقر عليها يفتح عارضًا بملء النافذة (`ScreenshotViewer`، في `components/screenshot_viewer.slint`): تُطابق الصورة حجم النافذة ولا تُكبَّر فوق 100 % في البداية.
 
 | الإجراء | الطريقة |
 |---|---|

@@ -108,7 +108,7 @@ UI                       search                         install
 `downgrade-packages` و`downgrade-selected-count`؛ و`app.rs` يمرّر
 استدعاءات الحوار الخمسة إلى طرق `State` المناسبة.
 
-يملك `DowngradeDialog` (في `components.slint`، ويُنشأ من `main.slint`)
+يملك `DowngradeDialog` (في `components/downgrade_dialog.slint`، ويُنشأ من `main.slint`)
 عرضين:
 
 | العرض | المحتوى |

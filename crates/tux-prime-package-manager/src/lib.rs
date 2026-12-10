@@ -27,7 +27,7 @@ pub use tux_abi::package_engine::*;
 mod registry;
 pub use registry::{
     build_alternative_engine, engine_registry, family_engine_options, group_options,
-    overlay_infos, overlay_registry, switcher_visible, EngineEntry,
+    second_package_manager_infos, second_package_manager_registry, switcher_visible, EngineEntry,
 };
 
 use std::collections::HashSet;

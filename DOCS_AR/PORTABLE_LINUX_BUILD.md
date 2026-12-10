@@ -34,9 +34,9 @@
   كما كان تمامًا.
 - Ubuntu: `cargo build --profile dist --workspace --no-default-features` →
   الميزة مطفأة → وحدة `libalpm` لا تُترجَم، ويبقى Direct فقط.
-- اختيار libalpm في بناء بلا الميزة يُتجاهل مع رسالة `Notice`، والخيار مخفي
-  في الإعدادات، والإعداد المحفوظ يُعاد إلى Direct عند البدء. لا تعطل ولا مكتبة
-  مفقودة.
+- اختيار libalpm في بناء بلا الميزة يُتجاهل مع رسالة `Notice` تُكتب في السجل،
+  والخيار مخفي في الإعدادات، والإعداد المحفوظ يُعاد إلى Direct عند البدء. لا
+  تعطل ولا مكتبة مفقودة.
 
 محرك Direct لا يحتاج libalpm أيضًا للكشف عن الرجع للإصدار:
 `tux_pacman::vercmp::vercmp` نقل صرف بلغة Rust لخوارزمية pacman
@@ -67,7 +67,7 @@ Debian 12 بـ 2.36، و24.04 بـ 2.39). البناء هناك يعني أن ا
 ## السلوك بدون مُكيّف حزم
 
 `TUX_BACKEND=pacman ./tux-store` على Ubuntu لا يتعطل ولا يعلّق. يُتحقق من
-وجود الأمر/قاعدة البيانات؛ وإذا المدير غير موجود يظهر شعار صغير غير حاجب
+وجود الأمر/قاعدة البيانات؛ وإذا المدير غير موجود يُكتب سطر سجل صغير غير حاجب
 ("pacman is not available on this machine; detecting automatically") ثم يعمل
 الكشف التلقائي. على Ubuntu يعني ذلك `apt` → `Capabilities::APT` عبر
 `tux-prime-package-manager` إلى `tux-apt`؛ وعلى Fedora يعني `dnf` →

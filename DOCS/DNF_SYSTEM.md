@@ -88,7 +88,7 @@ Version comparison is a pure-Rust port of `rpmvercmp`
 ## `TUX_BACKEND=dnf`
 
 The override is honoured only when dnf is really present (`dnf` or `dnf5` in
-`$PATH`, or `/var/lib/rpm`). Otherwise a single non-blocking notice is shown and
+`$PATH`, or `/var/lib/rpm`). Otherwise a single non-blocking notice is logged and
 automatic detection takes over. With no override, detection checks pacman
 first, then apt, then dnf, then zypper / nix.
 

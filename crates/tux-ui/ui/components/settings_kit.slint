@@ -1,0 +1,140 @@
+import { Theme } from "../theme.slint";
+import { Strings } from "../strings.slint";
+import { PillButton } from "pill_button.slint";
+import { TopBar } from "top_bar.slint";
+
+// Shared building blocks for every Settings screen: the page shell (top bar,
+// centered column and page title), section labels, cards, rows and the wide
+// navigation card. Keeping them here is what makes the main Settings page and
+// the secondary-package-manager pages look and behave the same.
+
+// Page shell: top bar with a Back button, then a centered 920 px column.
+// Content passed by the caller is placed under the title/subtitle header.
+export component SettingsPageShell inherits Rectangle {
+    in property <string> page-title;
+    in property <string> page-subtitle;
+    callback back-clicked();
+
+    background: Theme.base;
+
+    VerticalLayout {
+        TopBar {
+            PillButton { text: Strings.back-short; clicked => { root.back-clicked(); } }
+        }
+
+        Flickable {
+            content-height: main-layout.preferred-height;
+
+            HorizontalLayout {
+                padding-left: 32px;
+                padding-right: 32px;
+
+                Rectangle { horizontal-stretch: 1; }
+
+                main-layout := VerticalLayout {
+                    horizontal-stretch: 1000;
+                    max-width: 920px;
+                    padding-top: 40px;
+                    padding-bottom: 64px;
+                    spacing: 32px;
+                    alignment: start;
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        Text { text: root.page-title; color: Theme.text; font-size: 28px; font-weight: 800; }
+                        Text { text: root.page-subtitle; color: Theme.overlay1; font-size: 14px; }
+                    }
+
+                    @children
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+    }
+}
+
+export component SettingsSectionLabel inherits Rectangle {
+    in property <string> text;
+    HorizontalLayout {
+        padding-left: 8px;
+        Text { text: root.text; color: Theme.overlay1; font-size: 12px; font-weight: 800; letter-spacing: 1px; }
+    }
+}
+
+export component SettingsCard inherits Rectangle {
+    background: Theme.surface0;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.surface1;
+    VerticalLayout {
+        padding: 20px;
+        spacing: 16px;
+        @children
+    }
+}
+
+export component SettingsRow inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    HorizontalLayout {
+        alignment: space-between;
+        spacing: 16px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            Text { text: root.title; color: Theme.text; font-size: 16px; font-weight: 600; }
+            Text { text: root.subtitle; color: Theme.overlay0; font-size: 13px; wrap: word-wrap; }
+        }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 12px;
+                @children
+            }
+        }
+    }
+}
+
+// A whole card that is a button: used for "Second package manager settings"
+// and for each manager row on the list page.
+export component SettingsNavCard inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    callback clicked();
+
+    background: nav-ta.has-hover ? Theme.surface1 : Theme.surface0;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: nav-ta.has-hover ? Theme.surface2 : Theme.surface1;
+    animate background { duration: 140ms; }
+    animate border-color { duration: 140ms; }
+
+    HorizontalLayout {
+        padding: 20px;
+        spacing: 16px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            Text { text: root.title; color: Theme.text; font-size: 16px; font-weight: 600; }
+            Text { text: root.subtitle; color: Theme.overlay0; font-size: 13px; wrap: word-wrap; }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Text {
+            text: "›";
+            color: nav-ta.has-hover ? Theme.blue : Theme.overlay1;
+            font-size: 22px;
+            font-weight: 700;
+            vertical-alignment: center;
+            animate color { duration: 140ms; }
+        }
+    }
+
+    nav-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

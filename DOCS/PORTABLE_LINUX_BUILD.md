@@ -36,9 +36,9 @@ pointers. Instead:
   module is not compiled; only Direct remains. (Since the per-backend features
   exist, `--no-default-features` alone selects *no* backend and fails with a
   `compile_error!`; see [BUILD_CONFIGURATION.md](BUILD_CONFIGURATION.md).)
-- Selecting Libalpm in a build without it is ignored with a `Notice` message,
-  the option is hidden in Settings, and a saved `libalpm` setting is reset to
-  Direct at start-up. No crash, no missing library.
+- Selecting Libalpm in a build without it is ignored with a `Notice` message
+  written to the log, the option is hidden in Settings, and a saved `libalpm`
+  setting is reset to Direct at start-up. No crash, no missing library.
 
 The Direct engine's downgrade detector no longer needs libalpm either:
 `tux_pacman::vercmp::vercmp` is a pure-Rust port of pacman's `alpm_pkg_vercmp`
@@ -73,7 +73,7 @@ baseline.
 
 `TUX_BACKEND=pacman ./tux-store` on Ubuntu does not stop or panic. The
 override is validated against a real command/database; an absent manager
-produces one non-blocking banner ("pacman is not available on this machine;
+produces one non-blocking log line ("pacman is not available on this machine;
 detecting automatically") and automatic detection takes over. On Ubuntu that
 means `apt` → `Capabilities::APT`, routed through `tux-prime-package-manager`
 to `tux-apt` (which shells out to `apt-cache`/`apt-get`/`dpkg` and reads

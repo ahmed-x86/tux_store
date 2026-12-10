@@ -24,7 +24,7 @@
 | `OperationHandle` | يغلّف إمّا `JoinHandle<i32>` الذي تمّ تشغيله (`spawned`) أو رمز خرج فوري (`finished`)، ويعرض `wait(self) -> i32` |
 | `LocalPackageInfo` | `{ package, details, reinstall }` تُعيده `local_package` |
 | `TaxonomyPackages` | `{ kind, id, title, subtitle, packages }` تُعيده `taxonomy_packages` |
-| `EngineOption` | `{ id, label, description }` القابلة للاختيار في Settings > Package Engine حسب التوزيعة المكتشفة |
+| `EngineOption` | `{ id, label, description, family }` القابلة للاختيار في Settings > Package Engine حسب التوزيعة المكتشفة؛ و`family` هي صيغة الحزمة (`arch` / `deb` / `rpm`) التي تجمع المحركات البديلة |
 | `TaxonomySourceLabels` | `{ categories, groups, repositories }` لوصف مصادر التصفح |
 | `BackendUiMeta` | `{ console_title, taxonomy_source_labels, no_plan_message, meta_remove_hint, local_pkg_extensions, required_modules_hint }` |
 | `AddonsOnlyEngine` | `PackageEngine` مدمج لـ `Zypper` و`Nix` (`Capabilities::ADDONS_ONLY`) و`None` (`Capabilities::NONE`) |
@@ -33,7 +33,7 @@
 
 | المجموعة | الدوال | ملاحظات |
 |---|---|---|
-| الهوية والإعدادات | `kind()`، `display_name()`، `is_available_on_this_system()`، `capabilities()`، `available_engines()`، `active_engine_id()`، `set_sub_engine(engine)`، `set_engine_by_id(id)`، `invalidate_caches()` | تُعيد `available_engines()` الخيارات الصالحة للتوزيعة المكتشفة فقط؛ وتبدّل `set_sub_engine` بين `Direct` و`Libalpm` على Arch |
+| الهوية والإعدادات | `kind()`، `display_name()`، `is_available_on_this_system()`، `capabilities()`، `available_engines()`، `active_engine_id()`، `set_sub_engine(engine)`، `set_engine_by_id(id)`، `unavailable_engine_notice(id)`، `invalidate_caches()` | تُعيد `available_engines()` الخيارات الصالحة للتوزيعة المكتشفة فقط؛ وتبدّل `set_sub_engine` بين `Direct` و`Libalpm` على Arch؛ و`unavailable_engine_notice` تصوغ رسالة معرّف محفوظ لا يقدّمه هذا البناء بدل أن تحمل الواجهة نصًا خاصًا بـArch |
 | العرض والروابط | `ui_metadata()`، `package_url(repo, name)` | تُبقي عناوين الطرفية ومصادر التصفح وفلتر AUR وروابط الحزم خارج `tux-ui` |
 | الاستعلامات | `search(query)`، `packages_by_name(names)`، `exact(name)`، `details(name)`، `local_package(path)`، `is_valid_local_package(path)`، `installed_list()`، `installed_names()`، `updates()`، `downgrade_check()` | تتحقق `is_valid_local_package` من الامتدادات الخاصة بالخلفية (`.pkg.tar.*` و`.deb` و`.rpm`) |
 | التصنيف | `list_categories()`، `list_groups()`، `list_repositories()`، `repositories()`، `groups()`، `taxonomy()`، `taxonomy_section(kind)`، `taxonomy_packages(kind, id)` | تمتلك المحركات ذاكرتها المؤقتة الداخلية للتصنيف، وتُفرَّغ عبر `invalidate_caches()` |
@@ -62,7 +62,16 @@
 
 ## إضافة خلفية جديدة
 
-1. أنشئ `crates/tux-<manager>` تعتمد على `tux-abi` فقط (و`tux-appstream` عند استخدام فئات AppStream).
-2. أبقِ كل استدعاءات الأوامر وتحليل المخرجات والأخطاء و`ProgressTracker` خاصة داخل تلك الحزمة.
-3. نفّذ `PackageEngine` لـ `<Manager>Engine`.
-4. أضف فرع كشف/بناء واحداً في `crates/tux-prime-package-manager/src/lib.rs` (`build_engine` و`detect_automatic` / `manager_present`). لا تُضف فروع خلفية إلى `tux-ui` أو `tux-search` أو `tux-install`.
+1. أنشئ `crates/tux-<manager>` (`crate-type = ["rlib"]`) تعتمد على `tux-abi` فقط (و`tux-appstream` عند استخدام فئات AppStream). أضفها إلى `members` في مساحة العمل وإلى `[workspace.dependencies]`.
+2. أبقِ كل استدعاءات الأوامر وتحليل المخرجات والأخطاء و`ProgressTracker` خاصة داخل تلك الحزمة. أضف `pub const BACKEND_MARKER: &str = "tux-backend-marker:<key>";` و`log::trace!("{}", BACKEND_MARKER)` في `new()` الخاصة بالمحرك؛ فـ`packaging/verify-build.sh` يجد الخلفية داخل الملف الثنائي بهذا النص.
+3. نفّذ `PackageEngine` لـ `<Manager>Engine`؛ وأبلغ عن المنظومة عبر `kind()` وعن العائلة عبر `EngineOption::family` (`tux_abi::package_engine::family`).
+4. في `tux-prime-package-manager`: اعتماد اختياري وميزة Cargo `<manager>`، وفرع `#[cfg(feature = "<manager>")]` في كل من `build_engine` و`manager_present` و`compiled_in` (و`detect_automatic` لمدير أساسي جديد). لا تُضف فروع خلفية إلى `tux-ui` أو `tux-search` أو `tux-install` أو `tux-script` أو `tux-thumbnail`.
+5. يتعلّم `build.sh` (`KNOWN_BACKENDS`) و`packaging/verify-build.sh` (`ALL_BACKENDS`) المفتاح الجديد.
+
+**المدير الأساسي الجديد** (أي `BackendKind` جديد) يمسّ `tux-abi` أيضًا: `BackendKind` (`key` و`from_key` و`display_name`)، وثابت `Capabilities::<MANAGER>`، و`Backend::new`، و`paths::for_backend`، وتعيين `family::of`؛ لأن `BackendKind` هو أيضًا مفتاح مجلدات `data/`. أما **محرك بديل لمنظومة موجودة** (PackageKit على Debian) فلا يحتاج شيئًا من ذلك: يبلّغ عن `BackendKind` الموجودة وعائلة، راجع [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md).
+
+## عائلات المحركات ومديرو الحزم الثانويون
+
+المحركات التي تدير صيغة الحزمة نفسها بدائل، وتُجمع عبر `EngineOption::family` (`arch` و`deb` و`rpm`)؛ ولا يظهر مبدّل الإعدادات إلا عندما تضم عائلة ما عضوان صالحان أو أكثر. ومديرو الحزم الثانويون (Flatpak وSnap) فئة مختلفة بسمة خاصة بهم، `SecondPackageManager`، ولا يُخلطون أبدًا في `available_engines()`. التفاصيل والسجل والهياكل الحالية في [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md).
+
+وتتيح `PackageEngine::unavailable_engine_notice(id)` للمحرك صياغة رسالة معرّف محفوظ لا يقدّمه هذا البناء (ويستخدمها محرك Arch لـ`libalpm`)، فلا تحمل الواجهة نصًا خاصًا بأي محرك.

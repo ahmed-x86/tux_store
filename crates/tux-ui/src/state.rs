@@ -10,8 +10,8 @@ use crate::console::ConsoleBuffer;
 use crate::convert;
 use crate::{
     AppView, MainWindow, OpKind, OpPhase, Strings, UiDowngrade, UiEngineOption, UiFeaturedItem,
-    UiInstallState, UiPackage, UiPackageDetails, UiScriptInfo, UiScriptOption, UiSection,
-    UiTaxonomyEntry,
+    UiInstallState, UiPackage, UiPackageDetails, UiScriptInfo, UiScriptOption, UiSecondManager,
+    UiSection, UiTaxonomyEntry,
 };
 use slint::{ComponentHandle, Image, Model, ModelRc, VecModel, Weak};
 use std::cell::RefCell;
@@ -380,9 +380,11 @@ pub struct State {
     ui_meta: BackendUiMeta,
     /// What this machine can actually do; read-only for the UI.
     backend: Backend,
-    /// Small non-blocking notes (invalid override, missing engine, detected
-    /// manager without a package adapter).
+    /// Small notes (invalid override, missing engine, detected manager
+    /// without a package adapter). Logged, never drawn as a banner.
     notices: Vec<String>,
+    /// Secondary package managers compiled into this build (Settings section).
+    second_managers: Vec<UiSecondManager>,
 
     icons: IconLru,
     icon_requested: HashSet<String>,
@@ -572,6 +574,14 @@ impl State {
             }
         }
         let ui_meta = detected_engine.ui_metadata();
+        let second_managers = tux_prime_package_manager::second_package_manager_infos()
+            .into_iter()
+            .map(|m| UiSecondManager {
+                id: m.id.into(),
+                label: m.label.into(),
+                description: m.description.into(),
+            })
+            .collect();
         State {
             ui,
             bus,
@@ -580,6 +590,7 @@ impl State {
             ui_meta,
             backend,
             notices,
+            second_managers,
             icons: IconLru::default(),
             icon_requested: HashSet::new(),
             visible_ranges: HashMap::new(),
@@ -658,7 +669,12 @@ impl State {
         ui.set_browse_entries(ModelRc::from(self.browse_entries.clone()));
         ui.set_browse_packages(ModelRc::from(self.browse_packages.clone()));
         self.apply_backend(ui);
-        ui.set_backend_notice(self.notices.join("  ·  ").into());
+        for notice in &self.notices {
+            log::info!("[ui] {notice}");
+        }
+        ui.set_second_managers(ModelRc::from(Rc::new(VecModel::from(
+            self.second_managers.clone(),
+        ))));
         ui.set_engine(self.active_engine_id.as_str().into());
         let opts: Vec<UiEngineOption> = self
             .engine_options
@@ -683,10 +699,8 @@ impl State {
         if self.notices.contains(&text) {
             return;
         }
-        self.notices.push(text);
-        if let Some(ui) = self.ui.upgrade() {
-            ui.set_backend_notice(self.notices.join("  ·  ").into());
-        }
+        self.notices.push(text.clone());
+        log::info!("[ui] {text}");
     }
 
     /// Tell Slint what the active manager can do. The UI only reads this; it

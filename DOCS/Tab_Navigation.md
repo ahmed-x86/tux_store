@@ -42,4 +42,4 @@ Each `TabButton` has two gradient colours. The active tab shows its gradient plu
 - **Keys on a package page:** `Esc`, `Backspace`, `Alt+←` back · `Alt+→` forward · `PageUp` `PageDown` `Space` `Home` `End` `↑` `↓` scroll. Overlays (console, running add-on dialog, uninstall dialog, screenshot viewer) take the keys first.
 - **The main screen is only hidden** (`visible`) while a package/settings page is open, never destroyed, so Home, the search grid and the Installed list keep their scroll position. The Home area is hidden (not destroyed) while another tab or a search is shown.
 - **A package page** resets to the top whenever its package name changes (`changed shown-name`).
-- **Scroll helpers** (components.slint): `VScrollBar` (draggable, hidden when nothing scrolls) and `ToTopButton` (appears after 500 px).
+- **Scroll helpers** (`components/v_scroll_bar.slint`): `VScrollBar` (draggable, hidden when nothing scrolls) and `ToTopButton` (`components/to_top_button.slint`, appears after 500 px).

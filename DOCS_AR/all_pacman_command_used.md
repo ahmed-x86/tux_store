@@ -25,7 +25,7 @@
 | أوامر التثبيت/الإزالة | `crates/tux-libalpm/src/direct.rs:53` | يبني `pacman -S / -R… / -Syu / -Syuu / -S / -U` ويشغّلها عبر pty |
 | محرك libalpm | `crates/tux-libalpm/src/libalpm/*` | يستبدل أوامر pacman باستدعاءات libalpm، لكنه يقرأ `pacman.conf` |
 | بوابة المحرك | `crates/tux-libalpm/src/lib.rs` | يختار بين `Direct` (pacman) و `Libalpm` حسب إعداد Engine |
-| كشف المدير | `crates/tux-backend/src/lib.rs:14` | يفحص `/var/lib/pacman` أو `pacman` في `$PATH` |
+| كشف المدير | `crates/tux-prime-package-manager/src/lib.rs` | يفحص `/var/lib/pacman` أو `pacman` في `$PATH` |
 | روابط الويب | `crates/tux-ui/src/links.rs:22` | يقرأ `/etc/pacman.conf` لبناء روابط الحزم (archlinux.org / AUR / `Server` للمستودع) |
 | سكربتات المتجر | `data/scripts/*.sh` | 247 من 440 سكربتًا تستدعي pacman مباشرة؛ وغيرها يفحص `db.lck` و`pacman.conf` و`mirrorlist` |
 | التغليف | `packaging/PKGBUILD`, `.github/workflows/release.yml` | الاعتماد على pacman وبناء الإصدار عليه |
@@ -175,7 +175,7 @@
 
 ## 7. كشف المدير والقدرات
 
-- `crates/tux-backend/src/lib.rs`: `TUX_BACKEND` يتقدّم على الكشف **فقط إذا كان المدير المسمّى موجودًا فعلًا** (أمر تنفيذي أو قاعدة بيانات). وإلا يظهر إشعار واحد غير حاجب ويعمل الكشف التلقائي: `/var/lib/pacman` ثم `pacman` في `$PATH`، بعدها `apt-get` / `dnf` / … والمدير المكتشف بلا مُكيّف يحصل على إشعار قصير «detected — only add-on scripts».
+- `crates/tux-prime-package-manager/src/lib.rs`: `TUX_BACKEND` يتقدّم على الكشف **فقط إذا كان المدير المسمّى موجودًا فعلًا** (أمر تنفيذي أو قاعدة بيانات). وإلا يُكتب إشعار واحد غير حاجب في السجل ويعمل الكشف التلقائي: `/var/lib/pacman` ثم `pacman` في `$PATH`، بعدها `apt-get` / `dnf` / … والمدير المكتشف بلا مُكيّف يحصل على إشعار قصير «detected — only add-on scripts» في السجل.
 - `crates/tux-abi/src/backend.rs:137`: `Capabilities::PACMAN` تعني أن كل
   الميزات متاحة؛ `ADDONS_ONLY` تُستخدم للمديرات المعروفة بلا مُكيّف.
 - `crates/tux-script/src/lib.rs:72` و `eval.rs:31`: محرك السكربتات يعيد قراءة
@@ -383,13 +383,13 @@ done
 | 5 | تقدّم التثبيت | `progress.rs` | تحليل إخراج `apt-get` (مختلف تمامًا) |
 | 6 | العمليات | `tux-libalpm/src/direct.rs` | خريطة `Operation` → أوامر apt + pty |
 | 7 | محرك libalpm | `tux-libalpm/src/libalpm/*` | مُكيّف apt في بوابة `Engine` أو محرك ثالث |
-| 8 | كشف المدير | `tux-backend/src/lib.rs` | أضف apt كمدير مدعوم بدل `ADDONS_ONLY` |
+| 8 | كشف المدير | `tux-prime-package-manager/src/lib.rs` | أضف apt كمدير مدعوم بدل `ADDONS_ONLY` |
 | 9 | السكربتات | `data/scripts/*.sh` | نسخ apt/dpkg أو اختيار داخلي حسب `package_manager` |
 | 10 | التغليف | `PKGBUILD`, workflow | حزمة `.deb`/مستودع مناسب + dependencies |
 | 11 | الواجهة | `tux-ui/src/state.rs` | لا تغيير تقريبًا: كل شيء يمرّ عبر `Backend` + الرسائل |
 | 12 | روابط الويب | `tux-ui/src/links.rs:22` | اقرأ مصادر المدير الجديد (`sources.list.d`) بدل `pacman.conf` |
 
 > القاعدة الذهبية المستفادة من الكود الحالي: كل ما يعرف pacman محصور في
-> `tux-pacman` + `tux-libalpm` + `tux-backend`. الواجهة ومحرك السكربتات لا
-> يعرفان شيئًا عن أوامر مدير الحزم، لذلك إضافة apt هي عمل مُكيّف جديد في تلك
-> الطبقة، بلا أي تغيير في الواجهة.
+> `tux-pacman` + `tux-libalpm` + `tux-prime-package-manager`. الواجهة ومحرك
+> السكربتات لا يعرفان شيئًا عن أوامر مدير الحزم، لذلك إضافة apt هي عمل مُكيّف
+> جديد في تلك الطبقة، بلا أي تغيير في الواجهة.
