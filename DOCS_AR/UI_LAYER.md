@@ -23,7 +23,7 @@
 | `details_view.slint` | `DetailsView` + حوار الإزالة |
 | `addons_store.slint` | `AddonsStore` |
 | `settings_view.slint` | `SettingsView` — المظهر، والمحرك، والمديرون الثانويون، والتخزين، وحول التطبيق |
-| `second_package_managers_view.slint` | `SecondManagersView` (صف عريض لكل مدير ثانوي مترجَم) و`SecondManagerPage` (صفحة إعدادات فارغة لكل مدير) |
+| `second_package_managers_view.slint` | `SecondManagersView` (صف عريض لكل مدير ثانوي مترجَم) و`SecondManagerPage` (صفحة المدير التي تسرد خيارات التجهيز الخاصة به) |
 | `main.slint` | `MainWindow`: التنقل، البحث، التبويبات، الطبقات العائمة |
 
 ### `components/`
@@ -41,6 +41,7 @@
 ```slint
 UiEngineOption   { id, label, description }
 UiSecondManager  { id, label, description }
+UiSettingsNav    { id, manager, title, subtitle, completed, enabled }
 UiPackage        { name, pretty-name, repo, version, description, installed, installed-version, update-available, icon: image, is-same-name }
 UiSection        { title, packages: [UiPackage] }
 UiPackageDetails { app-size-str, dependencies, installed-deps-size-str, new-deps-size-str,
@@ -74,7 +75,7 @@ UiDowngrade      { name, repo, local-version, repo-version, checked }
 - **الأيقونات مدفوعة بالمنظور (viewport):** `request_icons` ينشر `IconRequested` واحدًا لكل حزمة مرة واحدة طوال التشغيل؛ و`on_icon` يحمّل الملف مرة واحدة، يخزّن `Image`، ويصلح كل صف في النماذج يحمل ذلك الاسم. تُبلّغ الشبكات والأرفف عن نطاق الفهارس المرئي عبر استدعاءات `*-icons-needed` (ترسل الصفحة الرئيسية صف الرف أيضًا)، وتُبلّغ صفوف القائمة الجانبية عن مفتاح أيقونتها عبر `browse-icon-needed`. لا يُطلب شيء خارج الشاشة. وبعد مسح المخزن، تجعل `icon-refresh-tick` البطاقات المرئية تطلب مجددًا.
 - **التصنيف عند الطلب:** لم تعد الواجهة ترسل `TaxonomyRequested` عند بدء التشغيل. يرسل `request_taxonomy(kind)` رسالة `TaxonomySectionRequested` عند فتح صفحة من القائمة الجانبية لأول مرة، ويخزّن كل `kind` على حدة؛ وتغيير المحرك أو انتهاء عملية يمسح هذا المخزن.
 - **الأغلفة عند الطلب:** `CoversReady` تسرد الأغلفة من القرص (البعيدة منها التي لا تملك صورًا بعد). يفكّ `show_cover` ترميز الغلاف المرئي فقط؛ وإن لم تكن له صور محلية يرسل `CoverImagesRequested`، و`on_cover_images` يدمج الإجابة.
-- **المديرون الثانويون:** يملأ `State::new` النموذج `second-managers` من `second_package_manager_infos()`. تعرض `SettingsView` بطاقة **Second package manager settings** فقط عندما تكون القائمة غير فارغة؛ وتفتح البطاقة `SecondManagersView`، ويفتح الصف `SecondManagerPage` الفارغة، وBack يعود صفحة المدير ← القائمة ← الإعدادات ← الرئيسية. ويُحفظ عنوان الصفحة في `second-manager-title`.
+- **المديرون الثانويون:** يملأ `State::new` النموذج `second-managers` من `second_package_manager_infos()`. تعرض `SettingsView` بطاقة **Second package manager settings** فقط عندما تكون القائمة غير فارغة؛ وتفتح البطاقة `SecondManagersView`، ويفتح الصف صفحة `SecondManagerPage` الخاصة بذلك المدير، وBack يعود صفحة المدير ← القائمة ← الإعدادات ← الرئيسية. ويُحفظ معرّف المدير وعنوانه في `second-manager-id` / `second-manager-title`. تأتي بطاقات الصفحة من `[UiSettingsNav]` بعد أن يقيّمها `settings_nav.rs`: كل خيار قائمة شروط على الباكند النشط وسجل تثبيت الإضافة الهدف، فيمكن للشرط إخفاء البطاقة أو إظهارها بشارة **Completed** (وعندها لا يفعل الضغط شيئًا) أو تغيير الصفحة التي تفتحها. صفحة Flatpak تعرض **Set up Flatpak**، ويُحلّ إلى `flatpak-setup-id-1` (Arch) أو `flatpak-setup-dnf-id-1` (dnf) أو `flatpak-setup-apt-id-1` (apt)؛ ولا يوجد لها شرط Completed الآن فتبقى قابلة للضغط. الضغط يفتح صفحة الإضافة العادية، وBack يعود إلى صفحة الإعدادات التي فُتحت منها.
 - **الإشعارات في السجل فقط:** المحرك المفقود، أو `TUX_BACKEND` غير الصالح، أو مدير مكتشف بلا محوّل حزم، تُكتب جميعها في السجل (`[ui] …`)؛ ولا يُرسم شريط فوق الصفحة الرئيسية.
 - **إحصاءات التحميل الكسول:** اضبط `TUX_LAZY_STATS=1` لتسجيل العدّادات عند الخروج (أيقونات محمّلة/مطلوبة، حزم مُنشأة، لقطات شاشة، أغلفة، أقسام تصنيف، عمليات). راجع [LAZY_LOADING.md](LAZY_LOADING.md).
 - **التقسيم إلى صفحات:** `Paged` (35 نتيجة بحث أولًا، ثم 20 لكل نقرة؛ و60 للمثبّت، ثم 60).

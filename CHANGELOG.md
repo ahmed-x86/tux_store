@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- **Settings navigation entries are dynamic.** The pages under Settings → Second package manager settings are no longer empty: each card comes from `[UiSettingsNav]`, evaluated at run time by `settings_nav.rs` as a rule list over the active primary backend and the target add-on's install record. A rule decides whether the card is shown or hidden, whether it carries a **Completed** badge, and which setup page it opens; a completed card is inert in both Slint and Rust, so it never navigates. The first entry is **Set up Flatpak** on the Flatpak page, resolving to `flatpak-setup-id-1` on Arch/pacman, `flatpak-setup-dnf-id-1` on dnf or `flatpak-setup-apt-id-1` on apt. It intentionally has no `Completed` rule yet so the setup stays reachable. Clicking opens the add-on's normal page and Back returns to the settings page it came from. `SettingsNavCard` gained the badge and disabled states, and the entries are re-evaluated when a script ends. See `DOCS/UI_LAYER.md`.
+
 ## 1.1.0
 
 - **Secondary package managers replace the old “overlay” layer.** The crate `tux-overlay` is now `tux-second-package-manager`, the ABI module `tux_abi::overlay_engine` is now `tux_abi::second_package_manager` (`SecondPackageManager`, `SecondManagerInfo`, `SecondManagerCapabilities`, `second_package_id`, `split_second_package_id`), and the registry functions are `second_package_manager_registry()` / `second_package_manager_infos()`. Each manager has its own folder (`src/flatpak/`, `src/snap/`) and its own Cargo feature (`second-flatpak`, `second-snap`). `build.sh` gained `--with-second-managers=flatpak,snap` (and the longer `--with-second-package-managers=…` spelling), plus `--enable-flatpak` / `--enable-snap`; `--with-overlays` is kept only as a legacy alias. The host logs the compiled secondary managers at start-up. See `DOCS/ENGINE_FAMILIES.md` and `DOCS/BUILD_CONFIGURATION.md`.

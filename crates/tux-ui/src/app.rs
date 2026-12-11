@@ -298,6 +298,9 @@ fn wire(ui: &MainWindow) {
     ui.on_engine_selected(|key| {
         with_state(|st| st.set_engine(&key));
     });
+    ui.on_second_nav_clicked(|id| {
+        with_state(|st| st.second_nav_clicked(id.as_str()));
+    });
     ui.on_clear_icon_cache(|| {
         with_state(|st| st.clear_icon_cache());
     });

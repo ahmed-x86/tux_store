@@ -2,7 +2,7 @@ import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
 import { AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
          UiInstallState, UiAddon, UiSpecialCase, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
-         UiTaxonomyEntry, UiEngineOption, UiSecondManager } from "types.slint";
+         UiTaxonomyEntry, UiEngineOption, UiSecondManager, UiSettingsNav } from "types.slint";
 import { TabButton } from "components/tab_button.slint";
 import { TopBar } from "components/top_bar.slint";
 import { ConsoleOverlay } from "components/console_overlay.slint";
@@ -25,7 +25,7 @@ import { BrowseView } from "browse_view.slint";
 // Everything Rust needs to name must be re-exported from the main file.
 export { Theme, Strings, AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
          UiInstallState, UiAddon, UiSpecialCase, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
-         UiTaxonomyEntry, UiEngineOption, UiSecondManager }
+         UiTaxonomyEntry, UiEngineOption, UiSecondManager, UiSettingsNav }
 
 export component MainWindow inherits Window {
     title: Strings.app-name;
@@ -107,6 +107,9 @@ export component MainWindow inherits Window {
     in property <[UiEngineOption]> engine-options;
     // Secondary package managers compiled into this build (Flatpak, Snap, …).
     in property <[UiSecondManager]> second-managers;
+    // Navigation cards of their settings pages, already evaluated in Rust.
+    in property <[UiSettingsNav]> second-nav-entries;
+    in-out property <string> second-manager-id;
     in-out property <string> second-manager-title;
 
     // ── package-manager backend capabilities (read-only, set from Rust) ──
@@ -171,6 +174,7 @@ export component MainWindow inherits Window {
     callback theme-changed(bool);
     callback reduce-motion-changed(bool);
     callback clear-icon-cache();
+    callback second-nav-clicked(string);
     callback script-button-clicked(int);
     callback script-option-toggled(int);
     callback script-input-edited(string);
@@ -534,13 +538,17 @@ export component MainWindow inherits Window {
         managers: root.second-managers;
         back-clicked => { root.view = AppView.settings; }
         manager-clicked(id, label) => {
+            root.second-manager-id = id;
             root.second-manager-title = label;
             root.view = AppView.second-page;
         }
     }
 
     if root.view == AppView.second-page : SecondManagerPage {
+        manager-id: root.second-manager-id;
         manager-title: root.second-manager-title;
+        entries: root.second-nav-entries;
+        entry-clicked(id) => { root.second-nav-clicked(id); }
         back-clicked => { root.view = AppView.second-settings; }
     }
 

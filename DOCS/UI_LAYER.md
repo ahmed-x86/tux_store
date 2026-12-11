@@ -21,7 +21,7 @@ The UI is [Slint](https://slint.dev), compiled by `slint-build` from `ui/main.sl
 | `details_view.slint` | `DetailsView` + uninstall dialog |
 | `addons_store.slint` | `AddonsStore` |
 | `settings_view.slint` | `SettingsView` — appearance, engine, secondary managers, storage, about |
-| `second_package_managers_view.slint` | `SecondManagersView` (one row per compiled-in secondary manager) and `SecondManagerPage` (empty per-manager page) |
+| `second_package_managers_view.slint` | `SecondManagersView` (one row per compiled-in secondary manager) and `SecondManagerPage` (that manager's page, listing its setup entries) |
 | `main.slint` | `MainWindow`: navigation, search, tabs, overlays |
 
 ### `components/`
@@ -39,6 +39,7 @@ Shared building blocks replace the original duplication: one `TopBar` (children 
 ```slint
 UiEngineOption   { id, label, description }
 UiSecondManager  { id, label, description }
+UiSettingsNav    { id, manager, title, subtitle, completed, enabled }
 UiPackage        { name, pretty-name, repo, version, description, installed, installed-version, update-available, icon: image, is-same-name }
 UiSection        { title, packages: [UiPackage] }
 UiPackageDetails { app-size-str, dependencies, installed-deps-size-str, new-deps-size-str,
@@ -71,7 +72,7 @@ All sizes arrive pre-formatted and all proportions pre-computed (`convert.rs`): 
 - **Icons are viewport-driven:** `request_icons` publishes one `IconRequested` per package ever; `on_icon` loads the file once, caches the `Image`, and patches every model row with that name. Grids and shelves report their visible index range through `*-icons-needed` callbacks (Home sends its shelf row too), and side-menu rows report their own icon key through `browse-icon-needed`. Nothing off screen is requested. After the cache is cleared, `icon-refresh-tick` makes the visible cards ask again.
 - **Taxonomy on demand:** the UI no longer sends `TaxonomyRequested` at start-up. `request_taxonomy(kind)` sends `TaxonomySectionRequested` the first time a side-menu page opens and caches each `kind` separately; changing engine or a finished operation clears that cache.
 - **Covers on demand:** `CoversReady` lists covers from disk (remote ones with no pictures yet). `show_cover` decodes only the visible cover; if it has no local pictures it publishes `CoverImagesRequested` and `on_cover_images` merges the answer.
-- **Secondary package managers:** `State::new` fills `second-managers` from `second_package_manager_infos()`. `SettingsView` renders the **Second package manager settings** card only while that list is non-empty; the card opens `SecondManagersView`, a row opens the empty `SecondManagerPage`, and Back walks page → list → Settings → Home. The manager title used by the empty page is held in `second-manager-title`.
+- **Secondary package managers:** `State::new` fills `second-managers` from `second_package_manager_infos()`. `SettingsView` renders the **Second package manager settings** card only while that list is non-empty; the card opens `SecondManagersView`, a row opens that manager's `SecondManagerPage`, and Back walks page → list → Settings → Home. The manager id/title are held in `second-manager-id` / `second-manager-title`. The page's cards come from `[UiSettingsNav]`, already evaluated by `settings_nav.rs`: each entry is a rule list over the active backend and the target add-on's install record, so a rule can hide the card, show it with a **Completed** badge (then clicking does nothing), or point it at a different setup page. The Flatpak page ships **Set up Flatpak**, which resolves to `flatpak-setup-id-1` (Arch), `flatpak-setup-dnf-id-1` (dnf) or `flatpak-setup-apt-id-1` (apt); it has no Completed rule yet so it stays clickable. Clicking opens that add-on's normal page, and Back returns to the settings page the entry was opened from.
 - **Notices are log-only:** missing engines, invalid `TUX_BACKEND` overrides and detected managers without an adapter are written to the log (`[ui] …`); no banner is drawn above Home.
 - **Lazy stats:** set `TUX_LAZY_STATS=1` to log counters on exit (icons loaded/requested, packages materialized, screenshots, covers, taxonomy sections, operations). See [LAZY_LOADING.md](LAZY_LOADING.md).
 - **Pagination:** `Paged` (35 search results first, then 20 per click; installed 60, then 60).

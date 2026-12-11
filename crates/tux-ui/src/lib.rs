@@ -12,6 +12,7 @@ mod console;
 mod convert;
 mod links;
 mod picker;
+mod settings_nav;
 mod state;
 
 use tux_abi::{Bus, Message, Module};

@@ -11,7 +11,7 @@ use crate::convert;
 use crate::{
     AppView, MainWindow, OpKind, OpPhase, Strings, UiDowngrade, UiEngineOption, UiFeaturedItem,
     UiInstallState, UiPackage, UiPackageDetails, UiScriptInfo, UiScriptOption, UiSecondManager,
-    UiSection, UiTaxonomyEntry,
+    UiSection, UiSettingsNav, UiTaxonomyEntry,
 };
 use slint::{ComponentHandle, Image, Model, ModelRc, VecModel, Weak};
 use std::cell::RefCell;
@@ -385,6 +385,9 @@ pub struct State {
     notices: Vec<String>,
     /// Secondary package managers compiled into this build (Settings section).
     second_managers: Vec<UiSecondManager>,
+    /// Navigation cards of their settings pages, with every condition already
+    /// evaluated for this machine (see [`crate::settings_nav`]).
+    second_nav: Vec<crate::settings_nav::ResolvedEntry>,
 
     icons: IconLru,
     icon_requested: HashSet<String>,
@@ -574,14 +577,17 @@ impl State {
             }
         }
         let ui_meta = detected_engine.ui_metadata();
-        let second_managers = tux_prime_package_manager::second_package_manager_infos()
-            .into_iter()
+        let manager_infos = tux_prime_package_manager::second_package_manager_infos();
+        let second_managers = manager_infos
+            .iter()
             .map(|m| UiSecondManager {
-                id: m.id.into(),
-                label: m.label.into(),
-                description: m.description.into(),
+                id: m.id.as_str().into(),
+                label: m.label.as_str().into(),
+                description: m.description.as_str().into(),
             })
             .collect();
+        let manager_ids: Vec<String> = manager_infos.iter().map(|m| m.id.clone()).collect();
+        let second_nav = crate::settings_nav::resolve_entries(detected_engine.kind(), &manager_ids);
         State {
             ui,
             bus,
@@ -591,6 +597,7 @@ impl State {
             backend,
             notices,
             second_managers,
+            second_nav,
             icons: IconLru::default(),
             icon_requested: HashSet::new(),
             visible_ranges: HashMap::new(),
@@ -675,6 +682,7 @@ impl State {
         ui.set_second_managers(ModelRc::from(Rc::new(VecModel::from(
             self.second_managers.clone(),
         ))));
+        ui.set_second_nav_entries(self.nav_model());
         ui.set_engine(self.active_engine_id.as_str().into());
         let opts: Vec<UiEngineOption> = self
             .engine_options
@@ -1719,6 +1727,9 @@ impl State {
                 _ => {}
             }
         }
+        // The script may have written or removed an install record that a
+        // settings-navigation condition reads.
+        self.refresh_second_nav();
     }
 
     /// A card was clicked: packages and scripts both open their own page.
@@ -2468,6 +2479,61 @@ impl State {
         }
     }
 
+    /// The settings-navigation cards as Slint rows.
+    fn nav_model(&self) -> ModelRc<UiSettingsNav> {
+        let rows: Vec<UiSettingsNav> = self
+            .second_nav
+            .iter()
+            .map(|entry| UiSettingsNav {
+                id: entry.id.into(),
+                manager: entry.manager.into(),
+                title: entry.title.as_str().into(),
+                subtitle: entry.subtitle.as_str().into(),
+                completed: entry.completed,
+                enabled: entry.enabled,
+            })
+            .collect();
+        ModelRc::from(Rc::new(VecModel::from(rows)))
+    }
+
+    /// Re-evaluate the navigation cards: an add-on's install record may have
+    /// changed since the page was built (a `Completed` rule depends on it).
+    fn refresh_second_nav(&mut self) {
+        let manager_ids: Vec<String> = self
+            .second_managers
+            .iter()
+            .map(|manager| manager.id.to_string())
+            .collect();
+        self.second_nav =
+            crate::settings_nav::resolve_entries(self.backend.kind, &manager_ids);
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_second_nav_entries(self.nav_model());
+        }
+    }
+
+    /// A navigation card on a secondary manager's settings page was clicked.
+    /// The card's conditions were evaluated when the page was built: hidden
+    /// cards never reach here, and a completed card is inert on purpose.
+    pub fn second_nav_clicked(&mut self, id: &str) {
+        let target = self
+            .second_nav
+            .iter()
+            .find(|entry| entry.id == id)
+            .and_then(|entry| {
+                (entry.enabled && !entry.completed)
+                    .then(|| entry.target.clone())
+                    .flatten()
+            });
+        let Some(target) = target else { return };
+        let Some(script) = tux_abi::script::load_all_for_cached(self.backend.kind)
+            .into_iter()
+            .find(|loaded| loaded.script.id == target)
+        else {
+            return;
+        };
+        self.open_package(script.script.package(), false);
+    }
+
     /// The Engine setting changed: persist it, tell the backends, and refresh
     /// everything that was answered by the old engine.
     pub fn set_engine(&mut self, key: &str) {
@@ -2780,8 +2846,9 @@ impl State {
                 }
             } else {
                 self.history.clear();
-                // Opened from the side menu: Back returns to that page.
-                self.return_view = (ui.get_view() == AppView::Browse).then_some(AppView::Browse);
+                // Opened from the side menu or the settings pages: Back
+                // returns to that page.
+                self.return_view = Some(ui.get_view());
             }
         }
 

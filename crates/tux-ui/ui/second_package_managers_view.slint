@@ -1,5 +1,5 @@
 import { Strings } from "strings.slint";
-import { UiSecondManager } from "types.slint";
+import { UiSecondManager, UiSettingsNav } from "types.slint";
 import { SettingsPageShell, SettingsNavCard } from "components/settings_kit.slint";
 
 // Settings > Second package manager settings: one wide row per compiled-in
@@ -18,10 +18,24 @@ export component SecondManagersView inherits SettingsPageShell {
     }
 }
 
-// One manager's own settings page. Intentionally empty for now: the real
-// settings are added later, one manager at a time.
+// One manager's own settings page. The entries are evaluated in Rust: each
+// card can be hidden, marked completed (then it does nothing), or lead to a
+// different setup page depending on the conditions.
 export component SecondManagerPage inherits SettingsPageShell {
+    in property <string> manager-id;
     in property <string> manager-title;
+    in property <[UiSettingsNav]> entries;
+    callback entry-clicked(string);
+
     page-title: root.manager-title;
     page-subtitle: "";
+
+    for entry in root.entries : SettingsNavCard {
+        visible: entry.manager == root.manager-id;
+        title: entry.title;
+        subtitle: entry.subtitle;
+        completed: entry.completed;
+        enabled: entry.enabled;
+        clicked => { root.entry-clicked(entry.id); }
+    }
 }

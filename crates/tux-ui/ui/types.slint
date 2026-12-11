@@ -18,6 +18,18 @@ export struct UiSecondManager {
     description: string,
 }
 
+// One navigation card under a secondary manager's settings page. The Rust
+// side evaluates the entry's conditions (backend, completed install record)
+// and sends only the result: what to draw and whether it can be clicked.
+export struct UiSettingsNav {
+    id: string,
+    manager: string,     // the UiSecondManager this card belongs to
+    title: string,
+    subtitle: string,
+    completed: bool,     // draw the "Completed" badge
+    enabled: bool,       // false = clicking does nothing
+}
+
 export struct UiPackage {
     name: string,
     pretty-name: string,
