@@ -34,6 +34,8 @@ component ChoiceButton inherits Rectangle {
 export component SettingsView inherits SettingsPageShell {
     in property <string> app-version;
     in property <string> cache-status;
+    // "" = all sections; otherwise only the named one is shown.
+    in property <string> section;
     in property <string> engine;
     in property <[UiEngineOption]> engine-options;
     in property <bool> engine-enabled: true;
@@ -50,6 +52,7 @@ export component SettingsView inherits SettingsPageShell {
     page-subtitle: Strings.settings-subtitle;
 
     VerticalLayout {
+        visible: root.section == "" || root.section == "appearance";
         spacing: 12px;
         SettingsSectionLabel { text: Strings.settings-appearance; }
         SettingsCard {
@@ -85,6 +88,7 @@ export component SettingsView inherits SettingsPageShell {
     }
 
     VerticalLayout {
+        visible: root.section == "" || root.section == "engine";
         spacing: 12px;
         SettingsSectionLabel { text: Strings.settings-engine-section; }
         SettingsCard {
@@ -116,7 +120,7 @@ export component SettingsView inherits SettingsPageShell {
 
     // Only shown when at least one secondary package manager was compiled in
     // (`--with-second-managers=flatpak,snap`): its subpages are empty for now.
-    if root.second-managers.length > 0 : VerticalLayout {
+    if root.second-managers.length > 0 && (root.section == "" || root.section == "second") : VerticalLayout {
         spacing: 12px;
         SettingsSectionLabel { text: Strings.settings-second-section; }
         SettingsNavCard {
@@ -127,6 +131,7 @@ export component SettingsView inherits SettingsPageShell {
     }
 
     VerticalLayout {
+        visible: root.section == "" || root.section == "storage";
         spacing: 12px;
         SettingsSectionLabel { text: Strings.settings-storage; }
         SettingsCard {
@@ -139,6 +144,7 @@ export component SettingsView inherits SettingsPageShell {
     }
 
     VerticalLayout {
+        visible: root.section == "" || root.section == "about";
         spacing: 12px;
         SettingsSectionLabel { text: Strings.settings-about; }
         SettingsCard {

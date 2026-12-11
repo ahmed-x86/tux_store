@@ -104,6 +104,9 @@ export component MainWindow inherits Window {
     in property <string> app-version;
     in property <string> cache-status;
     in-out property <string> engine;
+    // "" shows every section; a name (appearance, engine, storage, about,
+    // second) shows only that section after a `-open-page settings` deep link.
+    in-out property <string> settings-section;
     in property <[UiEngineOption]> engine-options;
     // Secondary package managers compiled into this build (Flatpak, Snap, …).
     in property <[UiSecondManager]> second-managers;
@@ -520,6 +523,7 @@ export component MainWindow inherits Window {
     if root.view == AppView.settings : SettingsView {
         app-version: root.app-version;
         cache-status: root.cache-status;
+        section: root.settings-section;
         engine: root.engine;
         engine-options: root.engine-options;
         engine-enabled: root.engine-enabled;
@@ -722,7 +726,11 @@ export component MainWindow inherits Window {
                     icon: @image-url("settings.svg");
                     accent: Theme.overlay1;
                     active: root.view == AppView.settings;
-                    clicked => { root.menu-open = false; root.view = AppView.settings; }
+                    clicked => {
+                        root.menu-open = false;
+                        root.settings-section = "";
+                        root.view = AppView.settings;
+                    }
                 }
                 Text {
                     text: Strings.app-name + " " + root.app-version;

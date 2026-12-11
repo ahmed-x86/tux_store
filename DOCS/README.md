@@ -30,6 +30,7 @@ what you are changing. A full Arabic translation of every page lives in
 | [UI_LAYER.md](UI_LAYER.md) | Slint components and UI state |
 | [LAZY_LOADING.md](LAZY_LOADING.md) | what loads when: viewport icons, paged lists, on-demand screenshots/covers/taxonomy |
 | [MEMORY_GOVERNOR.md](MEMORY_GOVERNOR.md) ([عربي](../DOCS_AR/MEMORY_GOVERNOR.md)) | RSS budget and the caches shed under memory pressure |
+| [OPEN_CLI.md](OPEN_CLI.md) | `-open-page` deep links, plus headless `--settings` / `--set` / `--clear-cache` commands |
 | [Tab_Navigation.md](Tab_Navigation.md) | Home / Updates / Installed tabs |
 | [Home_Page_Categorization.md](Home_Page_Categorization.md) | data-driven Home shelves |
 | [SCREENSHOTS.md](SCREENSHOTS.md) | screenshot slider and `data/pacman/screenshots/` |

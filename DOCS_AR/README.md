@@ -30,6 +30,7 @@
 | الوثيقة | ماذا تشرح |
 |---|---|
 | [UI_LAYER.md](UI_LAYER.md) | مكونات Slint وحالة الواجهة، بما فيها صفحة إعدادات المديرين الثانويين |
+| [OPEN_CLI.md](OPEN_CLI.md) | روابط `-open-page` العميقة، وأوامر `--settings` / `--set` / `--clear-cache` بلا واجهة |
 | [LAZY_LOADING.md](LAZY_LOADING.md) | ما يُحمّل ومتى: أيقونات المنظور، والقوائم المقسّمة، ولقطات الشاشة والأغلفة والتصنيف عند الطلب |
 | [MEMORY_GOVERNOR.md](MEMORY_GOVERNOR.md) | ميزانية الذاكرة (RSS) وأي المخابئ تُفرَّغ تحت الضغط |
 | [Tab_Navigation.md](Tab_Navigation.md) | تبويبات الرئيسية / التحديثات / المثبّت |

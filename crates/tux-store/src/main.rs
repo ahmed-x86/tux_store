@@ -7,6 +7,7 @@
 
 mod hub;
 mod loader;
+mod settings_cli;
 
 use hub::Hub;
 use std::process::ExitCode;
@@ -24,15 +25,21 @@ fn log_level_from_env() -> u32 {
 }
 
 fn main() -> ExitCode {
-    let arg = std::env::args().nth(1).unwrap_or_default();
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let arg = args.first().cloned().unwrap_or_default();
     if arg == "--version" || arg == "-V" {
         println!("tux-store {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
+    // Settings commands are intentionally answered before any module is
+    // loaded: no window, no bus, no package-manager probe needs to succeed.
+    if settings_cli::is_requested(&args) {
+        return settings_cli::run(&args);
+    }
     if arg == "--check-script" || arg.starts_with("--check-script=") {
         let file = match arg.strip_prefix("--check-script=") {
             Some(f) => f.to_string(),
-            None => std::env::args().nth(2).unwrap_or_default(),
+            None => args.get(1).cloned().unwrap_or_default(),
         };
         if file.is_empty() {
             eprintln!("usage: tux-store --check-script FILE.json");
@@ -66,14 +73,13 @@ fn main() -> ExitCode {
     }
     if arg == "--help" || arg == "-h" {
         println!(
-            "tux-store {}\n\nUSAGE:\n  tux-store                   start the store\n  tux-store openpackage NAME  open a package page directly
-  tux-store openpkgfile FILE  open a local package file (.pkg.tar.*, .rpm, .deb)\n  tux-store --dump-taxonomy   print every repository, group and category as JSON\n  tux-store --check-script FILE.json  validate an add-on script and explain problems\n\nENVIRONMENT:\n  TUX_LOG=error|warn|info|debug|trace   log level (default info)\n  TUX_MODULE_DIR=DIR                    where to look for libtux_*.so\n  TUX_DATA_DIR=DIR                      data root (holds pacman/ or a legacy categories.json)",
+            "tux-store {}\n\nUSAGE:\n  tux-store                              start the store\n  tux-store -open-page PAGE [ARG]        open a page directly (see DOCS/OPEN_CLI.md)\n  tux-store openpackage NAME             open a package page directly\n  tux-store openpkgfile FILE             open a local package file (.pkg.tar.*, .rpm, .deb)\n  tux-store --settings [--json]          print settings and cache size without opening a window\n  tux-store --get KEY                    print one setting\n  tux-store --set KEY VALUE              change a setting\n  tux-store --clear-cache                delete the thumbnail cache\n  tux-store --reset-settings             restore the default settings\n  tux-store --dump-taxonomy              print every repository, group and category as JSON\n  tux-store --check-script FILE.json     validate an add-on script and explain problems\n\nOPEN-PAGE PAGES:\n  search QUERY        package NAME        addon ID|TITLE     package-addons NAME\n  categories          category ID|TITLE   groups             group ID|TITLE\n  repos               repo ID|NAME        updates            installed\n  settings [SECTION]  second-settings [MANAGER]\n\nSETTINGS KEYS:\n  theme dark|light    reduce-motion on|off    engine ID|LABEL|auto\n  files: ~/.config/tux-store/config.json and ~/.cache/tux-store\n\nENVIRONMENT:\n  TUX_LOG=error|warn|info|debug|trace   log level (default info)\n  TUX_MODULE_DIR=DIR                    where to look for libtux_*.so\n  TUX_DATA_DIR=DIR                      data root (holds pacman/ or a legacy categories.json)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
     }
     if arg == tux_prime_package_manager::HELPER_FLAG {
-        let json = std::env::args().nth(2).unwrap_or_default();
+        let json = args.get(1).cloned().unwrap_or_default();
         if json.is_empty() {
             eprintln!("usage: tux-store {} JSON", tux_prime_package_manager::HELPER_FLAG);
             return ExitCode::FAILURE;

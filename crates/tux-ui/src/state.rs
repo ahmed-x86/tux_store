@@ -368,6 +368,58 @@ impl BrowseSection {
     }
 }
 
+/// How well a CLI name matches one taxonomy row. Exact ids win, then exact
+/// titles, then prefixes and finally substrings. A collapsed family scores
+/// lower than a real group with the same name, so `group gnome` opens the
+/// group itself instead of only expanding the GNOME family.
+fn taxonomy_match_score(entry: &TaxonomyEntry, needle: &str) -> Option<i32> {
+    let needle = needle.trim().to_ascii_lowercase();
+    if needle.is_empty() {
+        return None;
+    }
+    let id = entry.id.to_ascii_lowercase();
+    let title = entry.title.to_ascii_lowercase();
+    let score = if id == needle {
+        100
+    } else if title == needle {
+        95
+    } else if id.starts_with(&needle) {
+        80
+    } else if title.starts_with(&needle) {
+        75
+    } else if id.contains(&needle) {
+        60
+    } else if title.contains(&needle) {
+        55
+    } else {
+        return None;
+    };
+    Some(if entry.expandable { score - 20 } else { score })
+}
+
+/// Best row for a CLI name: highest score, then the shallowest row.
+fn select_taxonomy_entry<'a>(
+    entries: &'a [TaxonomyEntry],
+    target: &str,
+) -> Option<&'a TaxonomyEntry> {
+    let mut best: Option<(i32, &TaxonomyEntry)> = None;
+    for entry in entries {
+        let Some(score) = taxonomy_match_score(entry, target) else {
+            continue;
+        };
+        let better = match best {
+            None => true,
+            Some((best_score, best_entry)) => {
+                score > best_score || (score == best_score && entry.depth < best_entry.depth)
+            }
+        };
+        if better {
+            best = Some((score, entry));
+        }
+    }
+    best.map(|(_, entry)| entry)
+}
+
 /// The entry whose packages are open inside the browse page.
 type BrowseTarget = (TaxonomyKind, String);
 
@@ -452,6 +504,9 @@ pub struct State {
     last_details: PackageDetails,
     /// Canonical path of the local package file on the details page, if any.
     local_file: Option<String>,
+    /// CLI deep link: once this package's page is open, continue to its
+    /// add-ons list (`-open-page package-addons NAME`).
+    pending_addons: Option<String>,
 
     // ── side menu ──
     /// Each section is fetched only when its page is opened.
@@ -469,6 +524,9 @@ pub struct State {
     browse_pkg_filter: i32,
     browse_pkg_type_filter: i32,
     browse_paged: Paged,
+    /// CLI deep link: a Categories / Groups / Repositories row to open once
+    /// that section's taxonomy arrives.
+    pending_browse: Option<(BrowseSection, String)>,
 
     console: ConsoleBuffer,
     console_dirty: bool,
@@ -634,6 +692,7 @@ impl State {
             return_view: None,
             last_details: PackageDetails::default(),
             local_file: None,
+            pending_addons: None,
             taxonomy_sections: HashMap::new(),
             taxonomy_pending: HashSet::new(),
             browse_section: BrowseSection::Categories,
@@ -646,6 +705,7 @@ impl State {
             browse_pkg_filter: 0,
             browse_pkg_type_filter: 0,
             browse_paged: Paged::default(),
+            pending_browse: None,
             console: ConsoleBuffer::default(),
             console_dirty: false,
             script_seq: 0,
@@ -907,6 +967,7 @@ impl State {
             ui.set_current_special_case(convert::special(special));
         }
         self.last_details = details;
+        self.apply_pending_addons(&name);
     }
 
     /// The engine's exact row for the open page. While the same package is on
@@ -923,11 +984,15 @@ impl State {
             .ui
             .upgrade()
             .is_some_and(|ui| matches!(ui.get_view(), AppView::Details | AppView::Addons));
+        let name = package.name.clone();
         if same && in_package_view {
             self.apply_backend_package(&package);
         } else if !page_refresh {
             self.open_package(package, false);
         }
+        // The add-ons list only needs the package page to be the current one;
+        // DetailsReady may arrive before or after this answer.
+        self.apply_pending_addons(&name);
     }
 
     /// Metadata of the local file arrived. A placeholder page was shown while
@@ -1338,10 +1403,18 @@ impl State {
             ui.set_browse_status(status.into());
             ui.set_browse_loading(false);
         }
+        self.try_open_pending_browse();
     }
 
     /// A drawer row was chosen: show that section, starting at its list.
     pub fn open_browse(&mut self, section: i32) {
+        // A manual visit always wins over an unfinished CLI deep link.
+        self.pending_browse = None;
+        self.show_browse(section);
+    }
+
+    /// Show one side-menu section without touching a pending CLI target.
+    fn show_browse(&mut self, section: i32) {
         let next = BrowseSection::from_int(section);
         if self.browse_section != next {
             self.browse_open = None;
@@ -1364,8 +1437,68 @@ impl State {
         self.request_taxonomy(next.kind());
     }
 
+    /// CLI: open a section, then the row matching `target` as soon as its
+    /// taxonomy arrives. An empty target just opens the section list.
+    pub fn open_browse_target(&mut self, section: i32, target: &str) {
+        let target = target.trim();
+        self.pending_browse = if target.is_empty() {
+            None
+        } else {
+            Some((BrowseSection::from_int(section), target.to_string()))
+        };
+        self.show_browse(section);
+        self.try_open_pending_browse();
+    }
+
+    /// Open the row a CLI deep link is waiting for, once its data is here.
+    fn try_open_pending_browse(&mut self) {
+        let Some((section, target)) = self.pending_browse.clone() else {
+            return;
+        };
+        if self.browse_section != section || !self.taxonomy_sections.contains_key(&section.kind())
+        {
+            return;
+        }
+        let Some(found) = select_taxonomy_entry(&self.browse_all, &target).cloned() else {
+            log::warn!(
+                "[ui] no {} matches {:?}",
+                section.title().to_ascii_lowercase(),
+                target
+            );
+            self.pending_browse = None;
+            return;
+        };
+        // Clear before rebuilding/opening so nothing can run this twice.
+        self.pending_browse = None;
+        let mut found = found;
+        if found.expandable {
+            // A family row only expands: open its base group (same id), or
+            // the first member when the family has no base group.
+            self.expanded.insert(found.id.clone());
+            self.rebuild_browse();
+            let child = self
+                .browse_all
+                .iter()
+                .find(|e| e.parent == found.id && e.id == found.id)
+                .or_else(|| self.browse_all.iter().find(|e| e.parent == found.id))
+                .cloned();
+            let Some(child) = child else {
+                log::warn!("[ui] family {:?} has no member groups", found.id);
+                return;
+            };
+            found = child;
+        } else if !found.parent.is_empty() {
+            // Member groups of a collapsed family are not drawn until their
+            // family is expanded; expand it first.
+            self.expanded.insert(found.parent.clone());
+            self.rebuild_browse();
+        }
+        self.open_browse_entry(found);
+    }
+
     /// A row of the browse page was clicked.
     pub fn browse_entry_clicked(&mut self, entry: crate::UiTaxonomyEntry) {
+        self.pending_browse = None;
         let id = entry.id.to_string();
         // Families expand in place; their member groups then open normally.
         if entry.expandable {
@@ -1378,7 +1511,13 @@ impl State {
         let Some(found) = self.browse_all.iter().find(|e| e.id == id).cloned() else {
             return;
         };
+        self.open_browse_entry(found);
+    }
+
+    /// Show the packages of one already-resolved taxonomy row.
+    fn open_browse_entry(&mut self, found: TaxonomyEntry) {
         let kind = self.browse_section.kind();
+        let id = found.id.clone();
         self.browse_open = Some((kind, id.clone()));
         self.browse_all_packages.clear();
         self.browse_pkg_filter = 0;
@@ -1398,6 +1537,7 @@ impl State {
 
     /// Back of the browse page: close the open entry, then the page itself.
     pub fn browse_back(&mut self) {
+        self.pending_browse = None;
         if self.browse_open.take().is_some() {
             self.browse_all_packages.clear();
             self.browse_pkg_filter = 0;
@@ -1435,11 +1575,136 @@ impl State {
     /// "Home" in the drawer.
     pub fn menu_home(&mut self) {
         self.return_view = None;
+        self.pending_browse = None;
+        self.pending_addons = None;
         self.start_search("");
         self.request_home();
         if let Some(ui) = self.ui.upgrade() {
             ui.set_view(AppView::Main);
         }
+    }
+
+    // ───────────────────── CLI deep links (-open-page) ─────────────────────
+
+    /// CLI: show Home (the search box empty).
+    pub fn open_home_page(&mut self) {
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_view(AppView::Main);
+            ui.set_active_tab(0);
+            ui.set_search_query("".into());
+            ui.set_menu_open(false);
+            ui.set_settings_section("".into());
+        }
+        self.menu_home();
+    }
+
+    /// CLI: put `query` in the search box and show the results grid.
+    pub fn open_search_page(&mut self, query: &str) {
+        self.pending_browse = None;
+        self.pending_addons = None;
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_view(AppView::Main);
+            ui.set_active_tab(0);
+            ui.set_search_query(query.into());
+            ui.set_menu_open(false);
+            ui.set_settings_section("".into());
+        }
+        self.start_search(query);
+    }
+
+    /// CLI: the Updates tab, with a fresh check.
+    pub fn open_updates_page(&mut self) {
+        self.pending_browse = None;
+        self.pending_addons = None;
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_view(AppView::Main);
+            ui.set_active_tab(1);
+            ui.set_menu_open(false);
+            ui.set_settings_section("".into());
+        }
+        self.tab_changed(1);
+    }
+
+    /// CLI: the Installed tab, with a fresh list.
+    pub fn open_installed_page(&mut self) {
+        self.pending_browse = None;
+        self.pending_addons = None;
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_view(AppView::Main);
+            ui.set_active_tab(2);
+            ui.set_menu_open(false);
+            ui.set_settings_section("".into());
+        }
+        self.tab_changed(2);
+    }
+
+    /// CLI: Settings, optionally filtered to one section. A secondary
+    /// manager id/name opens that manager's page, and `second` opens the
+    /// manager list.
+    pub fn open_settings_page(&mut self, section: &str) {
+        let section = section.trim();
+        if matches!(
+            section.to_ascii_lowercase().as_str(),
+            "second" | "second-package-managers" | "second-managers" | "managers"
+        ) {
+            self.open_second_settings_page(None);
+            return;
+        }
+        if !section.is_empty() {
+            let manager = self
+                .second_managers
+                .iter()
+                .find(|manager| {
+                    manager.id.eq_ignore_ascii_case(section)
+                        || manager.label.eq_ignore_ascii_case(section)
+                })
+                .map(|manager| manager.id.clone());
+            if let Some(manager) = manager {
+                self.open_second_settings_page(Some(&manager));
+                return;
+            }
+        }
+        let section = match section.to_ascii_lowercase().as_str() {
+            "appearance" | "theme" | "look" => "appearance",
+            "engine" | "backends" | "backend" => "engine",
+            "storage" | "cache" => "storage",
+            "about" | "version" => "about",
+            "" => "",
+            other => {
+                log::warn!("[ui] unknown settings section {other:?}; showing every section");
+                ""
+            }
+        };
+        self.pending_browse = None;
+        self.pending_addons = None;
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_settings_section(section.into());
+            ui.set_view(AppView::Settings);
+            ui.set_menu_open(false);
+        }
+    }
+
+    /// CLI: the second-package-manager list, or one manager's own page.
+    pub fn open_second_settings_page(&mut self, manager: Option<&str>) {
+        self.pending_browse = None;
+        self.pending_addons = None;
+        let Some(ui) = self.ui.upgrade() else { return };
+        ui.set_menu_open(false);
+        ui.set_settings_section("".into());
+        if let Some(manager) = manager.map(str::trim).filter(|m| !m.is_empty()) {
+            let found = self.second_managers.iter().find(|entry| {
+                entry.id.eq_ignore_ascii_case(manager)
+                    || entry.label.eq_ignore_ascii_case(manager)
+            });
+            if let Some(entry) = found {
+                ui.set_second_manager_id(entry.id.clone());
+                ui.set_second_manager_title(entry.label.clone());
+                ui.set_view(AppView::SecondPage);
+                return;
+            }
+            log::warn!("[ui] no compiled secondary package manager matches {manager:?}");
+        }
+        ui.set_view(AppView::SecondSettings);
     }
 
     fn on_icon(&mut self, name: String, path: String) {
@@ -2594,6 +2859,55 @@ impl State {
         self.bus.publish(&Message::ExactRequested { name });
     }
 
+    /// CLI: open one add-on ("script") package by id, title or package name.
+    pub fn open_addon_page(&mut self, target: &str) {
+        let target = target.trim();
+        if target.is_empty() {
+            return;
+        }
+        let lower = target.to_ascii_lowercase();
+        let scripts = tux_abi::script::load_all_for_cached(self.backend.kind);
+        let found = scripts
+            .iter()
+            .find(|loaded| loaded.script.id.eq_ignore_ascii_case(target))
+            .or_else(|| {
+                scripts
+                    .iter()
+                    .find(|loaded| loaded.script.title.eq_ignore_ascii_case(target))
+            })
+            .or_else(|| {
+                scripts
+                    .iter()
+                    .find(|loaded| loaded.script.id.to_ascii_lowercase().starts_with(&lower))
+            })
+            .or_else(|| {
+                scripts.iter().find(|loaded| {
+                    loaded.script.title.to_ascii_lowercase().contains(&lower)
+                })
+            });
+        if let Some(loaded) = found {
+            self.open_package(loaded.script.package(), false);
+        } else {
+            log::warn!("[ui] no add-on matches {target:?}");
+            // A package id may still name a normal package page.
+            self.open_by_name(target.to_string());
+        }
+    }
+
+    /// CLI: open a package page, then continue to its add-ons list.
+    pub fn open_package_addons_page(&mut self, name: &str) {
+        let name = name.trim();
+        if name.is_empty() {
+            return;
+        }
+        if !self.backend.supports(Feature::Details) || !self.backend.supports(Feature::Addons) {
+            log::warn!("[ui] package add-ons are not supported by this backend");
+            return;
+        }
+        self.pending_addons = Some(name.to_string());
+        self.open_by_name(name.to_string());
+    }
+
     /// CLI / file-manager entry point. Canonicalise and validate before any
     /// request reaches a backend; a bad argument still gets an error page.
     pub fn open_local_file_arg(&mut self, arg: &str) {
@@ -2968,6 +3282,27 @@ impl State {
         }
         self.open_package(next, true);
         self.sync_nav();
+    }
+
+    /// Finish a `package-addons` deep link: the package page is now current,
+    /// so show the same list the "View all" button opens.
+    fn apply_pending_addons(&mut self, name: &str) {
+        if self.pending_addons.as_deref() != Some(name) {
+            return;
+        }
+        if self.current.as_ref().map(|p| p.name.as_str()) != Some(name) {
+            return;
+        }
+        if !self.backend.supports(Feature::Addons) {
+            log::warn!("[ui] add-on packages are not supported by this backend");
+            self.pending_addons = None;
+            return;
+        }
+        self.pending_addons = None;
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_view(AppView::Addons);
+        }
+        self.show_addons();
     }
 
     pub fn show_addons(&mut self) {
@@ -3453,6 +3788,54 @@ mod input_tests {
         assert!(input_valid_now(&rules, true, false, ""), "empty = skipped, no script check needed");
         assert!(!input_valid_now(&rules, false, false, "green"), "filled wrongly is still refused");
         assert!(input_valid_now(&rules, false, false, "blue"));
+    }
+}
+
+#[cfg(test)]
+mod taxonomy_match_tests {
+    use super::{select_taxonomy_entry, TaxonomyEntry};
+
+    fn entry(id: &str, title: &str, depth: u32, expandable: bool, parent: &str) -> TaxonomyEntry {
+        TaxonomyEntry {
+            id: id.into(),
+            title: title.into(),
+            depth,
+            expandable,
+            parent: parent.into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_real_group_wins_over_its_family_wrapper() {
+        let rows = vec![
+            entry("gnome", "GNOME", 0, true, ""),
+            entry("gnome", "gnome", 1, false, "gnome"),
+            entry("gnome-extra", "gnome-extra", 1, false, "gnome"),
+        ];
+        let found = select_taxonomy_entry(&rows, "GNOME").expect("match");
+        assert!(!found.expandable);
+        assert_eq!(found.depth, 1);
+    }
+
+    #[test]
+    fn title_and_id_are_both_matched_case_insensitively() {
+        let rows = vec![entry("addon:artcraft", "ArtCraft", 0, false, "")];
+        assert_eq!(
+            select_taxonomy_entry(&rows, "artcraft").map(|e| e.id.as_str()),
+            Some("addon:artcraft")
+        );
+        assert_eq!(
+            select_taxonomy_entry(&rows, "ArtCraft").map(|e| e.id.as_str()),
+            Some("addon:artcraft")
+        );
+    }
+
+    #[test]
+    fn only_a_family_remains_selectable_when_it_has_no_base_group() {
+        let rows = vec![entry("kf", "KDE Frameworks", 0, true, "")];
+        let found = select_taxonomy_entry(&rows, "KDE Frameworks").expect("match");
+        assert!(found.expandable);
     }
 }
 

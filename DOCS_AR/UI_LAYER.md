@@ -87,7 +87,7 @@ UiDowngrade      { name, repo, local-version, repo-version, checked }
 
 ### `app.rs`
 
-ينشئ النافذة، ويحمّل السمة المحفوظة، ويربط النماذج، وينصّب الحالة، ويوصل الاستدعاءات الراجعة، ويشغّل مؤقّتين ويدير حلقة الأحداث. الكتابة في البحث **مؤجَّلة 250 مللي ثانية**؛ وEnter يبحث فورًا. وتُقرأ `tux-store openpackage <name>` هنا من `std::args()` وتُنشر كـ `ExactRequested`.
+ينشئ النافذة، ويحمّل السمة المحفوظة، ويربط النماذج، وينصّب الحالة، ويوصل الاستدعاءات الراجعة، ويشغّل مؤقّتين ويدير حلقة الأحداث. الكتابة في البحث **مؤجَّلة 250 مللي ثانية**؛ وEnter يبحث فورًا. وتُقرأ `tux-store openpackage <name>` هنا من `std::args()` وتُنشر كـ `ExactRequested`. ويُسلَّم `tux-store -open-page PAGE [ARG]` إلى `cli.rs`، الذي يستدعي نفس دوال `State` التي تستدعيها النقرات؛ انظر [OPEN_CLI.md](OPEN_CLI.md).
 
 ### `console.rs`
 
@@ -95,7 +95,7 @@ UiDowngrade      { name, repo, local-version, repo-version, checked }
 
 ### `config.rs`, `links.rs`
 
-الإعداد هو `~/.config/tux-store/config.json` (`{"dark": true, "engine": ..., "reduce_motion": false}`). يُحقق حقل `engine` مقابل الخيارات التي تعيدها `family_engine_options()` عند بدء التشغيل فلا يظهر `"direct"` أبدًا على الأنظمة غير المبنية على Arch. و`links::package_url(repo, name)` يفوّض إلى `tux_prime_package_manager::detect_engine().package_url(repo, name)`؛ و`links::open` يستخدم `xdg-open` وينتظر الابن.
+الإعداد هو `~/.config/tux-store/config.json` (`{"dark": true, "engine": ..., "reduce_motion": false}`). وصيغة الملف ودوال التحميل/الحفظ هي `tux_abi::config` (هذا الملف يعيد تصديرها فقط) حتى تكتب أوامر `tux-store --set …` بلا واجهة نفس ما تكتبه صفحة الإعدادات بالضبط؛ انظر [OPEN_CLI.md](OPEN_CLI.md). يُحقق حقل `engine` مقابل الخيارات التي تعيدها `family_engine_options()` عند بدء التشغيل فلا يظهر `"direct"` أبدًا على الأنظمة غير المبنية على Arch. و`links::package_url(repo, name)` يفوّض إلى `tux_prime_package_manager::detect_engine().package_url(repo, name)`؛ و`links::open` يستخدم `xdg-open` وينتظر الابن.
 
 ### فصل الواجهة عن الخلفية (`Settings`, `Browse`, `Installed`, `Console`)
 

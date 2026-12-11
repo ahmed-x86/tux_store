@@ -7,6 +7,7 @@
 slint::include_modules!();
 
 mod app;
+mod cli;
 mod config;
 mod console;
 mod convert;

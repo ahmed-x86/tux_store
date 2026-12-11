@@ -52,10 +52,14 @@ pub fn run(bus: Bus) -> Result<(), PlatformError> {
 
     with_state(|st| {
         st.startup();
-        // Deep links: `openpackage NAME`, `openpkgfile PATH`, and a bare
-        // local package file path from the file manager's "Open With".
+        // Deep links: `-open-page PAGE [ARG]`, the legacy `openpackage NAME`
+        // / `openpkgfile PATH`, and a bare local package file path from the
+        // file manager's "Open With".
         let mut args = std::env::args().skip(1);
         match args.next().as_deref() {
+            Some("-open-page" | "--open-page" | "open-page") => {
+                crate::cli::apply(st, args.collect());
+            }
             Some("openpackage") => {
                 if let Some(name) = args.next() {
                     st.open_by_name(name);

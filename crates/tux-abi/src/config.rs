@@ -1,0 +1,98 @@
+//! Tiny persistent user settings (`~/.config/tux-store/config.json`).
+//!
+//! The file belongs to the user, not to a running window: the Settings page
+//! writes it, the headless `tux-store --set …` commands write it, and the UI
+//! reads it once at start-up. Both sides share this module so the format can
+//! never drift apart.
+
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::io;
+use std::path::PathBuf;
+
+use crate::paths;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Config {
+    #[serde(default = "default_dark")]
+    pub dark: bool,
+    #[serde(default)]
+    pub engine: Option<String>,
+    /// Collapse UI animations and stop the Home carousel auto-advancing.
+    #[serde(default)]
+    pub reduce_motion: bool,
+}
+
+fn default_dark() -> bool {
+    true
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            dark: true,
+            engine: None,
+            reduce_motion: false,
+        }
+    }
+}
+
+/// `~/.config/tux-store/config.json` (or `$XDG_CONFIG_HOME/tux-store/…`).
+pub fn file() -> PathBuf {
+    paths::config_dir().join("config.json")
+}
+
+/// The saved settings, or the defaults when the file is missing or invalid.
+pub fn load() -> Config {
+    fs::read_to_string(file())
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+/// Save the settings, reporting failure to the caller (used by the CLI).
+pub fn try_save(cfg: &Config) -> io::Result<()> {
+    let path = file();
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let text = serde_json::to_string_pretty(cfg)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+    fs::write(&path, text)
+}
+
+/// Save the settings, logging (not propagating) a failure. Used by the UI,
+/// where there is no command line to print an error on.
+pub fn save(cfg: &Config) {
+    if let Err(e) = try_save(cfg) {
+        log::warn!("cannot save settings: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Config;
+
+    #[test]
+    fn the_file_format_stays_backwards_compatible() {
+        let old = r#"{"dark":false}"#;
+        let cfg: Config = serde_json::from_str(old).expect("old file");
+        assert!(!cfg.dark);
+        assert_eq!(cfg.engine, None);
+        assert!(!cfg.reduce_motion);
+    }
+
+    #[test]
+    fn unknown_keys_and_round_trips_are_fine() {
+        let text = serde_json::to_string(&Config {
+            dark: false,
+            engine: Some("direct".into()),
+            reduce_motion: true,
+        })
+        .expect("serialize");
+        assert!(text.contains("\"engine\":\"direct\""));
+        let cfg: Config = serde_json::from_str(&text).expect("parse");
+        assert_eq!(cfg.engine.as_deref(), Some("direct"));
+        assert!(cfg.reduce_motion);
+    }
+}
