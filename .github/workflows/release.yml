@@ -12,13 +12,32 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+# ───────────────────────────────────────────────────────────────────────────
+# Build variants (8 build jobs, each one compiles the workspace once):
+#
+#   job     variant                       backends compiled in               file name suffix
+#   ------  ----------------------------  ---------------------------------  ------------------------------
+#   arch    libalpm                       pacman libalpm apt dnf             (none, same name as before)
+#   arch    libalpm + Flatpak/Snap        pacman libalpm apt dnf flatpak snap  -with-flatpak-snap
+#   arch    no libalpm                    pacman apt dnf                     -no-libalpm
+#   arch    no libalpm + Flatpak/Snap     pacman apt dnf flatpak snap        -no-libalpm-with-flatpak-snap
+#   ubuntu  portable (.tar.gz + .deb)     pacman apt dnf (no libalpm)        (none, same name as before)
+#   ubuntu  portable + Flatpak/Snap       pacman apt dnf flatpak snap        -with-flatpak-snap
+#   fedora  portable (.rpm)               pacman apt dnf (no libalpm)        (none, same name as before)
+#   fedora  portable + Flatpak/Snap       pacman apt dnf flatpak snap        -with-flatpak-snap
+#
+# Only this file is changed: the repository's PKGBUILD / build-portable.sh /
+# build-rpm.sh are left as they are. Where a script hard-codes its cargo
+# features, the job patches its CI checkout (never the repository) and fails
+# loudly if the line it expects to patch is no longer there.
+# ───────────────────────────────────────────────────────────────────────────
+
 jobs:
   # ─────────────────────────────────────────────────────────────────────────
-  # Arch container: builds ONLY the .pkg.tar.zst, exactly as before.
-  # Default Cargo features keep the libalpm engine available.
+  # Arch container: builds ONLY the .pkg.tar.zst files (4 variants).
   # ─────────────────────────────────────────────────────────────────────────
   arch:
-    name: Build Arch package in archlinux container
+    name: Arch package (${{ matrix.label }})
     runs-on: ubuntu-latest
     # The "dist" profile (fat LTO + codegen-units=1) is intentionally slow
     # in exchange for the smallest binary, so the old 60-minute budget is
@@ -29,6 +48,30 @@ jobs:
     defaults:
       run:
         shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: libalpm
+            label: "libalpm"
+            backends: "pacman,libalpm,apt,dnf"
+            second: ""
+            suffix: ""
+          - id: libalpm-flatpak-snap
+            label: "libalpm + Flatpak/Snap"
+            backends: "pacman,libalpm,apt,dnf"
+            second: "flatpak,snap"
+            suffix: "-with-flatpak-snap"
+          - id: no-libalpm
+            label: "no libalpm"
+            backends: "pacman,apt,dnf"
+            second: ""
+            suffix: "-no-libalpm"
+          - id: no-libalpm-flatpak-snap
+            label: "no libalpm + Flatpak/Snap"
+            backends: "pacman,apt,dnf"
+            second: "flatpak,snap"
+            suffix: "-no-libalpm-with-flatpak-snap"
 
     steps:
       - name: Install build dependencies
@@ -56,7 +99,7 @@ jobs:
             VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Building Arch package for version $VERSION"
+          echo "Building Arch package ($MATRIX_LABEL) for version $VERSION"
 
           # pkgver may not contain '-' (e.g. tag v1.0.0-rc1 -> 1.0.0_rc1).
           PKGVER="${VERSION//-/_}"
@@ -66,6 +109,43 @@ jobs:
           # line in Cargo.toml is [workspace.package]).
           sed -i "0,/^version = \".*\"/s//version = \"$VERSION\"/" Cargo.toml
           grep -m1 '^version' Cargo.toml
+        env:
+          MATRIX_LABEL: ${{ matrix.label }}
+
+      - name: Select the backends of this variant
+        env:
+          BACKENDS: ${{ matrix.backends }}
+          SECOND: ${{ matrix.second }}
+        run: |
+          # Turn "pacman,apt" (+ "flatpak,snap") into cargo feature flags and
+          # into the list that verify-build.sh must find in the binaries.
+          FEATS=""
+          EXPECT=""
+          IFS=',' read -r -a be <<<"$BACKENDS"
+          for b in "${be[@]}"; do
+            FEATS+="${FEATS:+,}tux-prime-package-manager/$b"
+            EXPECT+="${EXPECT:+,}$b"
+          done
+          if [[ -n "$SECOND" ]]; then
+            IFS=',' read -r -a se <<<"$SECOND"
+            for s in "${se[@]}"; do
+              FEATS+=",tux-prime-package-manager/second-$s"
+              EXPECT+=",$s"
+            done
+          fi
+          echo "EXPECT_BACKENDS=$EXPECT" >> "$GITHUB_ENV"
+          echo "Backends for this build: $EXPECT"
+
+          # packaging/PKGBUILD hard-codes `cargo build --profile dist`
+          # (default features). Patch this CI checkout so makepkg compiles
+          # exactly the selected set; the file in the repository is untouched.
+          sed -i "s|^\(\s*\)cargo build --profile dist\s*\$|\1cargo build --profile dist --workspace --no-default-features --features $FEATS|" packaging/PKGBUILD
+          grep -n 'cargo build' packaging/PKGBUILD
+          if ! grep -qF -- "--features $FEATS" packaging/PKGBUILD; then
+            echo "::error::could not patch the cargo line of packaging/PKGBUILD (did it change?)"
+            exit 1
+          fi
+          chown builder:builder packaging/PKGBUILD
 
       - name: Cache cargo registry and target (incremental builds)
         uses: actions/cache@v4
@@ -74,9 +154,10 @@ jobs:
             /home/builder/.cargo/registry
             /home/builder/.cargo/git
             ${{ github.workspace }}/target
-          key: cargo-arch-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: cargo-arch-${{ matrix.id }}-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            cargo-arch-${{ hashFiles('**/Cargo.lock') }}-
+            cargo-arch-${{ matrix.id }}-${{ hashFiles('**/Cargo.lock') }}-
+            cargo-arch-${{ matrix.id }}-
             cargo-arch-
 
       - name: Hand the restored cache to the builder user
@@ -94,6 +175,21 @@ jobs:
           # slow on purpose — see the timeout above.
           su builder -c "cd '$GITHUB_WORKSPACE/packaging' && \
             RUSTFLAGS='-C link-arg=-fuse-ld=mold' PKGDEST='$GITHUB_WORKSPACE/dist' makepkg --force --nodeps --noconfirm"
+          ls -la dist
+
+      - name: Give the package a variant-specific file name
+        env:
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          # makepkg always writes tux-store-<ver>-<rel>-x86_64.pkg.tar.zst, so
+          # the four variants would collide in the release. pacman -U reads
+          # .PKGINFO, not the file name, so renaming is safe.
+          if [[ -n "$SUFFIX" ]]; then
+            for f in dist/*.pkg.tar.*; do
+              ext=".pkg.tar.${f##*.pkg.tar.}"
+              mv "$f" "${f%"$ext"}${SUFFIX}${ext}"
+            done
+          fi
           ls -la dist
 
       - name: Verify every module library is loadable
@@ -126,20 +222,27 @@ jobs:
           done
           exit $fail
 
+      - name: Verify the build contains exactly the selected backends
+        run: |
+          # Fails if an excluded backend (e.g. libalpm) is linked in, or if a
+          # selected one (e.g. flatpak/snap) is missing from every binary.
+          bash packaging/verify-build.sh --expect="$EXPECT_BACKENDS" target/dist
+
       - name: Upload Arch package
         uses: actions/upload-artifact@v4
         with:
-          name: tux-store-${{ env.VERSION }}-arch
+          name: tux-store-${{ env.VERSION }}-arch-${{ matrix.id }}
           path: dist/*.pkg.tar.*
           if-no-files-found: error
 
   # ─────────────────────────────────────────────────────────────────────────
-  # Fedora container: builds ONLY the .rpm, next to the arch job.
+  # Fedora container: builds ONLY the .rpm, next to the arch job (2 variants).
   # Same flags as the portable build (the `portable` backend bundle: no libalpm);
   # packaging/tux-store.spec produces tux-store-<version>-1.x86_64.rpm.
+  # The "Flatpak/Snap" variant adds the second package managers on top.
   # ─────────────────────────────────────────────────────────────────────────
   fedora:
-    name: Build Fedora RPM in fedora container
+    name: Fedora RPM (${{ matrix.label }})
     runs-on: ubuntu-latest
     timeout-minutes: 180
     container:
@@ -147,6 +250,20 @@ jobs:
     defaults:
       run:
         shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: base
+            label: "portable, no libalpm"
+            second: ""
+            expect: "pacman,apt,dnf"
+            suffix: ""
+          - id: flatpak-snap
+            label: "portable, no libalpm + Flatpak/Snap"
+            second: "flatpak,snap"
+            expect: "pacman,apt,dnf,flatpak,snap"
+            suffix: "-with-flatpak-snap"
 
     steps:
       - name: Install build dependencies
@@ -175,9 +292,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             ${{ github.workspace }}/target
-          key: cargo-fedora-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: cargo-fedora-${{ matrix.id }}-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            cargo-fedora-${{ hashFiles('**/Cargo.lock') }}-
+            cargo-fedora-${{ matrix.id }}-${{ hashFiles('**/Cargo.lock') }}-
+            cargo-fedora-${{ matrix.id }}-
             cargo-fedora-
 
       - name: Prepare version
@@ -189,11 +307,31 @@ jobs:
             VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Building Fedora RPM for version $VERSION"
+          echo "Building Fedora RPM ($MATRIX_LABEL) for version $VERSION"
           # Make the binary report the tag's version too (same sed as the
           # other jobs: first `version =` line in Cargo.toml).
           sed -i "0,/^version = \".*\"/s//version = \"$VERSION\"/" Cargo.toml
           grep -m1 '^version' Cargo.toml
+        env:
+          MATRIX_LABEL: ${{ matrix.label }}
+
+      - name: Add the second package managers (Flatpak/Snap variant only)
+        if: matrix.second != ''
+        env:
+          SECOND: ${{ matrix.second }}
+        run: |
+          # packaging/build-rpm.sh hard-codes `--features
+          # tux-prime-package-manager/portable`. Append the second package
+          # managers in this CI checkout; the repository file is untouched.
+          extra=""
+          IFS=',' read -r -a se <<<"$SECOND"
+          for s in "${se[@]}"; do extra+=",tux-prime-package-manager/second-$s"; done
+          sed -i "s|--features tux-prime-package-manager/portable|&$extra|" packaging/build-rpm.sh
+          grep -n -- '--features' packaging/build-rpm.sh
+          if ! grep -qF -- "portable$extra" packaging/build-rpm.sh; then
+            echo "::error::could not patch the cargo line of packaging/build-rpm.sh (did it change?)"
+            exit 1
+          fi
 
       - name: Build and package with rpmbuild (compiles the whole workspace once, with the "dist" profile for the smallest binary)
         run: |
@@ -202,15 +340,29 @@ jobs:
             ./packaging/build-rpm.sh
           ls -la dist
 
+      - name: Verify the build contains exactly the selected backends
+        run: |
+          # build-rpm.sh compiles into target/fedora/dist when CARGO_TARGET_DIR is unset.
+          bash packaging/verify-build.sh --expect="${{ matrix.expect }}" target/fedora/dist
+
+      - name: Give the RPM a variant-specific file name
+        env:
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          if [[ -n "$SUFFIX" ]]; then
+            for f in dist/*.rpm; do mv "$f" "${f%.rpm}${SUFFIX}.rpm"; done
+          fi
+          ls -la dist
+
       - name: Upload Fedora RPM
         uses: actions/upload-artifact@v4
         with:
-          name: tux-store-${{ env.VERSION }}-fedora
+          name: tux-store-${{ env.VERSION }}-fedora-${{ matrix.id }}
           path: dist/*.rpm
           if-no-files-found: error
 
   # ─────────────────────────────────────────────────────────────────────────
-  # Ubuntu 22.04 container: builds ONLY portable artifacts:
+  # Ubuntu 22.04 container: builds ONLY portable artifacts (2 variants):
   #   - tux-store-<version>-x86_64-linux.tar.gz  (same name/pattern as before)
   #   - tux-store_<version>_amd64.deb
   # The `portable` backend bundle (pacman + apt + dnf, no libalpm) removes the
@@ -220,9 +372,11 @@ jobs:
   # libtux_dnf.so); packaging/verify-build.sh proves which backends a build has.
   # All backend data trees live under data/ (data/pacman, data/apt, data/dnf,
   # shared data/scripts).
+  # The "Flatpak/Snap" variant adds the second package managers on top and is
+  # written next to the plain one with a "-with-flatpak-snap" file name suffix.
   # ─────────────────────────────────────────────────────────────────────────
   ubuntu:
-    name: Build portable tar.gz + .deb in ubuntu:22.04
+    name: Portable tar.gz + .deb (${{ matrix.label }})
     runs-on: ubuntu-latest
     timeout-minutes: 180
     container:
@@ -230,6 +384,20 @@ jobs:
     defaults:
       run:
         shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: base
+            label: "no libalpm"
+            second: ""
+            expect: "pacman,apt,dnf"
+            suffix: ""
+          - id: flatpak-snap
+            label: "no libalpm + Flatpak/Snap"
+            second: "flatpak,snap"
+            expect: "pacman,apt,dnf,flatpak,snap"
+            suffix: "-with-flatpak-snap"
 
     steps:
       - name: Install build dependencies
@@ -269,9 +437,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             ${{ github.workspace }}/target
-          key: cargo-ubuntu-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: cargo-ubuntu-${{ matrix.id }}-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            cargo-ubuntu-${{ hashFiles('**/Cargo.lock') }}-
+            cargo-ubuntu-${{ matrix.id }}-${{ hashFiles('**/Cargo.lock') }}-
+            cargo-ubuntu-${{ matrix.id }}-
             cargo-ubuntu-
 
       - name: Prepare version
@@ -286,6 +455,31 @@ jobs:
           sed -i "0,/^version = \".*\"/s//version = \"$VERSION\"/" Cargo.toml
           grep -m1 '^version' Cargo.toml
 
+      - name: Select the backends of this variant
+        env:
+          SECOND: ${{ matrix.second }}
+          EXPECT: ${{ matrix.expect }}
+        run: |
+          # check-portable.sh (called by build-portable.sh) verifies the
+          # backend set against $EXPECT_BACKENDS, default "pacman,apt,dnf".
+          echo "EXPECT_BACKENDS=$EXPECT" >> "$GITHUB_ENV"
+          echo "Backends for this build: $EXPECT"
+
+          if [[ -n "$SECOND" ]]; then
+            # packaging/build-portable.sh hard-codes `--features
+            # tux-prime-package-manager/portable`. Append the second package
+            # managers in this CI checkout; the repository file is untouched.
+            extra=""
+            IFS=',' read -r -a se <<<"$SECOND"
+            for s in "${se[@]}"; do extra+=",tux-prime-package-manager/second-$s"; done
+            sed -i "s|--features tux-prime-package-manager/portable|&$extra|" packaging/build-portable.sh
+            grep -n -- '--features' packaging/build-portable.sh
+            if ! grep -qF -- "portable$extra" packaging/build-portable.sh; then
+              echo "::error::could not patch the cargo line of packaging/build-portable.sh (did it change?)"
+              exit 1
+            fi
+          fi
+
       - name: Build portable artifacts
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"
@@ -293,17 +487,27 @@ jobs:
           VERSION="$VERSION" OUT="$GITHUB_WORKSPACE/dist" \
             ./packaging/build-portable.sh
 
+      - name: Give the artifacts a variant-specific file name
+        env:
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          if [[ -n "$SUFFIX" ]]; then
+            for f in dist/*.tar.gz; do mv "$f" "${f%.tar.gz}${SUFFIX}.tar.gz"; done
+            for f in dist/*.deb;    do mv "$f" "${f%.deb}${SUFFIX}.deb"; done
+          fi
+          ls -la dist
+
       - name: Upload portable artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: tux-store-${{ env.VERSION }}-linux
+          name: tux-store-${{ env.VERSION }}-linux-${{ matrix.id }}
           path: |
             dist/*.tar.gz
             dist/*.deb
           if-no-files-found: error
 
   # ─────────────────────────────────────────────────────────────────────────
-  # Publish everything together.
+  # Publish everything together, with a downloads table on top of the notes.
   # ─────────────────────────────────────────────────────────────────────────
   release:
     name: Publish release artifacts
@@ -324,6 +528,82 @@ jobs:
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
 
+      - name: Write release notes (downloads table)
+        env:
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+          TAG: ${{ github.ref_name }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          # Builds release-notes.md (kept OUTSIDE dist/, so it is neither
+          # checksummed nor uploaded as an asset). The table is generated from
+          # the files that were really built, so it can never drift from them.
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          dist = Path("dist")
+          is_tag = os.environ["IS_TAG"] == "true"
+          base = f"{os.environ['SERVER']}/{os.environ['REPO']}/releases/download/{os.environ['TAG']}"
+
+          SECOND = "-with-flatpak-snap"
+          NO_ALPM = "-no-libalpm"
+
+          def human(n):
+              # Decimal units (1 MB = 1,000,000 B), same as GitHub's asset list.
+              n = float(n)
+              for unit in ("B", "KB", "MB"):
+                  if n < 1000:
+                      return f"{n:.0f} {unit}" if (unit == "B" or n >= 10) else f"{n:.1f} {unit}"
+                  n /= 1000
+              return f"{n:.1f} GB"
+
+          def classify(name):
+              """-> (order, system, format, has_libalpm, has_second) or None."""
+              second = SECOND in name
+              if ".pkg.tar." in name:
+                  fmt = ".pkg.tar." + name.rsplit(".pkg.tar.", 1)[1]
+                  return (0, "Arch Linux", fmt, NO_ALPM not in name, second)
+              if name.endswith(".deb"):
+                  return (1, "Debian / Ubuntu", ".deb", False, second)
+              if name.endswith(".rpm"):
+                  return (2, "Fedora / RHEL family", ".rpm", False, second)
+              if name.endswith(".tar.gz"):
+                  return (3, "Any Linux (portable)", ".tar.gz", False, second)
+              return None
+
+          rows = []
+          for f in dist.iterdir():
+              info = classify(f.name)
+              if info:
+                  rows.append((info, f.name, f.stat().st_size))
+          rows.sort(key=lambda r: (r[0][0], 0 if r[0][3] else 1, 1 if r[0][4] else 0, r[1]))
+
+          yes, no = "✅", "❌"
+          out = ["## Downloads", ""]
+          # The size IS the download link (blue, clickable); the file name is plain text.
+          out.append("| File | System | Format | libalpm | Flatpak + Snap | Download |")
+          out.append("|---|---|---|:---:|:---:|:---:|")
+          for (order, system, fmt, alpm, second), name, size in rows:
+              dl = f"[{human(size)}]({base}/{name})" if is_tag else human(size)
+              out.append(f"| `{name}` | {system} | `{fmt}` | {yes if alpm else no} | {yes if second else no} | {dl} |")
+          out.append("")
+          sums = f"[`SHA256SUMS`]({base}/SHA256SUMS)" if is_tag else "`SHA256SUMS`"
+          out.append(f"Checksums of every file: {sums}")
+          out.append("")
+          out.append("- **libalpm**: Arch's in-process package engine (Arch Linux builds only). Builds without it drive pacman through its CLI.")
+          out.append("- **Flatpak + Snap**: the secondary package managers are compiled in next to the primary backend.")
+          out.append("")
+
+          text = "\n".join(out)
+          Path("release-notes.md").write_text(text, encoding="utf-8")
+          print(text)
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as fh:
+                  fh.write(text + "\n")
+          PY
+
       - name: Upload combined artifact
         uses: actions/upload-artifact@v4
         with:
@@ -336,4 +616,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          # The downloads table goes first; GitHub puts the generated
+          # "What's Changed" notes underneath it.
+          body_path: release-notes.md
           generate_release_notes: true
