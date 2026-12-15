@@ -112,6 +112,8 @@ fn print_settings(rest: &[String]) -> ExitCode {
             "theme": if cfg.dark { "dark" } else { "light" },
             "dark": cfg.dark,
             "reduce_motion": cfg.reduce_motion,
+            "detailed_log": cfg.detailed_log,
+            "detailed_log_file": paths::detailed_log_file().to_string_lossy(),
             "engine": cfg.engine,
             "active_engine": engines.active,
             "engines": engines.options.iter().map(|opt| serde_json::json!({
@@ -138,6 +140,11 @@ fn print_settings(rest: &[String]) -> ExitCode {
     println!(
         "reduce motion:  {}",
         if cfg.reduce_motion { "on" } else { "off" }
+    );
+    println!(
+        "detailed log:   {} ({})",
+        if cfg.detailed_log { "on" } else { "off" },
+        paths::detailed_log_file().display()
     );
     match cfg.engine.as_deref() {
         None => println!("engine:         auto ({})", engines.active),
@@ -188,6 +195,12 @@ fn get(rest: &[String]) -> ExitCode {
         "reduce-motion" | "motion" | "animations" => {
             println!("{}", if cfg.reduce_motion { "on" } else { "off" });
         }
+        "detailed-log" | "log" | "enable-log" => {
+            println!("{}", if cfg.detailed_log { "on" } else { "off" });
+        }
+        "detailed-log-file" | "log-file" => {
+            println!("{}", paths::detailed_log_file().display());
+        }
         "engine" | "backend" => match cfg.engine.as_deref() {
             Some(saved) => println!("{saved}"),
             None => println!("auto"),
@@ -231,6 +244,16 @@ fn set(rest: &[String]) -> ExitCode {
             }
             None => {
                 eprintln!("tux-store: reduce-motion must be on or off (got {value:?})");
+                return ExitCode::FAILURE;
+            }
+        },
+        "detailed-log" | "log" | "enable-log" => match parse_switch(value) {
+            Some(on) => {
+                cfg.detailed_log = on;
+                format!("detailed log: {}", if on { "on" } else { "off" })
+            }
+            None => {
+                eprintln!("tux-store: detailed-log must be on or off (got {value:?})");
                 return ExitCode::FAILURE;
             }
         },

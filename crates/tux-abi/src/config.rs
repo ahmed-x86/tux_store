@@ -21,6 +21,10 @@ pub struct Config {
     /// Collapse UI animations and stop the Home carousel auto-advancing.
     #[serde(default)]
     pub reduce_motion: bool,
+    /// Write a detailed 1-second diagnostic log to `paths::detailed_log_file()`
+    /// (`~/.local/state/tux-store/logs/tuxstore_log.txt`).
+    #[serde(default)]
+    pub detailed_log: bool,
 }
 
 fn default_dark() -> bool {
@@ -33,6 +37,7 @@ impl Default for Config {
             dark: true,
             engine: None,
             reduce_motion: false,
+            detailed_log: false,
         }
     }
 }
@@ -80,6 +85,7 @@ mod tests {
         assert!(!cfg.dark);
         assert_eq!(cfg.engine, None);
         assert!(!cfg.reduce_motion);
+        assert!(!cfg.detailed_log);
     }
 
     #[test]
@@ -88,11 +94,13 @@ mod tests {
             dark: false,
             engine: Some("direct".into()),
             reduce_motion: true,
+            detailed_log: true,
         })
         .expect("serialize");
         assert!(text.contains("\"engine\":\"direct\""));
         let cfg: Config = serde_json::from_str(&text).expect("parse");
         assert_eq!(cfg.engine.as_deref(), Some("direct"));
         assert!(cfg.reduce_motion);
+        assert!(cfg.detailed_log);
     }
 }

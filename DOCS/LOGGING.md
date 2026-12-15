@@ -43,3 +43,21 @@ variable nothing is printed and the counters have no other effect. See
 - Panics are caught at the ABI boundary; the default panic hook still prints the message to stderr.
 
 Host lines are prefixed `[host]` (module loaded / skipped).
+
+## Detailed Diagnostic Log (1-Second Snapshot)
+
+Files: `crates/tux-ui/src/detailed_log.rs`, `crates/tux-ui/src/state_log.rs`, `crates/tux-abi/src/paths.rs`, `crates/tux-abi/src/config.rs`
+
+In addition to stderr developer logging, Tux Store provides a user-facing **Diagnostic Log** in **Settings → DIAGNOSTIC LOG** (`Enable Log: On / Off`, persisted in `config.json` as `detailed_log`).
+
+- **Log file path**: `$XDG_STATE_HOME/tux-store/logs/tuxstore_log.txt` (default `~/.local/state/tux-store/logs/tuxstore_log.txt`, `tux_abi::paths::detailed_log_file()`).
+- **Append-only & crash-safe**: Opened in append mode (`OpenOptions::new().create(true).append(true)`), written on a dedicated background thread (`tux-detailed-log`), and flushed immediately after every entry. Existing entries are never truncated or rotated automatically, and entry numbering (`ENTRY #1`, `ENTRY #2`, …) continues across restarts.
+- **Disabling / Clearing**: Turning **Enable Log** off stops writing immediately while keeping the existing file intact. The **Clear Log File** button deletes the file only after explicit confirmation.
+- **CLI**: `tux-store --get detailed-log`, `tux-store --get detailed-log-file`, and `tux-store --set detailed-log on|off`.
+
+Each 1-second entry records:
+1. `[UI STATE]` — current page, previous page, navigation stack, open dialogs/menus, visible sections, scroll position & visible item counts, foreground/background state, and user actions in the last second.
+2. `[IMAGES]` — every loaded image listed individually in Groups A (visible), B (off-screen/cached), C (loading), and D (failed), with source, format, dimensions, decoded RAM, owner, cache location, load time, and reference count.
+3. `[ICONS]` — every bundled SVG icon and every dynamic icon listed individually (visible on screen vs. hidden in memory) with source, type, size, position, owner, RAM, status, and shared flag.
+4. `[RAM USAGE]` — total RSS/PSS, memory categories, and every subsystem, screen, individual icon, OS thread (`/proc/self/task/*`), and loaded shared library (`/proc/self/maps`) sorted highest-to-lowest with 1-second deltas, `⚠` growth warnings, and `Unattributed / Other`.
+5. `[EVENTS SINCE LAST ENTRY]` — MemoryGovernor evictions, low-memory warnings, GC note, and errors.

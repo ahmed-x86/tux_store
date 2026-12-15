@@ -15,6 +15,7 @@ const COVER_ROTATE: Duration = Duration::from_secs(7);
 /// check happens here; the reactions (icon LRU, cache eviction…) run on the
 /// modules that receive the `MemoryTick`.
 const MEM_TICK: Duration = Duration::from_secs(4);
+const DETAILED_LOG_TICK: Duration = Duration::from_secs(1);
 
 pub fn run(bus: Bus) -> Result<(), PlatformError> {
     let ui = MainWindow::new()?;
@@ -50,6 +51,13 @@ pub fn run(bus: Bus) -> Result<(), PlatformError> {
         with_state(|st| st.mem_tick());
     });
 
+    // Detailed diagnostic log: when enabled in Settings, snapshots UI state,
+    // every loaded image/icon, and per-part RAM every 1 second on a background thread.
+    let detailed_log_timer = Timer::default();
+    detailed_log_timer.start(TimerMode::Repeated, DETAILED_LOG_TICK, || {
+        with_state(|st| st.tick_detailed_log());
+    });
+
     with_state(|st| {
         st.startup();
         // Deep links: `-open-page PAGE [ARG]`, the legacy `openpackage NAME`
@@ -79,6 +87,7 @@ pub fn run(bus: Bus) -> Result<(), PlatformError> {
     drop(cover_timer);
     drop(flush_timer);
     drop(mem_timer);
+    drop(detailed_log_timer);
     state::clear();
     result
 }
@@ -307,6 +316,12 @@ fn wire(ui: &MainWindow) {
     });
     ui.on_clear_icon_cache(|| {
         with_state(|st| st.clear_icon_cache());
+    });
+    ui.on_detailed_log_toggled(|on| {
+        with_state(|st| st.set_detailed_log(on));
+    });
+    ui.on_clear_log_confirmed(|| {
+        with_state(|st| st.clear_detailed_log());
     });
 }
 

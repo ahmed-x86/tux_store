@@ -103,6 +103,11 @@ export component MainWindow inherits Window {
     // ── settings ──
     in property <string> app-version;
     in property <string> cache-status;
+    in-out property <bool> detailed-log-enabled: false;
+    in property <string> detailed-log-path;
+    in property <string> detailed-log-filename;
+    in property <string> detailed-log-size: "0 B";
+    in-out property <bool> clear-log-confirm-open: false;
     in-out property <string> engine;
     // "" shows every section; a name (appearance, engine, storage, about,
     // second) shows only that section after a `-open-page settings` deep link.
@@ -177,6 +182,8 @@ export component MainWindow inherits Window {
     callback theme-changed(bool);
     callback reduce-motion-changed(bool);
     callback clear-icon-cache();
+    callback detailed-log-toggled(bool);
+    callback clear-log-confirmed();
     callback second-nav-clicked(string);
     callback script-button-clicked(int);
     callback script-option-toggled(int);
@@ -530,12 +537,18 @@ export component MainWindow inherits Window {
         backend-message: root.backend-message;
         required-modules: root.required-modules;
         second-managers: root.second-managers;
+        detailed-log-enabled <=> root.detailed-log-enabled;
+        detailed-log-path: root.detailed-log-path;
+        detailed-log-filename: root.detailed-log-filename;
+        detailed-log-size: root.detailed-log-size;
         back-clicked => { root.view = AppView.main; }
         theme-selected(dark) => { root.theme-changed(dark); }
         reduce-motion-selected(rm) => { root.reduce-motion-changed(rm); }
         engine-selected(engine) => { root.engine = engine; root.engine-selected(engine); }
         second-settings-clicked => { root.view = AppView.second-settings; }
         clear-cache-clicked => { root.clear-icon-cache(); }
+        detailed-log-toggled(on) => { root.detailed-log-toggled(on); }
+        clear-log-clicked => { root.clear-log-confirm-open = true; }
     }
 
     if root.view == AppView.second-settings : SecondManagersView {
@@ -813,5 +826,81 @@ export component MainWindow inherits Window {
     if root.show-console : ConsoleOverlay {
         text: root.console-text;
         close => { root.show-console = false; }
+    }
+
+    // Confirmation dialog before deleting the diagnostic log file.
+    if root.clear-log-confirm-open : Rectangle {
+        background: #00000088;
+        TouchArea { }
+
+        Rectangle {
+            width: 460px;
+            height: dlg-layout.preferred-height;
+            background: Theme.surface0;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: Theme.surface2;
+
+            dlg-layout := VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+
+                Text {
+                    text: Strings.clear-log-title;
+                    color: Theme.text;
+                    font-size: 18px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: Strings.clear-log-desc + "\n" + root.detailed-log-path;
+                    color: Theme.subtext1;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 10px;
+                    Rectangle {
+                        width: 96px;
+                        height: 36px;
+                        border-radius: 8px;
+                        background: cancel-ta.has-hover ? Theme.surface2 : Theme.surface1;
+                        cancel-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.clear-log-confirm-open = false; }
+                        }
+                        Text {
+                            text: Strings.cancel;
+                            color: Theme.text;
+                            font-size: 13px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Rectangle {
+                        width: 136px;
+                        height: 36px;
+                        border-radius: 8px;
+                        background: confirm-ta.has-hover ? Theme.red : Theme.red.transparentize(0.15);
+                        confirm-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.clear-log-confirm-open = false;
+                                root.clear-log-confirmed();
+                            }
+                        }
+                        Text {
+                            text: Strings.clear-log-confirm;
+                            color: Theme.base;
+                            font-size: 13px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
     }
 }

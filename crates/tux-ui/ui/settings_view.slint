@@ -42,11 +42,17 @@ export component SettingsView inherits SettingsPageShell {
     in property <string> backend-message;
     in property <string> required-modules;
     in property <[UiSecondManager]> second-managers;
+    in-out property <bool> detailed-log-enabled: false;
+    in property <string> detailed-log-path;
+    in property <string> detailed-log-filename;
+    in property <string> detailed-log-size;
     callback theme-selected(bool);
     callback reduce-motion-selected(bool);
     callback engine-selected(string);
     callback second-settings-clicked();
     callback clear-cache-clicked();
+    callback detailed-log-toggled(bool);
+    callback clear-log-clicked();
 
     page-title: Strings.settings-title;
     page-subtitle: Strings.settings-subtitle;
@@ -139,6 +145,107 @@ export component SettingsView inherits SettingsPageShell {
                 title: Strings.settings-cache;
                 subtitle: root.cache-status == "" ? Strings.settings-cache-desc : root.cache-status;
                 PillButton { text: Strings.clear-cache; clicked => { root.clear-cache-clicked(); } }
+            }
+        }
+    }
+
+    VerticalLayout {
+        visible: root.section == "" || root.section == "logging";
+        spacing: 12px;
+        SettingsSectionLabel { text: Strings.settings-logging-section; }
+        SettingsCard {
+            SettingsRow {
+                title: Strings.settings-enable-log;
+                subtitle: Strings.settings-enable-log-desc;
+                ChoiceButton {
+                    label: Strings.toggle-off;
+                    selected: !root.detailed-log-enabled;
+                    clicked => {
+                        root.detailed-log-enabled = false;
+                        root.detailed-log-toggled(false);
+                    }
+                }
+                ChoiceButton {
+                    label: Strings.toggle-on;
+                    selected: root.detailed-log-enabled;
+                    clicked => {
+                        root.detailed-log-enabled = true;
+                        root.detailed-log-toggled(true);
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.surface1;
+            }
+
+            VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: Strings.settings-log-path-label;
+                        color: Theme.overlay1;
+                        font-size: 13px;
+                        font-weight: 600;
+                        min-width: 130px;
+                    }
+                    Text {
+                        text: root.detailed-log-path;
+                        color: Theme.text;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: Strings.settings-log-name-label;
+                        color: Theme.overlay1;
+                        font-size: 13px;
+                        font-weight: 600;
+                        min-width: 130px;
+                    }
+                    Text {
+                        text: root.detailed-log-filename;
+                        color: Theme.text;
+                        font-size: 13px;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: Strings.settings-log-size-label;
+                        color: Theme.overlay1;
+                        font-size: 13px;
+                        font-weight: 600;
+                        min-width: 130px;
+                    }
+                    Text {
+                        text: root.detailed-log-size;
+                        color: Theme.blue;
+                        font-size: 13px;
+                        font-weight: 700;
+                    }
+                }
+                Text {
+                    text: root.detailed-log-enabled
+                        ? Strings.settings-log-on-desc
+                        : Strings.settings-log-off-prefix + root.detailed-log-path + ".";
+                    color: root.detailed-log-enabled ? Theme.green : Theme.overlay0;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                PillButton {
+                    text: Strings.clear-log-file;
+                    clicked => { root.clear-log-clicked(); }
+                }
             }
         }
     }

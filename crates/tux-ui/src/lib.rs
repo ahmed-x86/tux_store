@@ -11,6 +11,7 @@ mod cli;
 mod config;
 mod console;
 mod convert;
+mod detailed_log;
 mod links;
 mod picker;
 mod settings_nav;

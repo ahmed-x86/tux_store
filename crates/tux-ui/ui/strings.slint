@@ -243,6 +243,22 @@ export global Strings {
     out property <string> settings-cache-desc:
         "Downloaded icons and other cached data (~/.cache/tux-store). Clearing also re-reads your icon theme";
     out property <string> clear-cache: "Clear cache";
+    out property <string> settings-logging-section: "DIAGNOSTIC LOG";
+    out property <string> settings-enable-log: "Enable Log";
+    out property <string> settings-enable-log-desc:
+        "Write a detailed 1-second snapshot of UI state, every loaded image/icon, and per-part RAM usage (append-only)";
+    out property <string> settings-log-path-label: "Log file path:";
+    out property <string> settings-log-name-label: "File name:";
+    out property <string> settings-log-size-label: "Current file size:";
+    out property <string> settings-log-on-desc:
+        "Logging is ON. Appending a full snapshot every 1 second (history is preserved across restarts).";
+    out property <string> settings-log-off-prefix:
+        "Logging is off. The previous log file is kept at: ";
+    out property <string> clear-log-file: "Clear Log File";
+    out property <string> clear-log-title: "Clear Log File?";
+    out property <string> clear-log-desc:
+        "This will permanently delete the existing log history at:";
+    out property <string> clear-log-confirm: "Delete Log File";
     out property <string> settings-about: "ABOUT";
     out property <string> settings-version-prefix: "Version ";
     out property <string> settings-about-desc: " — a native Linux package store (Arch, Debian, Ubuntu, Fedora…)";

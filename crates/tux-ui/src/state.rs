@@ -8,6 +8,10 @@
 
 use crate::console::ConsoleBuffer;
 use crate::convert;
+use crate::detailed_log::DetailedLogger;
+#[path = "state_log.rs"]
+mod state_log;
+use state_log::{FailedImageMeta, ImageMeta};
 use crate::{
     AppView, MainWindow, OpKind, OpPhase, Strings, UiDowngrade, UiEngineOption, UiFeaturedItem,
     UiInstallState, UiPackage, UiPackageDetails, UiScriptInfo, UiScriptOption, UiSecondManager,
@@ -554,6 +558,20 @@ pub struct State {
     stats: LazyStats,
     /// RSS (kB) at the first governor tick; the budget is growth above it.
     mem_baseline_kb: u64,
+
+    // ── detailed diagnostic log ──
+    pub(crate) detailed_logger: DetailedLogger,
+    pub(crate) started_at: std::time::Instant,
+    pub(crate) icon_meta: HashMap<String, ImageMeta>,
+    pub(crate) icon_request_times: HashMap<String, std::time::Instant>,
+    pub(crate) failed_images: Vec<FailedImageMeta>,
+    pub(crate) screenshot_paths: Vec<String>,
+    pub(crate) page_stack: Vec<String>,
+    pub(crate) last_observed_page: String,
+    pub(crate) recent_user_actions: Vec<String>,
+    pub(crate) recent_errors: Vec<String>,
+    pub(crate) recent_mem_evictions: u64,
+    pub(crate) recent_low_mem_warnings: u64,
 }
 
 impl Drop for State {
@@ -624,7 +642,8 @@ impl State {
             detected_engine.available_engines(),
         );
         let mut active_engine_id = detected_engine.active_engine_id();
-        if let Some(saved) = crate::config::load().engine {
+        let cfg = crate::config::load();
+        if let Some(saved) = cfg.engine {
             if engine_options.iter().any(|opt| opt.id == saved) {
                 if let Some(notice) = detected_engine.set_engine_by_id(&saved) {
                     notices.push(notice);
@@ -634,6 +653,7 @@ impl State {
                 notices.push(notice);
             }
         }
+        let detailed_logger = DetailedLogger::new(cfg.detailed_log);
         let ui_meta = detected_engine.ui_metadata();
         let manager_infos = tux_prime_package_manager::second_package_manager_infos();
         let second_managers = manager_infos
@@ -719,6 +739,18 @@ impl State {
             script_picking: false,
             stats: LazyStats::default(),
             mem_baseline_kb: 0,
+            detailed_logger,
+            started_at: std::time::Instant::now(),
+            icon_meta: HashMap::new(),
+            icon_request_times: HashMap::new(),
+            failed_images: Vec::new(),
+            screenshot_paths: Vec::new(),
+            page_stack: vec!["HomeTab".to_string()],
+            last_observed_page: "HomeTab".to_string(),
+            recent_user_actions: Vec::new(),
+            recent_errors: Vec::new(),
+            recent_mem_evictions: 0,
+            recent_low_mem_warnings: 0,
         }
     }
 
@@ -759,6 +791,7 @@ impl State {
         strings.set_console_title(self.ui_meta.console_title.as_str().into());
         strings.set_no_install_plan(self.ui_meta.no_plan_message.as_str().into());
         strings.set_meta_remove_note(self.ui_meta.meta_remove_hint.as_str().into());
+        self.apply_detailed_log_ui(ui);
     }
 
     /// Show one more short note. Duplicates are ignored (several modules
@@ -856,6 +889,7 @@ impl State {
             }
             Message::CoverImagesReady { name, images } => self.on_cover_images(name, images),
             Message::IconReady { name, path } => self.on_icon(name, path),
+            Message::IconFailed { name } => self.on_icon_failed(name),
             Message::IconCacheCleared { removed } => {
                 self.reload_icons();
                 if let Some(ui) = self.ui.upgrade() {
@@ -1030,11 +1064,18 @@ impl State {
         if self.current.as_ref().map(|c| c.name.as_str()) != Some(name.as_str()) {
             return; // user already navigated elsewhere
         }
-        let loaded: Vec<Image> = images
-            .iter()
-            .filter_map(|p| Image::load_from_path(Path::new(p)).ok())
-            .collect();
+        let mut paths = Vec::with_capacity(images.len());
+        let mut loaded = Vec::with_capacity(images.len());
+        for p in &images {
+            if let Ok(img) = Image::load_from_path(Path::new(p)) {
+                paths.push(p.clone());
+                loaded.push(img);
+            } else {
+                self.record_failed_image(p.clone(), p.clone(), "Screenshot decode failed".into(), "DetailsView > ScreenshotGallery".into());
+            }
+        }
         self.stats.screenshots_loaded += loaded.len() as u64;
+        self.screenshot_paths = paths;
         self.screenshots.set_vec(loaded);
     }
 
@@ -1709,8 +1750,37 @@ impl State {
 
     fn on_icon(&mut self, name: String, path: String) {
         let Ok(img) = Image::load_from_path(Path::new(&path)) else {
+            self.record_failed_image(
+                name.clone(),
+                path,
+                "Image::load_from_path failed".into(),
+                "IconLoader".into(),
+            );
             return;
         };
+        let load_ms = self
+            .icon_request_times
+            .remove(&name)
+            .map(|t| t.elapsed().as_millis() as u64);
+        let sz = img.size();
+        let decoded_bytes = u64::from(sz.width) * u64::from(sz.height) * 4;
+        let format = Path::new(&path)
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.to_ascii_uppercase())
+            .unwrap_or_else(|| "UNKNOWN".to_string());
+        self.icon_meta.insert(
+            name.clone(),
+            ImageMeta {
+                source: path,
+                format,
+                width: sz.width,
+                height: sz.height,
+                decoded_bytes,
+                load_time_ms: load_ms,
+                in_disk_cache: true,
+            },
+        );
         self.stats.icons_loaded += 1;
         self.each_model(|m| patch_rows(m, &name, |r| r.icon = img.clone()));
         for i in 0..self.featured.row_count() {
@@ -2417,9 +2487,11 @@ impl State {
     }
 
     fn request_icons(&mut self, names: Vec<String>) {
+        let now = std::time::Instant::now();
         for name in names {
             if self.icon_requested.insert(name.clone()) {
                 self.stats.icons_requested += 1;
+                self.icon_request_times.insert(name.clone(), now);
                 self.bus.publish(&Message::IconRequested { name, size: 64 });
             }
         }
@@ -2663,6 +2735,8 @@ impl State {
         if evicted.is_empty() {
             return;
         }
+        self.recent_low_mem_warnings += 1;
+        self.recent_mem_evictions += evicted.len() as u64;
         log::info!(
             "[mem] evicted {} icon{} over budget (ratio {:.2}, cache now {})",
             evicted.len(),

@@ -221,6 +221,18 @@ pub fn logs_dir() -> PathBuf {
     xdg("XDG_STATE_HOME", ".local/state").join("logs")
 }
 
+/// Exact file name of the detailed diagnostic log.
+pub const DETAILED_LOG_FILENAME: &str = "tuxstore_log.txt";
+
+/// Exact full path of the detailed diagnostic log file:
+/// `$XDG_STATE_HOME/tux-store/logs/tuxstore_log.txt`
+/// (default `~/.local/state/tux-store/logs/tuxstore_log.txt`).
+///
+/// Opened in append-only mode when "Enable Log" is turned ON in Settings.
+pub fn detailed_log_file() -> PathBuf {
+    logs_dir().join(DETAILED_LOG_FILENAME)
+}
+
 /// Where install records ("receipts") of add-on packages are kept:
 /// `$XDG_DATA_HOME/tux-store/addons` (default `~/.local/share/tux-store/addons`).
 pub fn addons_state_dir() -> PathBuf {

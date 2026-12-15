@@ -17,6 +17,8 @@ serde_json.workspace = true
 log.workspace = true
 slint.workspace = true
 fastrand.workspace = true
+crossbeam-channel.workspace = true
+libc.workspace = true
 
 [build-dependencies]
 slint-build.workspace = true
