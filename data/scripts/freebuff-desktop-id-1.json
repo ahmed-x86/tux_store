@@ -3,7 +3,7 @@
   "package_manager": "pacman",
   "id": "freebuff-desktop-id-1",
   "title": "Install Freebuff",
-  "description": "Freebuff is a free AI coding agent for the desktop. This downloads the latest official Linux AppImage from GitHub, packages it into a native pacman package (icon + desktop entry + a freebuff-desktop command) and installs it. No manual extracting or building.",
+  "description": "Freebuff is a free AI coding agent for the desktop. This wraps the official Linux AppImage into a native pacman package (icon + desktop entry + a freebuff-desktop command) and installs it. You can let it download the latest AppImage or pick one you already have. No manual extracting or building.",
   "version": {
     "label": "Latest Freebuff version",
     "script": "latest-version.sh"
@@ -28,9 +28,9 @@
   "categories": ["developer-tools", "utilities"],
   "info": {
     "download_mb": 241,
-    "installed_mb": 587,
+    "installed_mb": 242,
     "extracted_mb": 0,
-    "note": "Sizes are approximate. The build needs about 1.6 GB free in your home folder."
+    "note": "Sizes are approximate. The AppImage is wrapped without unpacking it, so the build needs about 900 MB free in your home folder."
   },
   "icon": [
     { "file": "freebuff-desktop-id-1.png" }
@@ -43,7 +43,12 @@
   },
   "vars": {
     "preflight": "",
+    "method": "download",
+    "method_label": "",
+    "display_version": "",
     "latest_version": "",
+    "appimage_file": "",
+    "save_dir": "",
     "pkgfile": "",
     "installed_version": ""
   },
@@ -57,13 +62,85 @@
       "message": [
         "Freebuff is a free AI coding agent for the desktop.",
         "",
-        "This add-on downloads the official Linux AppImage from GitHub, builds a small native package from it (pacman), and installs it with its icon and a menu shortcut.",
+        "This add-on takes the official Linux AppImage and wraps it into a small native pacman package (icon, menu shortcut and a freebuff-desktop command). The AppImage itself is installed untouched — it is not unpacked.",
+        "",
+        "On the next screen you choose where the AppImage comes from: download it, or pick one you already have.",
         "",
         "Nothing inside Freebuff itself is changed — only how it is packaged for your system."
       ],
       "buttons": [
-        { "label": "Continue", "style": "primary", "goto": "preflight" },
+        { "label": "Continue", "style": "primary", "goto": "choose_source" },
         { "label": "Cancel", "exit": true }
+      ]
+    },
+    "choose_source": {
+      "type": "choice",
+      "title": "Where should the AppImage come from?",
+      "store_as": "method",
+      "default": "download",
+      "next": "after_source",
+      "continue_label": "Continue",
+      "options": [
+        {
+          "value": "download",
+          "label": "Download it automatically",
+          "hint": "Tux Store fetches the latest official AppImage from freebuff.com and wraps it. Needs an internet connection.",
+          "set": { "method_label": "downloaded automatically from freebuff.com" }
+        },
+        {
+          "value": "local",
+          "label": "I already have the AppImage",
+          "hint": "Pick a .AppImage file from your computer. Nothing is downloaded.",
+          "set": { "method_label": "your own AppImage file" }
+        }
+      ],
+      "buttons": [
+        { "label": "Back", "goto": "welcome" }
+      ]
+    },
+    "after_source": {
+      "type": "branch",
+      "cases": [
+        { "when": { "var": "method", "eq": "local" }, "goto": "pick_appimage" }
+      ],
+      "default": "ask_save_dir"
+    },
+    "ask_save_dir": {
+      "type": "path_picker",
+      "title": "Keep a copy of the AppImage?",
+      "message": [
+        "The AppImage is downloaded into a temporary build folder and deleted after the install.",
+        "",
+        "Pick a folder to keep a copy of it (useful to reinstall or update later without downloading again), or press Skip to not keep it."
+      ],
+      "store_as": "save_dir",
+      "target": "folder",
+      "must_exist": false,
+      "skippable": true,
+      "placeholder": "~/Downloads",
+      "next": "preflight",
+      "buttons": [
+        { "label": "Back", "goto": "choose_source" }
+      ]
+    },
+    "pick_appimage": {
+      "type": "path_picker",
+      "title": "Pick the Freebuff AppImage",
+      "message": "Pick the AppImage you already have. Only .AppImage files are accepted, and the file is checked to really be an AppImage.",
+      "store_as": "appimage_file",
+      "target": "file",
+      "required": true,
+      "must_exist": true,
+      "extensions": [".AppImage"],
+      "placeholder": "/path/to/Freebuff-x.y.z-linux-x86_64.AppImage",
+      "validate": {
+        "label": "Checking the AppImage",
+        "script": "validate-appimage.sh",
+        "args": ["${appimage_file}"]
+      },
+      "next": "preflight",
+      "buttons": [
+        { "label": "Back", "goto": "choose_source" }
       ]
     },
     "preflight": {
@@ -78,7 +155,7 @@
       "cases": [
         { "when": { "var": "preflight", "ne": "" }, "goto": "preflight_failed" }
       ],
-      "default": "detect_version"
+      "default": "version_route"
     },
     "preflight_failed": {
       "type": "dialog",
@@ -89,26 +166,63 @@
         { "label": "Close", "style": "primary", "exit": true }
       ]
     },
+    "version_route": {
+      "type": "branch",
+      "cases": [
+        { "when": { "var": "method", "eq": "local" }, "goto": "local_version_step" }
+      ],
+      "default": "detect_version"
+    },
     "detect_version": {
       "type": "check",
       "command": { "label": "Checking the latest Freebuff version…", "script": "latest-version.sh" },
       "capture": "latest_version",
-      "on_success": "confirm",
+      "on_success": "display_download",
       "on_failure": "error_generic"
+    },
+    "display_download": {
+      "type": "set",
+      "vars": { "display_version": "Freebuff ${latest_version}" },
+      "next": "confirm"
+    },
+    "local_version_step": {
+      "type": "check",
+      "command": {
+        "label": "Reading the version of your AppImage…",
+        "script": "local-appimage-version.sh",
+        "args": ["${appimage_file}"]
+      },
+      "capture": "latest_version",
+      "on_success": "display_local",
+      "on_failure": "display_local"
+    },
+    "display_local": {
+      "type": "set",
+      "vars": { "display_version": "Freebuff from your AppImage" },
+      "next": "confirm"
     },
     "confirm": {
       "type": "dialog",
-      "title": "Install Freebuff ${latest_version}",
+      "title": "Install ${display_version}",
       "tone": "info",
       "message": [
-        "Ready to download and install Freebuff ${latest_version}.",
+        "Ready to install ${display_version}.",
         "",
-        "This downloads the AppImage, packages it for pacman, and asks for your password once to install it."
+        "Source: ${method_label}.",
+        "",
+        "The AppImage is wrapped into a pacman package (not unpacked), then installed. You will be asked for your password once."
       ],
       "buttons": [
-        { "label": "Install", "style": "primary", "goto": "download_step" },
+        { "label": "Install", "style": "primary", "goto": "route" },
         { "label": "Cancel", "exit": true }
       ]
+    },
+    "route": {
+      "type": "branch",
+      "cases": [
+        { "when": { "var": "method", "eq": "local" }, "goto": "build_step" }
+      ],
+      "default": "download_step"
     },
     "download_step": {
       "type": "run",
@@ -130,13 +244,13 @@
     "build_step": {
       "type": "run",
       "title": "Packaging Freebuff…",
-      "message": "Building a pacman package from the AppImage.",
+      "message": "Wrapping the AppImage into a pacman package.",
       "commands": [
         {
           "label": "Building the package",
           "script": "build-package.sh",
           "percent": 80,
-          "expected_secs": 60,
+          "expected_secs": 90,
           "timeout_secs": 1800
         }
       ],
@@ -248,7 +362,7 @@
       "tone": "warning",
       "message": [
         "This removes the freebuff-desktop package (and dependencies nothing else needs).",
-        "Your projects and settings are not touched — only the app itself is removed."
+        "Your projects, settings and any saved AppImage copy are not touched — only the app itself is removed."
       ],
       "buttons": [
         { "label": "Remove Freebuff", "style": "danger", "goto": "un_run" },

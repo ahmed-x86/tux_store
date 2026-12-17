@@ -1,6 +1,9 @@
 #!/bin/bash
 # Download the latest official Freebuff AppImage into the build folder.
 # The version comes from the freebuff.com download redirect: no GitHub API.
+# When the user picked a folder on the save screen, a copy of the AppImage is
+# kept there; otherwise it only lives in the build folder and is removed after
+# the install.
 
 set -euo pipefail
 
@@ -38,5 +41,18 @@ echo "Downloading Freebuff $ver…"
 cd "$work"
 curl -fL --retry 3 -# -o Freebuff.AppImage "$url"
 printf '%s\n' "Freebuff-${ver}-linux-x86_64.AppImage" > asset-name
+
+# Keep a copy when the user asked for one (the save path is optional).
+if [ -n "${TUX_VAR_SAVE_DIR:-}" ]; then
+  save="$TUX_VAR_SAVE_DIR"
+  case "$save" in
+    "~") save="$HOME" ;;
+    "~/"*) save="$HOME/${save#\~/}" ;;
+  esac
+  mkdir -p "$save"
+  cp -- Freebuff.AppImage "$save/Freebuff-${ver}-linux-x86_64.AppImage"
+  chmod +x "$save/Freebuff-${ver}-linux-x86_64.AppImage"
+  echo "A copy of the AppImage is saved in: $save"
+fi
 
 echo "TUX_PROGRESS=45"
