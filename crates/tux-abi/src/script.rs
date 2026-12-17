@@ -2527,7 +2527,8 @@ mod shipped {
         ];
         // Add-ons that were once Arch-only and now ship an apt and a dnf
         // variant as well.
-        const PORTED: [&str; 10] = [
+        const PORTED: [&str; 11] = [
+            "cloudflare-warp-gaming",
             "dev-toolchain",
             "flatpak-setup",
             "fonts-pack",

@@ -1,0 +1,669 @@
+{
+  "schema": 2,
+  "package_manager": "dnf",
+  "id": "cloudflare-warp-gaming-dnf-id-1",
+  "title": "Cloudflare WARP & Gaming Network Fix",
+  "description": "Fixes server disconnects, ISP UDP throttling and ping spikes in online games like Fall Guys. Installs Cloudflare WARP (MASQUE with automatic WireGuard fallback), tunes TCP, Wi-Fi power saving and DNS, and updates with one click from the store.",
+  "version": {
+    "label": "Latest version",
+    "script": "latest-version.sh"
+  },
+  "author": "Tux Store Team",
+  "keywords": [
+    "cloudflare",
+    "warp",
+    "warp-cli",
+    "1.1.1.1",
+    "fall guys",
+    "gaming",
+    "ping",
+    "latency",
+    "jitter",
+    "packet loss",
+    "udp",
+    "throttling",
+    "masque",
+    "wireguard",
+    "bbr",
+    "wifi",
+    "dns",
+    "disconnect",
+    "egypt",
+    "we",
+    "dnf",
+    "rpm",
+    "fedora",
+    "rhel",
+    "فول جايز",
+    "كلاود فلير",
+    "وارب",
+    "بنج",
+    "لاج",
+    "تقطيع",
+    "العاب",
+    "فصل السيرفر",
+    "شبكة",
+    "تثبيت البنج"
+  ],
+  "show_on_home": true,
+  "categories": [
+    "games",
+    "utilities"
+  ],
+  "top_button": {
+    "label": "Cloudflare WARP Docs",
+    "url": "https://developers.cloudflare.com/warp-client/get-started/linux/",
+    "icon": "external-link",
+    "position": "top-right"
+  },
+  "info": {
+    "download_mb": 66,
+    "installed_mb": 225,
+    "extracted_mb": 0,
+    "note": "Installs the official Cloudflare WARP client (~221 MB installed) from Cloudflare's RPM repository (pkg.cloudflareclient.com) plus small sysctl, modprobe and NetworkManager configs."
+  },
+  "icon": [
+    {
+      "file": "cloudflare-warp-gaming-id-1.svg"
+    }
+  ],
+  "vars": {
+    "components": "warp net_tuning wifi_tuning dns_ipv6",
+    "flow": "install",
+    "preflight": "",
+    "latest_version": "",
+    "installed_version": "",
+    "installed_pkg": "",
+    "warp_state": ""
+  },
+  "start": "init",
+  "update": "up_init",
+  "uninstall": "un_start",
+  "steps": {
+    "init": {
+      "type": "set",
+      "vars": {
+        "flow": "install"
+      },
+      "next": "welcome"
+    },
+    "welcome": {
+      "type": "dialog",
+      "title": "Cloudflare WARP & Gaming Network Fix",
+      "tone": "info",
+      "message": [
+        "Helps online games such as Fall Guys connect on networks where the ISP throttles UDP, routes badly or blocks game servers.",
+        "",
+        "What it can configure:",
+        "• Cloudflare WARP: routes your traffic through Cloudflare (MASQUE, with automatic WireGuard fallback)",
+        "• TCP BBR + fq pacing + MTU probing",
+        "• Wi-Fi anti-jitter: power saving off (and Intel driver options, applied after a reboot)",
+        "• Fast DNS (1.1.1.1 / 1.0.0.1 / 8.8.8.8); IPv6 is disabled only where it is broken",
+        "",
+        "Everything is reversible: Uninstall restores your previous settings. Fedora, RHEL and derivatives (dnf)."
+      ],
+      "buttons": [
+        {
+          "label": "Continue",
+          "style": "primary",
+          "goto": "choose_components"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "choose_components": {
+      "type": "choice",
+      "title": "Select what to apply",
+      "message": "Everything is selected by default.",
+      "store_as": "components",
+      "multiple": true,
+      "default": "warp net_tuning wifi_tuning dns_ipv6",
+      "min_select": 1,
+      "next": "preflight",
+      "continue_label": "Continue",
+      "options": [
+        {
+          "value": "warp",
+          "label": "Install & connect Cloudflare WARP",
+          "hint": "Installs cloudflare-warp from Cloudflare's official DNF repository, enables warp-svc and the tray icon, and connects. Tries MASQUE first, then WireGuard."
+        },
+        {
+          "value": "net_tuning",
+          "label": "TCP BBR & MTU probing",
+          "hint": "Writes /etc/sysctl.d/99-tux-gaming-net.conf. Your previous values are saved and restored on uninstall."
+        },
+        {
+          "value": "wifi_tuning",
+          "label": "Disable Wi-Fi power saving",
+          "hint": "Turns off Wi-Fi power saving in NetworkManager and with iw. Intel Wi-Fi gets driver options that apply after a reboot. Uses more battery on laptops."
+        },
+        {
+          "value": "dns_ipv6",
+          "label": "Fast DNS & fix broken IPv6",
+          "hint": "Sets Cloudflare/Google DNS on your active connections. IPv6 is disabled on a connection only if a test shows it does not work."
+        }
+      ],
+      "buttons": [
+        {
+          "label": "Back",
+          "goto": "welcome"
+        }
+      ]
+    },
+    "preflight": {
+      "type": "check",
+      "command": {
+        "label": "Checking your system…",
+        "script": "check-requirements.sh",
+        "args": [
+          "install"
+        ],
+        "timeout_secs": 40
+      },
+      "capture": "preflight",
+      "on_success": "preflight_result",
+      "on_failure": "error_generic"
+    },
+    "preflight_result": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "preflight",
+            "ne": ""
+          },
+          "goto": "preflight_failed"
+        }
+      ],
+      "default": "detect_version"
+    },
+    "preflight_failed": {
+      "type": "dialog",
+      "title": "Not ready yet",
+      "tone": "warning",
+      "message": "${preflight}",
+      "buttons": [
+        {
+          "label": "Close",
+          "style": "primary",
+          "exit": true
+        }
+      ]
+    },
+    "detect_version": {
+      "type": "check",
+      "command": {
+        "label": "Checking the latest version…",
+        "script": "latest-version.sh",
+        "timeout_secs": 30
+      },
+      "capture": "latest_version",
+      "on_success": "confirm",
+      "on_failure": "error_generic"
+    },
+    "confirm": {
+      "type": "dialog",
+      "title": "Apply Gaming Network Fix (${latest_version})",
+      "tone": "info",
+      "message": [
+        "Selected: ${components}",
+        "",
+        "This adds Cloudflare's official DNF repository if needed and installs cloudflare-warp.",
+        "An installed WARP that did not come from the cloudflare-warp package is never touched.",
+        "",
+        "You will be asked for your administrator password once."
+      ],
+      "buttons": [
+        {
+          "label": "Install & Apply",
+          "style": "primary",
+          "goto": "install_step"
+        },
+        {
+          "label": "Back",
+          "goto": "choose_components"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "install_step": {
+      "type": "run",
+      "title": "Installing & optimizing network…",
+      "message": "Please wait while packages and network settings are applied.",
+      "commands": [
+        {
+          "label": "Installing WARP & applying network settings (admin password required)",
+          "script": "install-system.sh",
+          "args": [
+            "install"
+          ],
+          "root": true,
+          "percent": 85,
+          "expected_secs": 90
+        },
+        {
+          "label": "Registering & connecting Cloudflare WARP",
+          "script": "setup-warp-user.sh",
+          "args": [
+            "install"
+          ],
+          "percent": 100,
+          "expected_secs": 30
+        }
+      ],
+      "on_success": "read_pkg",
+      "on_failure": "install_failed"
+    },
+    "read_pkg": {
+      "type": "check",
+      "command": {
+        "label": "Reading the package record…",
+        "script": "inspect.sh",
+        "args": [
+          "pkg"
+        ]
+      },
+      "capture": "installed_pkg",
+      "on_success": "verify",
+      "on_failure": "install_failed"
+    },
+    "verify": {
+      "type": "check",
+      "command": {
+        "label": "Verifying…",
+        "script": "inspect.sh",
+        "args": [
+          "version"
+        ]
+      },
+      "capture": "installed_version",
+      "on_success": "verify_result",
+      "on_failure": "install_failed"
+    },
+    "verify_result": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "installed_version",
+            "eq": ""
+          },
+          "goto": "install_failed"
+        }
+      ],
+      "default": "warp_state_check"
+    },
+    "warp_state_check": {
+      "type": "check",
+      "command": {
+        "label": "Checking the WARP connection…",
+        "script": "inspect.sh",
+        "args": [
+          "warp"
+        ]
+      },
+      "capture": "warp_state",
+      "on_success": "record_pick",
+      "on_failure": "install_failed"
+    },
+    "record_pick": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "installed_pkg",
+            "ne": ""
+          },
+          "goto": "record_with_pkg"
+        }
+      ],
+      "default": "record_no_pkg"
+    },
+    "record_with_pkg": {
+      "type": "record",
+      "set": {
+        "installed_version": "${installed_version}",
+        "installed_pkg": "${installed_pkg}"
+      },
+      "packages": [
+        "${installed_pkg}"
+      ],
+      "files": [
+        "/etc/sysctl.d/99-tux-gaming-net.conf",
+        "/etc/modprobe.d/99-tux-gaming-iwlwifi.conf",
+        "/etc/NetworkManager/conf.d/99-tux-gaming-wifi-powersave.conf",
+        "/etc/systemd/resolved.conf.d/99-tux-gaming-dns.conf",
+        "/etc/tux-store-cloudflare-warp-gaming.state",
+        "/var/lib/tux-store-cloudflare-warp-gaming"
+      ],
+      "next": "final_branch"
+    },
+    "record_no_pkg": {
+      "type": "record",
+      "set": {
+        "installed_version": "${installed_version}",
+        "installed_pkg": ""
+      },
+      "files": [
+        "/etc/sysctl.d/99-tux-gaming-net.conf",
+        "/etc/modprobe.d/99-tux-gaming-iwlwifi.conf",
+        "/etc/NetworkManager/conf.d/99-tux-gaming-wifi-powersave.conf",
+        "/etc/systemd/resolved.conf.d/99-tux-gaming-dns.conf",
+        "/etc/tux-store-cloudflare-warp-gaming.state",
+        "/var/lib/tux-store-cloudflare-warp-gaming"
+      ],
+      "next": "final_branch"
+    },
+    "final_branch": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "all": [
+              {
+                "var": "flow",
+                "eq": "update"
+              },
+              {
+                "var": "warp_state",
+                "eq": "disconnected"
+              }
+            ]
+          },
+          "goto": "up_done_warp_offline"
+        },
+        {
+          "when": {
+            "var": "flow",
+            "eq": "update"
+          },
+          "goto": "up_done"
+        },
+        {
+          "when": {
+            "var": "warp_state",
+            "eq": "disconnected"
+          },
+          "goto": "done_warp_offline"
+        }
+      ],
+      "default": "done"
+    },
+    "done": {
+      "type": "finish",
+      "success": true,
+      "title": "Gaming Network & WARP Ready",
+      "button": "Close",
+      "mark": "installed",
+      "message": [
+        "All selected optimizations are active (version ${installed_version}).",
+        "",
+        "Tips:",
+        "• Start (or restart) the game after WARP shows Connected.",
+        "• Toggle WARP from the tray icon or with: warp-cli connect / warp-cli disconnect",
+        "• Wi-Fi driver options, if any, apply after a reboot."
+      ]
+    },
+    "done_warp_offline": {
+      "type": "finish",
+      "success": true,
+      "title": "Installed, but WARP is not connected",
+      "button": "Close",
+      "mark": "installed",
+      "message": [
+        "The tuning was applied (version ${installed_version}) but WARP could not connect with MASQUE or WireGuard.",
+        "",
+        "Try: warp-cli connect. If it keeps failing, your ISP may be blocking WARP's UDP traffic (ports 443 / 2408); test with another network or a phone hotspot."
+      ]
+    },
+    "up_init": {
+      "type": "set",
+      "vars": {
+        "flow": "update"
+      },
+      "next": "up_preflight"
+    },
+    "up_preflight": {
+      "type": "check",
+      "command": {
+        "label": "Checking your system…",
+        "script": "check-requirements.sh",
+        "args": [
+          "update"
+        ],
+        "timeout_secs": 40
+      },
+      "capture": "preflight",
+      "on_success": "up_preflight_result",
+      "on_failure": "error_generic"
+    },
+    "up_preflight_result": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "preflight",
+            "ne": ""
+          },
+          "goto": "preflight_failed"
+        }
+      ],
+      "default": "up_detect"
+    },
+    "up_detect": {
+      "type": "check",
+      "command": {
+        "label": "Checking the latest version…",
+        "script": "latest-version.sh",
+        "timeout_secs": 30
+      },
+      "capture": "latest_version",
+      "on_success": "up_confirm",
+      "on_failure": "error_generic"
+    },
+    "up_confirm": {
+      "type": "dialog",
+      "title": "Update Gaming Network Fix",
+      "tone": "info",
+      "message": [
+        "Installed: ${previous_version}",
+        "Available: ${latest_version}",
+        "",
+        "The update upgrades Cloudflare WARP if a newer package exists (only if this add-on manages it), re-applies the settings you chose before, and reconnects WARP if it was connected.",
+        "",
+        "You will be asked for your administrator password once."
+      ],
+      "buttons": [
+        {
+          "label": "Update now",
+          "style": "primary",
+          "goto": "up_run"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "up_run": {
+      "type": "run",
+      "title": "Updating…",
+      "message": "Please wait while the update is applied.",
+      "commands": [
+        {
+          "label": "Updating WARP & network settings (admin password required)",
+          "script": "install-system.sh",
+          "args": [
+            "update"
+          ],
+          "root": true,
+          "percent": 85,
+          "expected_secs": 90
+        },
+        {
+          "label": "Restoring the WARP connection",
+          "script": "setup-warp-user.sh",
+          "args": [
+            "update"
+          ],
+          "percent": 100,
+          "expected_secs": 30
+        }
+      ],
+      "on_success": "read_pkg",
+      "on_failure": "install_failed"
+    },
+    "up_done": {
+      "type": "finish",
+      "success": true,
+      "title": "Updated",
+      "button": "Close",
+      "mark": "installed",
+      "message": "Updated from ${previous_version} to ${installed_version}. Your settings were kept."
+    },
+    "up_done_warp_offline": {
+      "type": "finish",
+      "success": true,
+      "title": "Updated, but WARP is not connected",
+      "button": "Close",
+      "mark": "installed",
+      "message": [
+        "Updated from ${previous_version} to ${installed_version}, but WARP could not reconnect.",
+        "",
+        "Try: warp-cli connect"
+      ]
+    },
+    "install_failed": {
+      "type": "dialog",
+      "title": "Setup did not finish",
+      "tone": "error",
+      "message": [
+        "Something went wrong (step: ${last_failed}). Use “Show details” to read the output.",
+        "",
+        "${last_output}"
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "style": "primary",
+          "exit": true
+        }
+      ]
+    },
+    "error_generic": {
+      "type": "dialog",
+      "title": "A check failed",
+      "tone": "error",
+      "message": [
+        "“${last_failed}” did not work (exit code ${last_exit_code}).",
+        "",
+        "${last_output}"
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "style": "primary",
+          "exit": true
+        }
+      ]
+    },
+    "un_start": {
+      "type": "dialog",
+      "title": "Revert Gaming Network Fix & WARP?",
+      "tone": "warning",
+      "message": [
+        "This removes the files created by this add-on, restores your previous TCP, DNS, IPv6 and Wi-Fi settings, and removes Cloudflare WARP only if this add-on installed it.",
+        "",
+        "A WARP that was already installed before is kept; only the tuning is reverted."
+      ],
+      "buttons": [
+        {
+          "label": "Remove & Revert",
+          "style": "danger",
+          "goto": "un_check"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "un_check": {
+      "type": "check",
+      "command": {
+        "label": "Checking your system…",
+        "script": "check-requirements.sh",
+        "args": [
+          "remove"
+        ]
+      },
+      "capture": "preflight",
+      "on_success": "un_check_result",
+      "on_failure": "error_generic"
+    },
+    "un_check_result": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "preflight",
+            "ne": ""
+          },
+          "goto": "preflight_failed"
+        }
+      ],
+      "default": "un_run"
+    },
+    "un_run": {
+      "type": "run",
+      "title": "Reverting network settings…",
+      "message": "Please wait while your settings are restored.",
+      "commands": [
+        {
+          "label": "Disconnecting WARP & stopping the tray service",
+          "script": "removing-user-warp.sh",
+          "ignore_failure": true,
+          "percent": 20
+        },
+        {
+          "label": "Restoring settings & removing the package (admin password required)",
+          "script": "removing-all.sh",
+          "root": true,
+          "percent": 100
+        }
+      ],
+      "on_success": "un_done",
+      "on_failure": "un_failed"
+    },
+    "un_done": {
+      "type": "finish",
+      "success": true,
+      "mark": "uninstalled",
+      "title": "Reverted & Removed",
+      "message": "Your previous settings were restored and any package installed by this add-on was removed."
+    },
+    "un_failed": {
+      "type": "dialog",
+      "title": "Could not revert everything",
+      "tone": "error",
+      "message": [
+        "Step: ${last_failed}. Use “Show details” to read the output.",
+        "",
+        "${last_output}"
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "style": "primary",
+          "exit": true
+        }
+      ]
+    }
+  }
+}
