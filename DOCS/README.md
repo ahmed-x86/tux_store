@@ -46,6 +46,7 @@ what you are changing. A full Arabic translation of every page lives in
 |---|---|
 | [ADDONS_SYSTEM.md](ADDONS_SYSTEM.md) | add-ons / language packs attached to a parent package |
 | [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md) ([عربي](SCRIPTS_SYSTEM_AR.md)) | interactive add-on packages: JSON format, `category` / `categories`, install/uninstall, receipts |
+| [ADDON_REPOS.md](ADDON_REPOS.md) ([عربي](../DOCS_AR/ADDON_REPOS.md)) | add-on repositories: JSON format, membership via `repo`, and how `tux-prime-package-manager` adds them to the Repositories section |
 
 ## Project
 
