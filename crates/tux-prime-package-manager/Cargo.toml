@@ -39,6 +39,7 @@ second-snap = ["dep:tux-second-package-manager", "tux-second-package-manager/sna
 
 [dependencies]
 tux-abi.workspace = true
+addon-repos.workspace = true
 tux-pacman = { workspace = true, optional = true }
 tux-libalpm = { workspace = true, optional = true }
 tux-apt = { workspace = true, optional = true }
