@@ -127,6 +127,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "addon-repos"
+version = "1.5.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "tux-abi",
+]
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4543,7 +4553,7 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "tux-abi"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "libc",
  "log",
@@ -4553,7 +4563,7 @@ dependencies = [
 
 [[package]]
 name = "tux-appstream"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "flate2",
  "libc",
@@ -4566,7 +4576,7 @@ dependencies = [
 
 [[package]]
 name = "tux-apt"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "libc",
  "log",
@@ -4576,7 +4586,7 @@ dependencies = [
 
 [[package]]
 name = "tux-dnf"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "libc",
  "log",
@@ -4588,7 +4598,7 @@ dependencies = [
 
 [[package]]
 name = "tux-install"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "tux-abi",
  "tux-prime-package-manager",
@@ -4596,7 +4606,7 @@ dependencies = [
 
 [[package]]
 name = "tux-libalpm"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "alpm",
  "libc",
@@ -4609,7 +4619,7 @@ dependencies = [
 
 [[package]]
 name = "tux-packagekit"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "log",
  "tux-abi",
@@ -4617,7 +4627,7 @@ dependencies = [
 
 [[package]]
 name = "tux-pacman"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "libc",
  "log",
@@ -4629,8 +4639,9 @@ dependencies = [
 
 [[package]]
 name = "tux-prime-package-manager"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
+ "addon-repos",
  "log",
  "tux-abi",
  "tux-apt",
@@ -4643,7 +4654,7 @@ dependencies = [
 
 [[package]]
 name = "tux-script"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "crossbeam-channel",
  "libc",
@@ -4655,7 +4666,7 @@ dependencies = [
 
 [[package]]
 name = "tux-search"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "libc",
  "log",
@@ -4667,7 +4678,7 @@ dependencies = [
 
 [[package]]
 name = "tux-second-package-manager"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "log",
  "tux-abi",
@@ -4675,7 +4686,7 @@ dependencies = [
 
 [[package]]
 name = "tux-store"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "libloading",
  "serde_json",
@@ -4685,8 +4696,9 @@ dependencies = [
 
 [[package]]
 name = "tux-thumbnail"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
+ "addon-repos",
  "crossbeam-channel",
  "log",
  "serde_json",
@@ -4696,7 +4708,7 @@ dependencies = [
 
 [[package]]
 name = "tux-ui"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "crossbeam-channel",
  "fastrand",
