@@ -1164,6 +1164,11 @@ pub struct Script {
     /// used.
     #[serde(default)]
     pub categories: Vec<String>,
+    /// Add-on repository this add-on belongs to (since 1.5.0): the folder name
+    /// below `<data root>/addon-repos/` (`ahmed-x86`). Empty = no repository.
+    /// One add-on belongs to at most one repository.
+    #[serde(default)]
+    pub repo: String,
     /// Download / disk-space estimate for the page (format version 2).
     #[serde(default)]
     pub info: Option<StorageInfo>,
@@ -1273,6 +1278,18 @@ pub fn is_valid_category_name(c: &str) -> bool {
         && !c.chars().any(|ch| ch.is_control() || ch == '\\' || ch == '\0')
 }
 
+/// An add-on repository id is also its folder name below
+/// `<data root>/addon-repos/`: lowercase letters, digits and `- _ . +` only,
+/// and it may not start with `-` or `.`.
+pub fn is_valid_repo_name(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 64
+        && !id.starts_with(['-', '.'])
+        && id.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_' | b'.' | b'+')
+        })
+}
+
 pub fn is_valid_var_name(n: &str) -> bool {
     let mut c = n.chars();
     matches!(c.next(), Some('a'..='z'))
@@ -1356,6 +1373,12 @@ impl Script {
             if !is_valid_category_name(&c) {
                 return Err(format!("invalid category {c:?}"));
             }
+        }
+        if !self.repo.is_empty() && !is_valid_repo_name(&self.repo) {
+            return Err(format!(
+                "invalid repo {:?} (lowercase letters, digits, - _ . + only)",
+                self.repo
+            ));
         }
         if self.screenshots.len() > MAX_SCREENSHOTS {
             return Err(format!("at most {MAX_SCREENSHOTS} screenshots"));
@@ -2527,8 +2550,9 @@ mod shipped {
         ];
         // Add-ons that were once Arch-only and now ship an apt and a dnf
         // variant as well.
-        const PORTED: [&str; 11] = [
+        const PORTED: [&str; 13] = [
             "cloudflare-warp-gaming",
+            "crabdisk",
             "dev-toolchain",
             "flatpak-setup",
             "fonts-pack",
@@ -2536,6 +2560,7 @@ mod shipped {
             "laravel-php",
             "misterdownloadmanager",
             "multimedia-codecs",
+            "nazra",
             "paper-desktop",
             "peazip",
             "podman-containers",
