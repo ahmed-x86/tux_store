@@ -48,6 +48,7 @@
 |---|---|
 | [ADDONS_SYSTEM.md](ADDONS_SYSTEM.md) | الإضافات وحزم اللغة المرتبطة بحزمة أب |
 | [SCRIPTS_SYSTEM.md](SCRIPTS_SYSTEM.md) | حزم الإضافات التفاعلية: صيغة JSON، و`category` / `categories`، والتثبيت والإزالة والإيصالات |
+| [ADDON_REPOS.md](ADDON_REPOS.md) | مستودعات الإضافات: صيغة JSON، والعضوية عبر `repo`، وكيف يضيفها `tux-prime-package-manager` إلى قسم المستودعات |
 | [SCRIPTS_SYSTEM_AR.md](SCRIPTS_SYSTEM_AR.md) | ملخص عربي لنظام السكربتات |
 
 ## المشروع
