@@ -188,6 +188,25 @@ impl Resolver {
                     sources,
                 });
             }
+            // Add-on repositories (`<data root>/addon-repos/…`) show their own
+            // thumbnail under `addon-repo-<id>`.
+            for l in addon_repos::load_all_for(tux_prime_package_manager::detect_cached().kind) {
+                let Some(icon) = &l.repo.icon else {
+                    continue;
+                };
+                let Some(dir) = l.dir().map(Path::to_path_buf) else {
+                    continue;
+                };
+                let sources = icon.sources();
+                if sources.is_empty() {
+                    continue;
+                }
+                list.push(ScriptIcon {
+                    id: addon_repos::repo_icon_key(&l.repo.id),
+                    dir,
+                    sources,
+                });
+            }
             Arc::new(list)
         })
         .clone()
