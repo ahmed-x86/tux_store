@@ -84,6 +84,7 @@
 | `show_on_home` | لا | يسردها في رفّ الصفحة الرئيسية "Tools & Scripts" |
 | `category` | لا | معرّف أو عنوان فئة AppStream (`utilities`, `developer-tools`, `games`, …). يسردها أيضًا في صفحة **التصنيفات** تلك |
 | `categories` | لا | كل الفئات التي تنتمي إليها، كقائمة: معرّفات/عناوين AppStream و/أو معرّفات فئات الإضافة المخصّصة (`["artcraft", "graphics"]`). تُدمج مع `category` |
+| `repo` | لا | مستودع الإضافات الذي تنتمي إليه (`ahmed-x86`)، انظر [ADDON_REPOS.md](ADDON_REPOS.md). واحد لكل إضافة |
 | `top_button` | لا | زر رابط في الزاوية العلوية اليمنى من نافذة التشغيل، انظر *الزر العلوي* أدناه |
 | `info` | لا | `download_mb`, `extracted_mb`, `installed_mb`, `note` (أرقام، أو كائنات أوامر) |
 | `icon` | لا | مصدر واحد أو قائمة تُجرَّب بالترتيب: `{"file": "x.svg"}`, `{"theme": "nvidia"}`, `{"url": "https://…png"}` |
@@ -503,7 +504,7 @@ tux-store --check-script ~/.config/tux-store/scripts/my-tool-id-1.json
 6. كل مسار فشل ينتهي بـ `dialog` مع `"tone": "error"` وزر `Close`.
 7. شغّله: `TUX_LOG=debug ./target/debug/tux-store`، افتح الصفحة، ثبّت، حدّث، أزل، وتحقق من `~/.local/share/tux-store/addons/`.
 8. إذا كان يجب أن يظهر في التصنيفات، أضف `category` أو `categories` صالحًا وتحقق من تلك الصفحة؛ إذ يظهر هناك حتى لو كان `show_on_home` مساويًا `false`.
-9. الملفات المُشحونة نماذج جيدة: `multimedia-codecs-id-1.json` (اختيار، كشف "الناقص فقط"، تسجيل الحزم الجديدة فقط، إزالة آمنة لكل حزمة على حدة)، و`hello-test-id-2.json` (كل أنواع الخطوات، وإصدار مبني على التاريخ، وتدفّق تحديث مخصّص)، و`ventoy-installer-id-1.json` (Ventoy: تنزيل + فك + اختصار + إزالة تعتمد على الملفات)، و`nvidia-drivers-id-1.json` (فحوص واختيارات وصلاحيات root وإزالة تعتمد على الحزم).
+9. الملفات المُشحونة نماذج جيدة: `multimedia-codecs-id-1.json` (اختيار، كشف "الناقص فقط"، تسجيل الحزم الجديدة فقط، إزالة آمنة لكل حزمة على حدة)، و`hello-test-id-2.json` (كل أنواع الخطوات، وإصدار مبني على التاريخ، وتدفّق تحديث مخصّص)، و`ventoy-installer-id-1.json` (Ventoy: تنزيل + فك + اختصار + إزالة تعتمد على الملفات)، و`nvidia-drivers-id-1.json` (فحوص واختيارات وصلاحيات root وإزالة تعتمد على الحزم)، و`crabdisk-id-1.json` / `nazra-id-1.json` (تنزيل حزمة إصدار GitHub، وقراءة بياناتها، وتثبيتها، وتسجيلها وإزالتها؛ ومتغيّرا `-apt-` و`-dnf-` يعرضان التدفق نفسه لـ `.deb` و`.rpm`؛ وكلها تنتمي إلى مستودع الإضافات `ahmed-x86`).
 
 ## لقطات الشاشة (0.10.0)
 
