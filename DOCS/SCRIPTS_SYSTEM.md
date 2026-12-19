@@ -82,6 +82,7 @@ Name the file after the id: `my-tool-id-1.json`. The `id` must be lowercase lett
 | `show_on_home` | no | list it in the Home “Tools & Scripts” shelf |
 | `category` | no | AppStream category id or title (`utilities`, `developer-tools`, `games`, …). Lists it in that **Categories** page too |
 | `categories` | no | every category it belongs to, as a list: AppStream ids/titles and/or custom add-on category ids (`["artcraft", "graphics"]`). Merged with `category` |
+| `repo` | no | the add-on repository it belongs to (`ahmed-x86`), see [ADDON_REPOS.md](ADDON_REPOS.md). One per add-on |
 | `top_button` | no | a link button in the top-right corner of the run window, see *Top button* below |
 | `info` | no | `download_mb`, `extracted_mb`, `installed_mb`, `note` (numbers, or command objects) |
 | `icon` | no | one source or a list tried in order: `{"file": "x.svg"}`, `{"theme": "nvidia"}`, `{"url": "https://…png"}` |
@@ -531,7 +532,7 @@ Uses the store's own loader, so *valid* here means the store will load it. On a 
 6. Every failure path ends in a `dialog` with `"tone": "error"` and a `Close` button.
 7. Run it: `TUX_LOG=debug ./target/debug/tux-store`, open the page, install, update, uninstall, check `~/.local/share/tux-store/addons/`.
 8. If it should appear in Categories, add a valid `category` or `categories` and check that page; it appears there even when `show_on_home` is `false`.
-9. The shipped files are good templates: `multimedia-codecs-id-1.json` (a choice, "only what is missing" detection, record of just the new packages, safe per-package uninstall), `hello-test-id-2.json` (all step types, plus a date-based version and the custom update flow), `ventoy-installer-id-1.json` (Ventoy: download + extract + shortcut + file-based uninstall), `nvidia-drivers-id-1.json` (checks, choices, root, package-based uninstall).
+9. The shipped files are good templates: `multimedia-codecs-id-1.json` (a choice, "only what is missing" detection, record of just the new packages, safe per-package uninstall), `hello-test-id-2.json` (all step types, plus a date-based version and the custom update flow), `ventoy-installer-id-1.json` (Ventoy: download + extract + shortcut + file-based uninstall), `nvidia-drivers-id-1.json` (checks, choices, root, package-based uninstall), `crabdisk-id-1.json` / `nazra-id-1.json` (download the package of a GitHub release, read its metadata, install it, record and remove it; `-apt-` and `-dnf-` variants show the same flow for `.deb` and `.rpm`; all of them belong to the `ahmed-x86` add-on repository).
 
 ## Screenshots (0.10.0)
 
