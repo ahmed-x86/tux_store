@@ -1,0 +1,12 @@
+[package]
+name = "addon-repos"
+description = "Add-on repositories: data-driven groups of add-on packages (metadata, icons, membership)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tux-abi.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
