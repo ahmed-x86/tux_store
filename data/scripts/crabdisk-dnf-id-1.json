@@ -1,0 +1,434 @@
+{
+  "schema": 2,
+  "package_manager": "dnf",
+  "id": "crabdisk-dnf-id-1",
+  "title": "CrabDisk",
+  "description": "Minimal disk health viewer for Linux, built with Rust and Slint. Downloads the latest RPM package from the official GitHub releases of ahmed-x86/CrabDisk and installs it with dnf.",
+  "version": {
+    "label": "Latest GitHub release",
+    "script": "release-info.sh",
+    "args": [
+      "tag"
+    ]
+  },
+  "author": "ahmed-x86",
+  "keywords": [
+    "crabdisk",
+    "disk",
+    "disk health",
+    "smart",
+    "smartctl",
+    "hard drive",
+    "ssd",
+    "nvme",
+    "ahmed-x86",
+    "قرص",
+    "صحة القرص",
+    "هارد",
+    "اس اس دي"
+  ],
+  "show_on_home": true,
+  "repo": "ahmed-x86",
+  "top_button": {
+    "label": "GitHub releases",
+    "url": "https://github.com/ahmed-x86/CrabDisk/releases",
+    "icon": "external-link",
+    "position": "top-right"
+  },
+  "icon": [
+    {
+      "file": "crabdisk-id-1.svg"
+    }
+  ],
+  "vars": {
+    "preflight": "",
+    "release_tag": "",
+    "asset_url": "",
+    "pkg_file": "",
+    "pkg_name": ""
+  },
+  "info": {
+    "download_mb": {
+      "label": "Download size",
+      "script": "release-info.sh",
+      "args": [
+        "size-mb"
+      ]
+    },
+    "installed_mb": {
+      "label": "Installed size",
+      "script": "installed-size.sh"
+    },
+    "note": "The package is built by CrabDisk's own release workflow for Fedora/RHEL x86_64 and installed as a normal dnf package, so it can be updated and removed from Tux Store."
+  },
+  "start": "welcome",
+  "uninstall": "un_confirm",
+  "steps": {
+    "welcome": {
+      "type": "dialog",
+      "title": "Install CrabDisk",
+      "tone": "info",
+      "message": [
+        "CrabDisk is a minimal disk health viewer for Linux, built with Rust and Slint.",
+        "",
+        "This add-on finds the newest release on GitHub, downloads its Fedora/RHEL x86_64 package (.rpm), reads its real version and installs it with dnf."
+      ],
+      "buttons": [
+        {
+          "label": "Continue",
+          "style": "primary",
+          "goto": "preflight"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "preflight": {
+      "type": "check",
+      "command": {
+        "label": "Checking your system…",
+        "timeout_secs": 40,
+        "script": "preflight.sh"
+      },
+      "capture": "preflight",
+      "on_success": "preflight_gate",
+      "on_failure": "error_generic"
+    },
+    "preflight_gate": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "preflight",
+            "ne": ""
+          },
+          "goto": "problem"
+        }
+      ],
+      "default": "fetch_version"
+    },
+    "problem": {
+      "type": "dialog",
+      "title": "Cannot continue",
+      "tone": "error",
+      "message": "${preflight}",
+      "buttons": [
+        {
+          "label": "Close",
+          "exit": true
+        }
+      ]
+    },
+    "fetch_version": {
+      "type": "check",
+      "command": {
+        "label": "Fetching the latest release from GitHub…",
+        "timeout_secs": 30,
+        "script": "release-info.sh",
+        "args": [
+          "tag"
+        ]
+      },
+      "capture": "release_tag",
+      "on_success": "prepare",
+      "on_failure": "release_failed"
+    },
+    "prepare": {
+      "type": "check",
+      "command": {
+        "label": "Preparing the download…",
+        "script": "prepare-download.sh"
+      },
+      "capture": "pkg_file",
+      "on_success": "resolve_asset",
+      "on_failure": "error_generic"
+    },
+    "resolve_asset": {
+      "type": "check",
+      "command": {
+        "label": "Looking for the package…",
+        "timeout_secs": 60,
+        "script": "release-info.sh",
+        "args": [
+          "asset"
+        ]
+      },
+      "capture": "asset_url",
+      "on_success": "confirm",
+      "on_failure": "no_asset"
+    },
+    "no_asset": {
+      "type": "dialog",
+      "title": "No RPM package found",
+      "tone": "error",
+      "message": [
+        "The release ${release_tag} does not contain an x86_64 RPM package (.rpm).",
+        "",
+        "Open the GitHub releases page from the button above and check what this release ships."
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "exit": true
+        }
+      ]
+    },
+    "confirm": {
+      "type": "dialog",
+      "title": "Ready to download",
+      "tone": "info",
+      "message": [
+        "Latest release: ${release_tag}",
+        "",
+        "The RPM package will be downloaded from:",
+        "${asset_url}",
+        "",
+        "Do you want to continue?"
+      ],
+      "buttons": [
+        {
+          "label": "Download",
+          "style": "primary",
+          "goto": "download"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "download": {
+      "type": "run",
+      "title": "Downloading the Arch package…",
+      "message": "Fetching the latest CrabDisk package from GitHub.",
+      "commands": [
+        {
+          "label": "Downloading package",
+          "progress": "percent",
+          "script": "download-package.sh",
+          "expected_secs": 60,
+          "percent": 45
+        }
+      ],
+      "on_success": "read_name",
+      "on_failure": "install_failed"
+    },
+    "read_name": {
+      "type": "check",
+      "command": {
+        "label": "Reading the package name…",
+        "timeout_secs": 60,
+        "script": "read-package-name.sh"
+      },
+      "capture": "pkg_name",
+      "on_success": "read_version",
+      "on_failure": "bad_package"
+    },
+    "read_version": {
+      "type": "check",
+      "command": {
+        "label": "Reading the package version…",
+        "timeout_secs": 60,
+        "script": "read-package-version.sh"
+      },
+      "capture": "installed_version",
+      "on_success": "confirm_install",
+      "on_failure": "bad_package"
+    },
+    "confirm_install": {
+      "type": "dialog",
+      "title": "Install the package?",
+      "tone": "info",
+      "message": [
+        "Package: ${pkg_name} ${installed_version}",
+        "",
+        "dnf will install the downloaded file. Your password may be asked for."
+      ],
+      "buttons": [
+        {
+          "label": "Install",
+          "style": "primary",
+          "goto": "install"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "install": {
+      "type": "run",
+      "title": "Installing ${pkg_name}…",
+      "message": "dnf is installing the downloaded package.",
+      "commands": [
+        {
+          "label": "Installing ${pkg_name} ${installed_version}",
+          "argv": [
+            "dnf",
+            "install",
+            "-y",
+            "${pkg_file}"
+          ],
+          "root": true,
+          "expected_secs": 30,
+          "percent": 90
+        },
+        {
+          "label": "Cleaning up the downloaded file",
+          "shell": "rm -f -- \"$TUX_VAR_PKG_FILE\"",
+          "percent": 100
+        }
+      ],
+      "on_success": "record_done",
+      "on_failure": "install_failed"
+    },
+    "record_done": {
+      "type": "record",
+      "packages": [
+        "${pkg_name}"
+      ],
+      "next": "done"
+    },
+    "done": {
+      "type": "finish",
+      "success": true,
+      "title": "CrabDisk installed",
+      "button": "Close",
+      "message": [
+        "${pkg_name} ${installed_version} is now installed.",
+        "",
+        "Open it from your applications menu, and remove it later from this page."
+      ],
+      "mark": "installed"
+    },
+    "un_confirm": {
+      "type": "dialog",
+      "title": "Remove CrabDisk?",
+      "tone": "warning",
+      "message": [
+        "These packages will be removed with dnf:",
+        "${recorded_packages}"
+      ],
+      "buttons": [
+        {
+          "label": "Remove",
+          "style": "danger",
+          "goto": "un_run"
+        },
+        {
+          "label": "Cancel",
+          "exit": true
+        }
+      ]
+    },
+    "un_run": {
+      "type": "run",
+      "title": "Removing CrabDisk…",
+      "message": "pacman is removing the recorded packages.",
+      "commands": [
+        {
+          "label": "Removing the package",
+          "script": "uninstall-packages.sh",
+          "root": true,
+          "expected_secs": 20,
+          "percent": 100
+        }
+      ],
+      "on_success": "un_done",
+      "on_failure": "un_failed"
+    },
+    "un_done": {
+      "type": "finish",
+      "title": "CrabDisk removed",
+      "success": true,
+      "mark": "uninstalled",
+      "message": "The package was removed from your system."
+    },
+    "un_failed": {
+      "type": "dialog",
+      "title": "Could not remove it",
+      "tone": "error",
+      "message": [
+        "dnf could not remove the package (exit code ${last_exit_code}).",
+        "",
+        "${last_output}",
+        "",
+        "The install record was kept so you can try again."
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "exit": true
+        }
+      ]
+    },
+    "release_failed": {
+      "type": "dialog",
+      "title": "Could not read the latest release",
+      "tone": "error",
+      "message": [
+        "GitHub did not answer with a release tag.",
+        "",
+        "${last_output}",
+        "",
+        "Check your internet connection and try again."
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "exit": true
+        }
+      ]
+    },
+    "bad_package": {
+      "type": "dialog",
+      "title": "The package looks broken",
+      "tone": "error",
+      "message": [
+        "The downloaded file could not be read as an Arch package.",
+        "",
+        "${last_output}"
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "exit": true
+        }
+      ]
+    },
+    "install_failed": {
+      "type": "dialog",
+      "title": "Installation failed",
+      "tone": "error",
+      "message": [
+        "Something went wrong during the installation (step: ${last_failed}, exit code ${last_exit_code}).",
+        "",
+        "${last_output}"
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "exit": true
+        }
+      ]
+    },
+    "error_generic": {
+      "type": "dialog",
+      "title": "Error",
+      "tone": "error",
+      "message": [
+        "An error occurred: “${last_failed}” (exit code ${last_exit_code}).",
+        "",
+        "${last_output}"
+      ],
+      "buttons": [
+        {
+          "label": "Close",
+          "exit": true
+        }
+      ]
+    }
+  }
+}
