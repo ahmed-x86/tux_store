@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/tux-abi",
+    "crates/addon-repos",
     "crates/tux-prime-package-manager",
     "crates/tux-appstream",
     "crates/tux-pacman",
@@ -19,7 +20,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.4.0"
+version = "1.5.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 
@@ -36,6 +37,7 @@ quick-xml = "0.41"
 slint = "1"
 slint-build = "1"
 tux-abi = { path = "crates/tux-abi" }
+addon-repos = { path = "crates/addon-repos" }
 tux-prime-package-manager = { path = "crates/tux-prime-package-manager", default-features = false }
 tux-appstream = { path = "crates/tux-appstream" }
 tux-pacman = { path = "crates/tux-pacman" }
