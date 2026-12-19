@@ -24,6 +24,9 @@ compile_error!(
 
 pub use tux_abi::package_engine::*;
 
+mod addon_repos_engine;
+pub use addon_repos_engine::AddonReposEngine;
+
 mod registry;
 pub use registry::{
     build_alternative_engine, engine_registry, family_engine_options, group_options,
@@ -266,6 +269,12 @@ pub fn compiled_backends() -> Vec<&'static str> {
 /// This is the single place outside the backend crates themselves that maps a
 /// detected [`BackendKind`] to its concrete engine implementation.
 pub fn build_engine(kind: BackendKind) -> Box<dyn PackageEngine> {
+    Box::new(AddonReposEngine::new(build_backend_engine(kind)))
+}
+
+/// The concrete backend engine for `kind`, before the add-on repositories are
+/// layered on top (see [`AddonReposEngine`]).
+fn build_backend_engine(kind: BackendKind) -> Box<dyn PackageEngine> {
     match kind {
         #[cfg(feature = "pacman")]
         BackendKind::Pacman => Box::new(tux_libalpm::ArchEngine::new()),
