@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "ahmed-x86",
+  "title": "Ahmed X86",
+  "description": "Apps and add-ons published by ahmed-x86 on GitHub, such as CrabDisk and Nazra.",
+  "icon": {
+    "file": "ahmed-x86.png"
+  },
+  "package_manager": [
+    "pacman",
+    "apt",
+    "dnf"
+  ]
+}
