@@ -166,6 +166,18 @@ pub fn user_addon_categories_dir() -> PathBuf {
     config_dir().join("addon_categories")
 }
 
+/// Add-on repositories shipped with the store
+/// (`<backend data root>/addon-repos/<id>/<id>.json`). Default backend.
+pub fn system_addon_repos_dir() -> PathBuf {
+    data_dir().join("addon-repos")
+}
+
+/// Add-on repositories written by the user
+/// (`~/.config/tux-store/addon-repos/<id>/<id>.json`).
+pub fn user_addon_repos_dir() -> PathBuf {
+    config_dir().join("addon-repos")
+}
+
 /// Screenshots shipped with the store (`<backend data root>/screenshots/<package>/…`).
 /// Default backend.
 pub fn system_screenshots_dir() -> PathBuf {
