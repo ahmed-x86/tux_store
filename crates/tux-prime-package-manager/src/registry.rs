@@ -100,7 +100,11 @@ pub fn build_alternative_engine(id: &str, kind: BackendKind) -> Option<Box<dyn P
     if id == tux_packagekit::ENGINE_ID
         && tux_packagekit::PackageKitEngine::families().contains(&kind)
     {
-        return Some(Box::new(tux_packagekit::PackageKitEngine::new(kind)));
+        // The add-on repositories must survive an engine switch, so the
+        // alternative is wrapped exactly like the primary engine.
+        return Some(Box::new(crate::AddonReposEngine::new(Box::new(
+            tux_packagekit::PackageKitEngine::new(kind),
+        ))));
     }
     None
 }
