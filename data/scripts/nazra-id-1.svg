@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Nazra icon: original artwork made for this project. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#25307a"/>
+      <stop offset="0.45" stop-color="#7a3f93"/>
+      <stop offset="0.78" stop-color="#ee6f5b"/>
+      <stop offset="1" stop-color="#ffc467"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3c8" stop-opacity="0.95"/>
+      <stop offset="0.45" stop-color="#ffd27a" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffb35a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brk" gradientUnits="userSpaceOnUse" x1="60" y1="60" x2="452" y2="452">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#14b8a6"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf8"/>
+      <stop offset="1" stop-color="#ece5d6"/>
+    </linearGradient>
+    <clipPath id="photo"><rect x="104" y="104" width="304" height="304" rx="14"/></clipPath>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+
+  <!-- soft shadow -->
+  <rect x="62" y="74" width="388" height="388" rx="40" fill="#0b1b3a" opacity="0.30" filter="url(#shadow)"/>
+
+  <!-- paper card -->
+  <rect x="56" y="56" width="400" height="400" rx="40" fill="url(#card)" stroke="#cfc6b3" stroke-width="2"/>
+
+  <!-- the picture: desert at dusk -->
+  <g clip-path="url(#photo)">
+    <rect x="104" y="104" width="304" height="304" fill="url(#sky)"/>
+    <!-- stars -->
+    <g fill="#ffffff" opacity="0.85">
+      <circle cx="146" cy="140" r="2.4"/><circle cx="196" cy="168" r="1.8"/>
+      <circle cx="238" cy="128" r="2.2"/><circle cx="352" cy="150" r="2"/>
+      <circle cx="384" cy="196" r="1.6"/><circle cx="130" cy="206" r="1.6"/>
+    </g>
+    <!-- sun -->
+    <circle cx="318" cy="290" r="78" fill="url(#glow)"/>
+    <circle cx="318" cy="290" r="30" fill="#fff0c0"/>
+    <!-- far dune -->
+    <path d="M104 318 C 160 296 214 300 262 314 C 318 330 364 306 408 296 V 408 H 104 Z" fill="#b8506a"/>
+    <!-- pyramids -->
+    <path d="M150 322 L 204 246 L 258 322 Z" fill="#7d3558"/>
+    <path d="M204 246 L 258 322 L 218 322 Z" fill="#5f2646"/>
+    <path d="M236 326 L 272 276 L 308 326 Z" fill="#92405f"/>
+    <path d="M272 276 L 308 326 L 281 326 Z" fill="#722f4f"/>
+    <!-- mid dune -->
+    <path d="M104 344 C 170 322 230 330 290 350 C 340 366 376 352 408 340 V 408 H 104 Z" fill="#e39a47"/>
+    <!-- near dune -->
+    <path d="M104 372 C 160 360 214 366 262 384 C 316 404 362 384 408 372 V 408 H 104 Z" fill="#a9552b"/>
+  </g>
+  <rect x="104" y="104" width="304" height="304" rx="14" fill="none" stroke="#1d2a5b" stroke-opacity="0.35" stroke-width="2"/>
+
+  <!-- viewfinder corner brackets -->
+  <g fill="none" stroke="url(#brk)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M62 150 V 94 a 32 32 0 0 1 32 -32 H 150"/>
+    <path d="M362 62 H 418 a 32 32 0 0 1 32 32 V 150"/>
+    <path d="M450 362 V 418 a 32 32 0 0 1 -32 32 H 362"/>
+    <path d="M150 450 H 94 a 32 32 0 0 1 -32 -32 V 362"/>
+  </g>
+</svg>
