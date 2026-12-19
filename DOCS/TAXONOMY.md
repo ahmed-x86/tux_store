@@ -44,6 +44,12 @@ The answer is `TaxonomyPackagesReady` with the complete list, installed entries
 first and then A-Z. Hidden packages are removed (see
 [HIDDEN_PACKAGES.md](HIDDEN_PACKAGES.md)).
 
+**Add-on repositories** are prepended to this section by
+`tux-prime-package-manager`, never by a backend: their ids are
+`addon-repo:<id>`, their badge is `Add-on repository`, and their package list is
+the add-on packages that name them with `repo`. See
+[ADDON_REPOS.md](ADDON_REPOS.md).
+
 ## Groups
 
 Groups are the groups declared by **all sync databases** (`pacman -Sgg`) union
