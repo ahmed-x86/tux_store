@@ -44,6 +44,11 @@ Side menu (via PackageEngine)
 المثبّتة أولًا ثم بترتيب A-Z. وتُحذف الحزم المخفية (انظر
 [HIDDEN_PACKAGES.md](HIDDEN_PACKAGES.md)).
 
+**مستودعات الإضافات** تُضاف في بداية هذا القسم من
+`tux-prime-package-manager` وليس من أي backend: معرّفاتها `addon-repo:<id>`،
+وشارتها `Add-on repository`، وقائمة حزمها هي حزم الإضافات التي تسمّيها بـ `repo`.
+انظر [ADDON_REPOS.md](ADDON_REPOS.md).
+
 ## المجموعات
 
 المجموعات هي تلك المعلَنة في **قواعد بيانات المزامنة جميعها** (`pacman -Sgg`)
