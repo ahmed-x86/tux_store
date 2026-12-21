@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-BUILD_DIR="/tmp/tux-store-paper-desktop-apt-id-1"
+BUILD_DIR="$HOME/.cache/tux-store-paper-desktop-apt-id-1"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 curl -L --fail --retry 3 --progress-bar -o "$BUILD_DIR/paper-desktop.deb" "https://download.paper.design/linux/deb/x64"
