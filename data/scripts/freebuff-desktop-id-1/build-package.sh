@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build a pacman package that wraps the Freebuff AppImage as-is.
-# The AppImage is installed untouched in /opt; only the icon and the
-# .desktop file are read out of it (pattern extraction, never a full unpack),
+# The AppImage is installed untouched in /opt; only the icons are
+# read out of it (pattern extraction, never a full unpack),
 # so the build needs far less space and cannot fail on a huge extraction.
 
 set -euo pipefail
@@ -35,59 +35,68 @@ case "$PKGVER" in
   ""|unknown) PKGVER="0" ;;
 esac
 
-# ---- read the icon and the .desktop file out of the AppImage ----
-# Only matching files are extracted, not the whole application.
+# ---- take the official icons out of the AppImage ----
+# The icon at the AppImage root is only a symlink into usr/share/icons, so the
+# whole icon folder has to be extracted, not just "*.png".
+rm -rf extract icons
+mkdir -p extract icons
+chmod +x "$APPIMAGE"
+( cd extract && "$APPIMAGE" --appimage-extract 'usr/share/icons/*' >/dev/null 2>&1 ) || true
+
+if [ -d extract/squashfs-root/usr/share/icons/hicolor ]; then
+  while IFS= read -r -d '' src; do
+    size="$(basename "$(dirname "$(dirname "$src")")")"   # e.g. 512x512
+    install -Dm644 "$src" "icons/hicolor/$size/apps/$PKGNAME.${src##*.}"
+  done < <(find extract/squashfs-root/usr/share/icons/hicolor -type f \
+             \( -path '*/apps/*.png' -o -path '*/apps/*.svg' \) -print0)
+fi
+
+# Fallback: the icon shipped with this add-on, so the app is never left without one.
+if [ -z "$(find icons -type f -print -quit)" ]; then
+  install -Dm644 "${TUX_ADDON_DIR:?}/../freebuff-desktop-id-1.png" \
+    "icons/hicolor/512x512/apps/$PKGNAME.png"
+fi
 rm -rf extract
-mkdir -p extract
-cp "$APPIMAGE" extract/app.AppImage
-(
-  cd extract
-  chmod +x app.AppImage
-  ./app.AppImage --appimage-extract '*.desktop' >/dev/null 2>&1 || true
-  ./app.AppImage --appimage-extract '*.png' >/dev/null 2>&1 || true
-  ./app.AppImage --appimage-extract '*.svg' >/dev/null 2>&1 || true
-)
 
-ICON_SRC="$(find extract/squashfs-root -type f -iname '*.png' -printf '%s %p\n' 2>/dev/null | sort -rn | head -n1 | cut -d' ' -f2- || true)"
-if [ -z "$ICON_SRC" ]; then
-  ICON_SRC="$(find extract/squashfs-root -type f -iname '*.svg' -printf '%s %p\n' 2>/dev/null | sort -rn | head -n1 | cut -d' ' -f2- || true)"
-fi
-DESKTOP_SRC="$(find extract/squashfs-root -type f -iname '*.desktop' 2>/dev/null | head -n1 || true)"
-
-if [ -n "$ICON_SRC" ]; then
-  ICON_EXT="${ICON_SRC##*.}"
-  cp "$ICON_SRC" "icon.$ICON_EXT"
-fi
-
-if [ -n "$DESKTOP_SRC" ]; then
-  cp "$DESKTOP_SRC" app.desktop
-else
-  # No .desktop inside the AppImage: write a minimal one ourselves.
-  cat > app.desktop <<'DESKTOP_EOF'
+# ---- the menu entry ----
+# StartupWMClass and MimeType are the values of the official entry: the first
+# links the open window to this icon, the second lets freebuff:// links (sign in)
+# open the app.
+cat > app.desktop <<'DESKTOP_EOF'
 [Desktop Entry]
 Type=Application
 Name=Freebuff
-Comment=Freebuff desktop app
-Exec=freebuff-desktop %U
+GenericName=AI Coding Agent
+GenericName[ar]=مساعد برمجة ذكي
+Comment=Free AI coding agent for your desktop
+Comment[ar]=مساعد برمجة مجاني بالذكاء الاصطناعي
+Exec=/usr/bin/freebuff-desktop %U
+TryExec=/usr/bin/freebuff-desktop
 Icon=freebuff-desktop
 Terminal=false
+StartupNotify=true
+StartupWMClass=Freebuff
+MimeType=x-scheme-handler/freebuff;
 Categories=Development;
+Keywords=ai;agent;code;coding;freebuff;برمجة;ذكاء;
 DESKTOP_EOF
-fi
 
-rm -rf extract
+# An old per-user entry or icon would hide the new system ones.
+rm -f "$HOME/.local/share/applications/freebuff-desktop.desktop" \
+      "$HOME/.local/share/icons/hicolor/512x512/apps/freebuff-desktop.png"
+
 rm -f "${PKGNAME}"-*.pkg.tar.zst
 
 # ---- write the PKGBUILD ----
 cat > PKGBUILD <<PKGBUILD_EOF
 pkgname=${PKGNAME}
 pkgver=${PKGVER}
-pkgrel=1
+pkgrel=2
 pkgdesc="Freebuff desktop app, repacked from the official AppImage"
 arch=('x86_64')
 url="https://freebuff.com"
 license=('Apache-2.0')
-depends=('gtk3' 'nss' 'libcups' 'alsa-lib' 'dbus' 'mesa' 'libxkbcommon' 'systemd-libs' 'xdg-utils' 'fuse2')
+depends=('gtk3' 'nss' 'libcups' 'alsa-lib' 'dbus' 'mesa' 'libxkbcommon' 'systemd-libs' 'xdg-utils' 'fuse2' 'hicolor-icon-theme')
 options=('!strip' '!debug')
 
 package() {
@@ -95,31 +104,24 @@ package() {
   install -Dm755 "\${srcdir}/../Freebuff.AppImage" \\
     "\${pkgdir}/opt/${PKGNAME}/${PKGNAME}.AppImage"
 
-  # Icon, when the AppImage has one.
-  if [ -f "\${srcdir}/../icon.png" ]; then
-    install -Dm644 "\${srcdir}/../icon.png" \\
-      "\${pkgdir}/usr/share/pixmaps/${PKGNAME}.png"
-  fi
-  if [ -f "\${srcdir}/../icon.svg" ]; then
-    install -Dm644 "\${srcdir}/../icon.svg" \\
-      "\${pkgdir}/usr/share/pixmaps/${PKGNAME}.svg"
+  # Icons: the hicolor theme, plus pixmaps as a last resort.
+  install -d "\${pkgdir}/usr/share/icons"
+  cp -r --no-preserve=ownership "\${srcdir}/../icons/hicolor" "\${pkgdir}/usr/share/icons/"
+  local icon
+  icon="\$(find "\${srcdir}/../icons" -type f -name '*.png' | sort -V | tail -n1)"
+  if [ -n "\$icon" ]; then
+    install -Dm644 "\$icon" "\${pkgdir}/usr/share/pixmaps/${PKGNAME}.png"
   fi
 
-  # Menu entry taken from the AppImage, fixed to point at our wrapper.
+  # Menu entry.
   install -Dm644 "\${srcdir}/../app.desktop" \\
-    "\${pkgdir}/usr/share/applications/${PKGNAME}.desktop"
-  sed -i "s|^Exec=.*|Exec=/usr/bin/${PKGNAME} %U|" \\
-    "\${pkgdir}/usr/share/applications/${PKGNAME}.desktop"
-  sed -i "s|^TryExec=.*|TryExec=/usr/bin/${PKGNAME}|" \\
-    "\${pkgdir}/usr/share/applications/${PKGNAME}.desktop"
-  sed -i "s|^Icon=.*|Icon=${PKGNAME}|" \\
     "\${pkgdir}/usr/share/applications/${PKGNAME}.desktop"
 
   # The command that starts the AppImage.
   install -d "\${pkgdir}/usr/bin"
   cat > "\${pkgdir}/usr/bin/${PKGNAME}" <<'WRAP'
 #!/usr/bin/env bash
-exec "/opt/${PKGNAME}/${PKGNAME}.AppImage" --no-sandbox "\$@"
+exec "/opt/${PKGNAME}/${PKGNAME}.AppImage" --no-sandbox --ozone-platform-hint=auto "\$@"
 WRAP
   chmod 755 "\${pkgdir}/usr/bin/${PKGNAME}"
 }
