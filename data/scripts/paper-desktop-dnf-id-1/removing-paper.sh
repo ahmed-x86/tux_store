@@ -6,5 +6,4 @@ for p in $TUX_VAR_RECORDED_PACKAGES; do
         exit 1
     fi
 done
-rm -rf "/tmp/tux-store-paper-desktop-dnf-id-1"
 exit 0
