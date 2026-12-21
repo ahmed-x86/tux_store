@@ -1,10 +1,11 @@
 #!/bin/bash
+# A failed removal must fail the script, or the store would forget an app that
+# is still installed.
+set -e
 inst=""
 for p in $TUX_VAR_RECORDED_PACKAGES; do
-    pacman -Qq "$p" >/dev/null 2>&1 && inst="$inst $p"
+    if pacman -Qq "$p" >/dev/null 2>&1; then inst="$inst $p"; fi
 done
-
-[ -n "$inst" ] && pacman -Rns --noconfirm $inst
-
-rm -rf "/tmp/tux-store-paper-desktop-id-1"
-exit 0
+if [ -n "$inst" ]; then
+    pacman -Rns --noconfirm $inst
+fi
