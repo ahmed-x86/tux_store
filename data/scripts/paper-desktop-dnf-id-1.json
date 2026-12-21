@@ -3,38 +3,21 @@
   "package_manager": "dnf",
   "id": "paper-desktop-dnf-id-1",
   "title": "Install Paper",
-  "description": "Paper is a fast, minimal note-taking app. This downloads the latest official Linux .rpm package straight from paper.design and installs it with dnf.",
+  "description": "Paper is a design tool for UI work, with a built-in MCP server for AI agents. This downloads the latest official Linux .rpm package straight from paper.design and installs it with dnf.",
   "version": {
     "label": "Latest Paper version",
     "script": "latest-version.sh"
   },
   "author": "Tux Store Team",
-  "keywords": [
-    "paper",
-    "paper design",
-    "notes",
-    "note taking",
-    "paper desktop",
-    "notepad",
-    "electron",
-    "ورقة",
-    "ملاحظات",
-    "مفكرة",
-    "تدوين",
-    "دفتر ملاحظات",
-    "writing",
-    "markdown",
-    "journal",
-    "diary",
-    "مذكرات",
-    "كتابة",
-    "يوميات",
-    "dnf",
-    "Fedora",
-    "rpm"
-  ],
+  "keywords": ["paper", "paper design", "paper desktop", "design", "ui", "ux", "ui design", "mockup", "prototype", "canvas", "figma", "mcp", "ai", "electron", "تصميم", "مصمم", "واجهات", "تصميم واجهات", "رسم", "نماذج أولية", "فيجما", "ذكاء اصطناعي", "dnf", "Fedora", "rpm"],
   "show_on_home": true,
-  "category": "office",
+  "categories": ["graphics", "developer-tools"],
+  "top_button": {
+    "label": "paper.design",
+    "url": "https://paper.design",
+    "icon": "external-link",
+    "position": "top-right"
+  },
   "info": {
     "download_mb": 100,
     "installed_mb": 350,
@@ -60,7 +43,7 @@
       "title": "Install Paper",
       "tone": "info",
       "message": [
-        "Paper is a fast, minimal note-taking app for the desktop.",
+        "Paper is a design tool: a canvas for UI design that AI agents can work on through its MCP server.",
         "",
         "This add-on downloads the official Linux .rpm package from paper.design and installs it with dnf, with its icon and a menu shortcut.",
         "",
@@ -224,7 +207,7 @@
       "message": [
         "Paper ${installed_version} is installed.",
         "",
-        "Open it from your applications menu, or run “paper-desktop” from a terminal."
+        "Open it from your applications menu."
       ]
     },
     "install_failed": {
@@ -267,7 +250,7 @@
       "tone": "warning",
       "message": [
         "This removes the paper-desktop package (and dependencies nothing else needs).",
-        "Your note files are not touched — only the app itself is removed."
+        "Your designs and settings are not touched — only the app itself is removed."
       ],
       "buttons": [
         {
