@@ -1,5 +1,5 @@
 #!/bin/bash
-for t in pkexec dnf rpm; do
+for t in curl pkexec dnf rpm; do
   command -v "$t" >/dev/null 2>&1 || { echo "The required tool '$t' is missing."; exit 0; }
 done
 if command -v pgrep >/dev/null 2>&1 && { pgrep -x dnf >/dev/null 2>&1 || pgrep -x dnf5 >/dev/null 2>&1; }; then
