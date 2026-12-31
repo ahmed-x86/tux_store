@@ -1,6 +1,6 @@
 [package]
 name = "tux-second-package-manager"
-description = "tux-second-package-manager — secondary package managers (Flatpak, Snap) that work next to the primary backend; SCAFFOLD: availability only"
+description = "tux-second-package-manager — secondary package managers (Flatpak, Snap) that work next to the primary backend"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,9 +13,14 @@ crate-type = ["rlib"]
 # that is not selected is not compiled.
 [features]
 default = []
-flatpak = []
+flatpak = ["dep:quick-xml", "dep:flate2", "dep:serde", "dep:serde_json", "dep:libc"]
 snap = []
 
 [dependencies]
 tux-abi.workspace = true
 log.workspace = true
+quick-xml = { workspace = true, optional = true }
+flate2 = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+libc = { workspace = true, optional = true }

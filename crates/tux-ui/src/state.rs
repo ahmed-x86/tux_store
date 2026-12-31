@@ -11,6 +11,9 @@ use crate::convert;
 use crate::detailed_log::DetailedLogger;
 #[path = "state_log.rs"]
 mod state_log;
+#[path = "state_flatpak.rs"]
+mod state_flatpak;
+use state_flatpak::FlatpakUi;
 use state_log::{FailedImageMeta, ImageMeta};
 use crate::{
     AppView, MainWindow, OpKind, OpPhase, Strings, UiDowngrade, UiEngineOption, UiFeaturedItem,
@@ -444,6 +447,8 @@ pub struct State {
     /// Navigation cards of their settings pages, with every condition already
     /// evaluated for this machine (see [`crate::settings_nav`]).
     second_nav: Vec<crate::settings_nav::ResolvedEntry>,
+    /// Flatpak page / settings state.
+    flatpak: FlatpakUi,
 
     icons: IconLru,
     icon_requested: HashSet<String>,
@@ -464,6 +469,13 @@ pub struct State {
     search: Rc<VecModel<UiPackage>>,
     search_paged: Paged,
     search_query: String,
+    /// Primary-manager results for the current search.
+    search_primary: Vec<Package>,
+    /// Flatpak results for the current search.
+    search_flatpak: Vec<Package>,
+    /// Search source filters (check boxes): primary manager and/or Flatpak.
+    search_source_pkg: bool,
+    search_source_flatpak: bool,
 
     installed: Rc<VecModel<UiPackage>>,
     installed_all: Vec<Package>,
@@ -676,6 +688,7 @@ impl State {
             notices,
             second_managers,
             second_nav,
+            flatpak: FlatpakUi::new(),
             icons: IconLru::default(),
             icon_requested: HashSet::new(),
             visible_ranges: HashMap::new(),
@@ -687,6 +700,10 @@ impl State {
             search: Rc::new(VecModel::default()),
             search_paged: Paged::default(),
             search_query: String::new(),
+            search_primary: Vec::new(),
+            search_flatpak: Vec::new(),
+            search_source_pkg: true,
+            search_source_flatpak: true,
             installed: Rc::new(VecModel::default()),
             installed_all: Vec::new(),
             installed_paged: Paged::default(),
@@ -775,6 +792,7 @@ impl State {
             self.second_managers.clone(),
         ))));
         ui.set_second_nav_entries(self.nav_model());
+        self.flatpak_bind(ui);
         ui.set_engine(self.active_engine_id.as_str().into());
         let opts: Vec<UiEngineOption> = self
             .engine_options
@@ -930,6 +948,17 @@ impl State {
             }
             Message::ScriptEnded { success, .. } => self.on_script_ended(success),
             Message::Unsupported { backend, feature } => self.on_unsupported(backend, feature),
+            msg @ (Message::SecondStatusReady { .. }
+            | Message::SecondDiscoverReady { .. }
+            | Message::SecondSearchReady { .. }
+            | Message::SecondInstalledReady { .. }
+            | Message::SecondUpdatesReady { .. }
+            | Message::SecondRemotesReady { .. }
+            | Message::SecondDetailsReady { .. }
+            | Message::SecondOperationStarted { .. }
+            | Message::SecondOperationOutput { .. }
+            | Message::SecondOperationFinished { .. }
+            | Message::SecondLaunchFinished { .. }) => self.handle_second(msg),
             _ => {}
         }
     }
@@ -977,7 +1006,20 @@ impl State {
         if query != self.search_query {
             return; // a newer query is already on its way
         }
-        self.search_paged.reset(packages);
+        self.search_primary = packages;
+        self.apply_search_results();
+    }
+
+    /// Combine primary and Flatpak results according to the source check boxes.
+    pub fn apply_search_results(&mut self) {
+        let mut list = Vec::new();
+        if self.search_source_pkg {
+            list.extend(self.search_primary.iter().cloned());
+        }
+        if self.search_source_flatpak {
+            list.extend(self.search_flatpak.iter().cloned());
+        }
+        self.search_paged.reset(list);
         self.search.set_vec(Vec::new());
         self.stats.packages_materialized += push_page(
             &mut self.search_paged,
@@ -989,6 +1031,29 @@ impl State {
             ui.set_search_busy(false);
             ui.set_has_more_results(self.search_paged.has_more());
         }
+    }
+
+    pub fn set_search_source_pkg(&mut self, on: bool) {
+        self.search_source_pkg = on;
+        self.apply_search_results();
+    }
+
+    pub fn set_search_source_flatpak(&mut self, on: bool) {
+        self.search_source_flatpak = on;
+        if on {
+            let q = self.search_query.trim().to_string();
+            if !q.is_empty() && self.flatpak.enabled {
+                self.flatpak.search_generation += 1;
+                self.bus.publish(&Message::SecondSearchRequested {
+                    manager: "flatpak".into(),
+                    query: q,
+                    generation: self.flatpak.search_generation,
+                    remote: None,
+                    scope: None,
+                });
+            }
+        }
+        self.apply_search_results();
     }
 
     fn on_details(&mut self, name: String, details: PackageDetails, special: Option<SpecialCase>) {
@@ -1738,9 +1803,13 @@ impl State {
                     || entry.label.eq_ignore_ascii_case(manager)
             });
             if let Some(entry) = found {
-                ui.set_second_manager_id(entry.id.clone());
+                let id = entry.id.clone();
+                ui.set_second_manager_id(id.clone());
                 ui.set_second_manager_title(entry.label.clone());
                 ui.set_view(AppView::SecondPage);
+                if id == "flatpak" {
+                    self.open_flatpak_settings();
+                }
                 return;
             }
             log::warn!("[ui] no compiled secondary package manager matches {manager:?}");
@@ -2069,7 +2138,53 @@ impl State {
 
     /// A card was clicked: packages and scripts both open their own page.
     pub fn app_clicked(&mut self, pkg: Package) {
+        if self.open_flatpak_if_flatpak(&pkg) {
+            return;
+        }
+        if self.open_prefixed_if_any(&pkg.name) {
+            return;
+        }
         self.open_package(pkg, false);
+    }
+
+    pub fn preview_package(&mut self, pkg: Package) {
+        if self.open_flatpak_if_flatpak(&pkg) {
+            return;
+        }
+        if self.open_prefixed_if_any(&pkg.name) {
+            return;
+        }
+        self.load_package(pkg, false, false);
+    }
+
+    /// `categories.json` may contain `flatpak/<id>` or `script/<id>` entries.
+    /// They open the matching Flatpak or add-on package page.
+    pub fn open_prefixed_if_any(&mut self, raw: &str) -> bool {
+        let trimmed = raw.trim();
+        if let Some(rest) = trimmed.strip_prefix("flatpak/") {
+            let (kind, id) = match rest.strip_prefix("runtime/") {
+                Some(n) => (tux_abi::second_package_manager::SecondPackageKind::Runtime, n),
+                None => (tux_abi::second_package_manager::SecondPackageKind::App, rest),
+            };
+            if id.is_empty() {
+                return false;
+            }
+            self.request_flatpak_details(tux_abi::second_package_manager::SecondPackageTarget {
+                manager: "flatpak".into(),
+                native_id: id.to_string(),
+                kind,
+                ..Default::default()
+            });
+            return true;
+        }
+        if let Some(id) = trimmed.strip_prefix("script/") {
+            if id.is_empty() {
+                return false;
+            }
+            self.open_by_name(id.to_string());
+            return true;
+        }
+        false
     }
 
     /// "Run script" on a script's page. When the page knows that a newer
@@ -2804,6 +2919,7 @@ impl State {
         self.bus
             .publish(&Message::engine_changed(&self.active_engine_id));
         self.bus.publish(&Message::UiReady);
+        self.flatpak_startup();
         if !self.backend.is_supported() {
             // The window shows the unsupported state; asking for data would
             // only start spinners nobody can complete.
@@ -3063,11 +3179,13 @@ impl State {
         let q = raw.trim().to_string();
         self.search_query = q.clone();
         let Some(ui) = self.ui.upgrade() else { return };
+        let pkg_ok = self.backend.supports(Feature::Search) || self.backend.supports(Feature::Addons);
+        let flatpak_ok = self.flatpak.enabled;
         // Without a package adapter (apt/dnf) search still answers with
-        // standalone add-on packages, so keep the box usable there.
-        if q.is_empty()
-            || (!self.backend.supports(Feature::Search) && !self.backend.supports(Feature::Addons))
-        {
+        // standalone add-on packages, and Flatpak results when enabled.
+        if q.is_empty() || (!pkg_ok && !flatpak_ok) {
+            self.search_primary.clear();
+            self.search_flatpak.clear();
             self.search_paged.reset(Vec::new());
             self.search.set_vec(Vec::new());
             ui.set_has_more_results(false);
@@ -3075,7 +3193,23 @@ impl State {
             return;
         }
         ui.set_search_busy(true);
-        self.bus.publish(&Message::SearchRequested { query: q });
+        self.search_primary.clear();
+        self.search_flatpak.clear();
+        if pkg_ok {
+            self.bus.publish(&Message::SearchRequested { query: q.clone() });
+        }
+        if flatpak_ok {
+            self.flatpak.search_generation += 1;
+            self.bus.publish(&Message::SecondSearchRequested {
+                manager: "flatpak".into(),
+                query: q,
+                generation: self.flatpak.search_generation,
+                remote: None,
+                scope: None,
+            });
+        } else {
+            self.apply_search_results();
+        }
     }
 
     pub fn more_search(&mut self) {
@@ -3219,11 +3353,10 @@ impl State {
         self.load_package(pkg, from_history, true);
     }
 
-    pub fn preview_package(&mut self, pkg: Package) {
-        self.load_package(pkg, false, false);
-    }
-
     fn load_package(&mut self, pkg: Package, from_history: bool, switch_view: bool) {
+        if self.open_prefixed_if_any(&pkg.name) {
+            return;
+        }
         let Some(ui) = self.ui.upgrade() else { return };
         let in_package_view = matches!(ui.get_view(), AppView::Details | AppView::Addons);
         if !from_history {
@@ -3246,6 +3379,7 @@ impl State {
             ..Default::default()
         });
         ui.set_current_special_case(Default::default());
+        ui.set_current_is_flatpak(false);
         ui.set_accent_idx(accent_for(&pkg.name));
         if ui.get_current_install().phase != OpPhase::Running {
             ui.set_current_install(UiInstallState::default());
@@ -3459,6 +3593,11 @@ impl State {
         let Some(pkg) = self.current.clone() else {
             return;
         };
+        if pkg.repo.starts_with("flatpak") {
+            let scope = if self.flatpak.default_scope == "system" { 1 } else { 0 };
+            self.flatpak_install(scope);
+            return;
+        }
         if pkg.installed {
             return;
         }
@@ -3486,6 +3625,10 @@ impl State {
         let Some(pkg) = self.current.clone() else {
             return;
         };
+        if pkg.repo.starts_with("flatpak") {
+            self.flatpak_update();
+            return;
+        }
         if !pkg.installed || !pkg.update_available {
             return;
         }
@@ -3515,6 +3658,10 @@ impl State {
         let (Some(pkg), Some(mode)) = (self.current.clone(), RemoveMode::from_flag(flag)) else {
             return;
         };
+        if pkg.repo.starts_with("flatpak") {
+            self.flatpak_remove();
+            return;
+        }
         if self.begin_operation(OpKind::Remove, &pkg.name, 0.0) {
             self.bus.publish(&Message::RemoveRequested {
                 name: pkg.name,

@@ -38,10 +38,32 @@ pub fn emit_progress(emit: &TxEmitter, fraction: f64) {
     emit(TxEvent::Progress(fraction.clamp(0.0, 1.0)));
 }
 
+/// Handle allowing an owner to cancel a running operation without holding [`OperationHandle`].
+#[derive(Clone, Default)]
+pub struct CancelHandle {
+    inner: Option<Arc<dyn Fn() + Send + Sync>>,
+}
+
+impl CancelHandle {
+    /// Request cancellation of the associated operation (no-op if unsupported).
+    pub fn cancel(&self) {
+        if let Some(f) = &self.inner {
+            f();
+        }
+    }
+
+    /// True if this operation supports cancellation.
+    pub fn is_supported(&self) -> bool {
+        self.inner.is_some()
+    }
+}
+
 /// Handle to a running (or immediately completed) package transaction.
 pub struct OperationHandle {
     join: Option<JoinHandle<i32>>,
     immediate: i32,
+    cancel_fn: Option<Arc<dyn Fn() + Send + Sync>>,
+    second_error: Option<Arc<std::sync::Mutex<Option<crate::second_package_manager::SecondManagerError>>>>,
 }
 
 impl OperationHandle {
@@ -50,6 +72,21 @@ impl OperationHandle {
         Self {
             join: Some(join),
             immediate: -1,
+            cancel_fn: None,
+            second_error: None,
+        }
+    }
+
+    /// Wrap a background worker thread with an explicit cancellation hook.
+    pub fn cancellable(
+        join: JoinHandle<i32>,
+        cancel_fn: Arc<dyn Fn() + Send + Sync>,
+    ) -> Self {
+        Self {
+            join: Some(join),
+            immediate: -1,
+            cancel_fn: Some(cancel_fn),
+            second_error: None,
         }
     }
 
@@ -58,6 +95,35 @@ impl OperationHandle {
         Self {
             join: None,
             immediate: exit_code,
+            cancel_fn: None,
+            second_error: None,
+        }
+    }
+
+    /// Attach a shared error slot for secondary package managers.
+    pub fn attach_second_error(
+        &mut self,
+        slot: Arc<std::sync::Mutex<Option<crate::second_package_manager::SecondManagerError>>>,
+    ) {
+        self.second_error = Some(slot);
+    }
+
+    /// Store an immediate secondary-manager error on a finished handle.
+    pub fn set_second_error(&mut self, err: crate::second_package_manager::SecondManagerError) {
+        self.second_error = Some(Arc::new(std::sync::Mutex::new(Some(err))));
+    }
+
+    /// Obtain a cloneable handle that can request cancellation while another thread waits.
+    pub fn cancel_handle(&self) -> CancelHandle {
+        CancelHandle {
+            inner: self.cancel_fn.clone(),
+        }
+    }
+
+    /// Request cancellation (default no-op for non-cancellable engines).
+    pub fn cancel(&self) {
+        if let Some(f) = &self.cancel_fn {
+            f();
         }
     }
 
@@ -67,6 +133,14 @@ impl OperationHandle {
             Some(handle) => handle.join().unwrap_or(-1),
             None => self.immediate,
         }
+    }
+
+    /// Block until the operation finishes and return `(exit_code, optional_second_error)`.
+    pub fn wait_result(self) -> (i32, Option<crate::second_package_manager::SecondManagerError>) {
+        let slot = self.second_error.clone();
+        let code = self.wait();
+        let err = slot.and_then(|s| crate::sync::lock(&s).take());
+        (code, err)
     }
 }
 

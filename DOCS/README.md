@@ -11,6 +11,7 @@ what you are changing. A full Arabic translation of every page lives in
 | [ARCHITECTURE.md](ARCHITECTURE.md) | host executable, `.so` modules, message bus, threading, Rust↔Slint boundary |
 | [BUILD_CONFIGURATION.md](BUILD_CONFIGURATION.md) ([عربي](../DOCS_AR/BUILD_CONFIGURATION.md)) | `build.sh` flags, one Cargo feature per backend, how an excluded backend is proven absent, frontend status |
 | [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md) ([عربي](../DOCS_AR/ENGINE_FAMILIES.md)) | ecosystem families, the engine switcher, PackageKit scaffold, secondary package managers (Flatpak/Snap) |
+| [FLATPAK.md](FLATPAK.md) ([عربي](../DOCS_AR/FLATPAK.md)) | implementation blueprint for native Flatpak support in Tux Store: optional secondary manager, CLI adapter, AppStream/add-ons, permissions, EOL/replacement, bus/UI, packaging and tests |
 | [ENGINE_TRAIT.md](ENGINE_TRAIT.md) | `PackageEngine` trait (`tux-prime-package-manager`), shared boundary types, engine implementations |
 | [MESSAGE_BUS.md](MESSAGE_BUS.md) | every message, who sends it and who reacts |
 | [PACKAGE_MODEL.md](PACKAGE_MODEL.md) | shared types in `tux-abi` and text helpers |

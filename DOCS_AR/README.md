@@ -13,6 +13,7 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | الملف التنفيذي المضيف، وحدات `.so`، ناقل الرسائل، الخيوط، الحدود بين Rust وSlint |
 | [BUILD_CONFIGURATION.md](BUILD_CONFIGURATION.md) | أعلام `build.sh`، ميزة Cargo لكل backend، إثبات غياب backend غير مختار، حالة الواجهات |
 | [ENGINE_FAMILIES.md](ENGINE_FAMILIES.md) | عائلات المنظومات، مبدّل المحرك، هيكل PackageKit، مديرو الحزم الثانويون (Flatpak/Snap) |
+| [FLATPAK.md](FLATPAK.md) | مخطط تنفيذ دعم Flatpak الأصلي في Tux Store: المدير الثانوي الاختياري، محوّل CLI، AppStream والإضافات، الصلاحيات، EOL/الاستبدال، الناقل والواجهة، التغليف والاختبارات |
 | [ENGINE_TRAIT.md](ENGINE_TRAIT.md) | سمة `PackageEngine` (`tux-prime-package-manager`)، الأنواع المشتركة عند الحدود، تنفيذات المحركات |
 | [MESSAGE_BUS.md](MESSAGE_BUS.md) | كل رسالة، ومن يرسلها ومن يتفاعل معها |
 | [PACKAGE_MODEL.md](PACKAGE_MODEL.md) | الأنواع المشتركة في `tux-abi` ودوال النصوص |

@@ -519,7 +519,7 @@
           "goto": "mismatch"
         }
       ],
-      "default": "confirm"
+      "default": "kernel_gate"
     },
     "mismatch": {
       "type": "dialog",
@@ -539,7 +539,76 @@
         {
           "label": "Install it anyway",
           "style": "danger",
+          "goto": "kernel_gate"
+        },
+        {
+          "label": "I'll come back later",
+          "exit": true
+        }
+      ]
+    },
+    "kernel_gate": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "driver",
+            "one_of": [
+              "580xx",
+              "470xx",
+              "390xx",
+              "340xx"
+            ]
+          },
+          "goto": "kernel_check"
+        }
+      ],
+      "default": "confirm"
+    },
+    "kernel_check": {
+      "type": "check",
+      "command": {
+        "label": "Checking kernel support online…",
+        "script": "checking-kernel-support-online.sh",
+        "timeout_secs": 25
+      },
+      "capture": "kernel_note",
+      "on_success": "kernel_result",
+      "on_failure": "confirm"
+    },
+    "kernel_result": {
+      "type": "branch",
+      "cases": [
+        {
+          "when": {
+            "var": "kernel_note",
+            "ne": ""
+          },
+          "goto": "kernel_warning"
+        }
+      ],
+      "default": "confirm"
+    },
+    "kernel_warning": {
+      "type": "dialog",
+      "title": "This driver may not build on your kernel yet",
+      "tone": "warning",
+      "message": [
+        "CachyOS has published kernel patches for this driver that are newer than the AUR package, so the AUR package may not contain the fix for your kernel yet.",
+        "",
+        "${kernel_note}",
+        "",
+        "This is only a timing hint, not a certainty. If you continue and the build fails, the driver will not work until the AUR package is updated. The linux-lts kernel is the safer choice for this driver."
+      ],
+      "buttons": [
+        {
+          "label": "Continue anyway",
+          "style": "danger",
           "goto": "confirm"
+        },
+        {
+          "label": "Choose another driver",
+          "goto": "choose_driver"
         },
         {
           "label": "I'll come back later",

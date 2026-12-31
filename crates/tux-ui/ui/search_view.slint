@@ -172,16 +172,64 @@ component SearchResultRow inherits Rectangle {
     }
 }
 
+component SourceCheck inherits Rectangle {
+    in property <string> label;
+    in property <bool> checked: true;
+    callback toggled();
+
+    height: 30px;
+    preferred-width: lbl.preferred-width + 48px;
+    border-radius: 8px;
+    background: ta.has-hover ? Theme.surface1 : Theme.surface0;
+    border-width: 1px;
+    border-color: Theme.surface1;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+    HorizontalLayout {
+        padding-left: 8px;
+        spacing: 8px;
+        Rectangle {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: root.checked ? Theme.blue : Theme.surface2;
+            background: root.checked ? Theme.blue : Theme.surface0;
+            if root.checked : Text {
+                text: "✓";
+                color: Theme.crust;
+                font-size: 11px;
+                font-weight: 800;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        lbl := Text {
+            text: root.label;
+            color: Theme.text;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
 export component SearchView inherits Rectangle {
     in property <string> query: "";
     in property <[UiPackage]> packages;
     in property <bool> has-more: false;
     in property <string> empty-text: "";
     in property <int> refresh-tick: 0;
+    in-out property <bool> source-pkg: true;
+    in-out property <bool> source-flatpak: true;
 
     callback package-selected(UiPackage);
     callback more-clicked();
     callback icons-needed(int, int);
+    callback source-changed(bool, bool);
 
     property <int> selected-index: -1;
     property <bool> has-selection: root.selected-index >= 0 && root.selected-index < root.packages.length;
@@ -239,6 +287,21 @@ export component SearchView inherits Rectangle {
                     padding-top: 18px;
                     spacing: 12px;
                     alignment: start;
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        spacing: 8px;
+                        SourceCheck {
+                            label: "Package manager";
+                            checked: root.source-pkg;
+                            toggled => { root.source-pkg = !root.source-pkg; root.source-changed(root.source-pkg, root.source-flatpak); }
+                        }
+                        SourceCheck {
+                            label: "Flatpak";
+                            checked: root.source-flatpak;
+                            toggled => { root.source-flatpak = !root.source-flatpak; root.source-changed(root.source-pkg, root.source-flatpak); }
+                        }
+                    }
 
                     if root.packages.length == 0 : Rectangle {
                         height: 160px;

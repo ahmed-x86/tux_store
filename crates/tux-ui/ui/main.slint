@@ -19,13 +19,15 @@ import { UpdateTab } from "update_tab.slint";
 import { DetailsView } from "details_view.slint";
 import { SettingsView } from "settings_view.slint";
 import { SecondManagersView, SecondManagerPage } from "second_package_managers_view.slint";
+import { FlatpakView } from "flatpak_view.slint";
+import { UiFlatpakDetails, UiFlatpakUpdate, UiFlatpakRemote } from "types.slint";
 import { AddonsStore } from "addons_store.slint";
 import { BrowseView } from "browse_view.slint";
 
 // Everything Rust needs to name must be re-exported from the main file.
 export { Theme, Strings, AppView, OpPhase, OpKind, UiPackage, UiFeaturedItem, UiSection, UiPackageDependency, UiPackageDetails,
          UiInstallState, UiAddon, UiSpecialCase, UiDowngrade, UiScriptOption, UiScriptButton, UiScriptView, UiScriptInfo,
-         UiTaxonomyEntry, UiEngineOption, UiSecondManager, UiSettingsNav }
+         UiTaxonomyEntry, UiEngineOption, UiSecondManager, UiSettingsNav, UiFlatpakDetails, UiFlatpakUpdate, UiFlatpakRemote }
 
 export component MainWindow inherits Window {
     title: Strings.app-name;
@@ -40,6 +42,9 @@ export component MainWindow inherits Window {
     in-out property <AppView> view: AppView.main;
     in-out property <int> active-tab: 0;       // 0 Home · 1 Updates · 2 Installed
     in-out property <string> search-query;
+    in-out property <bool> current-is-flatpak: false;
+    in-out property <bool> search-source-pkg: true;
+    in-out property <bool> search-source-flatpak: true;
     in-out property <string> installed-filter;
     in-out property <int> installed-type-filter: 0;       // 0 All · 1 Add-ons · 2 Non add-ons
     in-out property <bool> show-console: false;
@@ -120,6 +125,23 @@ export component MainWindow inherits Window {
     in-out property <string> second-manager-id;
     in-out property <string> second-manager-title;
 
+    // ── Flatpak page ──
+    in property <bool> flatpak-available: false;
+    in property <bool> flatpak-implemented: false;
+    in property <bool> flatpak-enabled: true;
+    in property <string> flatpak-default-scope: "user";
+    in property <string> flatpak-status;
+    in property <[UiFlatpakRemote]> flatpak-remotes;
+    in-out property <int> flatpak-tab: 0;
+    in-out property <string> flatpak-query;
+    in property <[UiPackage]> flatpak-discover;
+    in property <[UiPackage]> flatpak-installed;
+    in property <[UiFlatpakUpdate]> flatpak-updates;
+    in property <bool> flatpak-loading: false;
+    in property <string> flatpak-error;
+    in property <UiFlatpakDetails> flatpak-details;
+    in property <bool> flatpak-busy: false;
+
     // ── package-manager backend capabilities (read-only, set from Rust) ──
     in property <bool> backend-supported: true;
     in property <string> backend-message;
@@ -150,6 +172,8 @@ export component MainWindow inherits Window {
     // ── Slint → Rust ──
     callback search-edited(string);
     callback search-submitted(string);
+    callback search-source-pkg-toggled(bool);
+    callback search-source-flatpak-toggled(bool);
     callback home-clicked();
     callback tab-changed(int);
     callback engine-selected(string);
@@ -185,6 +209,28 @@ export component MainWindow inherits Window {
     callback detailed-log-toggled(bool);
     callback clear-log-confirmed();
     callback second-nav-clicked(string);
+    callback second-manager-opened(string);
+    callback menu-flatpak();
+    callback flatpak-back();
+    callback flatpak-tab-changed(int);
+    callback flatpak-query-edited(string);
+    callback flatpak-app-clicked(UiPackage);
+    callback flatpak-details-back();
+    callback flatpak-install(int);
+    callback flatpak-remove();
+    callback flatpak-update();
+    callback flatpak-upgrade-all();
+    callback flatpak-refresh(int);
+    callback flatpak-repair();
+    callback flatpak-cleanup();
+    callback flatpak-run();
+    callback flatpak-kill();
+    callback flatpak-enabled-toggled(bool);
+    callback flatpak-scope-changed(int);
+    callback flatpak-remote-remove(string, string);
+    callback flatpak-remote-add(string, string, string, bool);
+    callback flatpak-remote-modify(string, string, string, string, bool);
+    callback show-console-clicked();
     callback script-button-clicked(int);
     callback script-option-toggled(int);
     callback script-input-edited(string);
@@ -308,6 +354,14 @@ export component MainWindow inherits Window {
                     package-selected(p) => { root.preview-package(p); }
                     more-clicked => { root.request-more-results(); }
                     icons-needed(first, last) => { root.search-icons-needed(first, last); }
+                    source-pkg <=> root.search-source-pkg;
+                    source-flatpak <=> root.search-source-flatpak;
+                    source-changed(pkg, fp) => {
+                        root.search-source-pkg = pkg;
+                        root.search-source-flatpak = fp;
+                        root.search-source-pkg-toggled(pkg);
+                        root.search-source-flatpak-toggled(fp);
+                    }
 
                     DetailsView {
                         horizontal-stretch: 1;
@@ -428,6 +482,8 @@ export component MainWindow inherits Window {
 
         // ═════════════ details screen ═════════════
         if root.view == AppView.details : DetailsView {
+            flatpak-mode: root.current-is-flatpak;
+            flatpak-details: root.flatpak-details;
             search-query <=> root.search-query;
             search-edited(t) => { root.view = AppView.main; root.active-tab = 0; root.search-edited(t); }
             search-submitted(t) => { root.view = AppView.main; root.active-tab = 0; root.search-submitted(t); }
@@ -461,6 +517,9 @@ export component MainWindow inherits Window {
         install-file-clicked => { root.install-file-clicked(); }
         update-clicked => { root.update-clicked(); }
         remove-clicked(mode) => { root.remove-clicked(mode); }
+        flatpak-install-system => { root.flatpak-install(1); }
+        flatpak-run => { root.flatpak-run(); }
+        flatpak-kill => { root.flatpak-kill(); }
         suggestion-clicked(p) => { root.app-clicked(p); }
         member-clicked(p) => { root.app-clicked(p); }
         open-url(repo, name) => { root.open-url(repo, name); }
@@ -558,6 +617,7 @@ export component MainWindow inherits Window {
             root.second-manager-id = id;
             root.second-manager-title = label;
             root.view = AppView.second-page;
+            root.second-manager-opened(id);
         }
     }
 
@@ -566,7 +626,51 @@ export component MainWindow inherits Window {
         manager-title: root.second-manager-title;
         entries: root.second-nav-entries;
         entry-clicked(id) => { root.second-nav-clicked(id); }
+        flatpak-available: root.flatpak-available;
+        flatpak-implemented: root.flatpak-implemented;
+        flatpak-enabled: root.flatpak-enabled;
+        flatpak-default-scope: root.flatpak-default-scope;
+        flatpak-status: root.flatpak-status;
+        flatpak-remotes: root.flatpak-remotes;
+        refresh-tick: root.icon-refresh-tick;
+        flatpak-enabled-toggled(v) => { root.flatpak-enabled-toggled(v); }
+        flatpak-scope-changed(v) => { root.flatpak-scope-changed(v); }
+        flatpak-refresh(v) => { root.flatpak-refresh(v); }
+        flatpak-repair => { root.flatpak-repair(); }
+        flatpak-cleanup => { root.flatpak-cleanup(); }
+        flatpak-remote-remove(n, s) => { root.flatpak-remote-remove(n, s); }
+        flatpak-remote-add(n, u, s, g) => { root.flatpak-remote-add(n, u, s, g); }
+        flatpak-remote-modify(n, s, nn, u, g) => { root.flatpak-remote-modify(n, s, nn, u, g); }
         back-clicked => { root.view = AppView.second-settings; }
+    }
+
+    if root.view == AppView.flatpak : FlatpakView {
+        tab: root.flatpak-tab;
+        query: root.flatpak-query;
+        discover: root.flatpak-discover;
+        installed: root.flatpak-installed;
+        updates: root.flatpak-updates;
+        loading: root.flatpak-loading;
+        status: root.flatpak-status;
+        error: root.flatpak-error;
+        details: root.flatpak-details;
+        busy: root.flatpak-busy;
+        refresh-tick: root.icon-refresh-tick;
+        back-clicked => { root.flatpak-back(); }
+        tab-changed(t) => { root.flatpak-tab = t; root.flatpak-tab-changed(t); }
+        query-edited(q) => { root.flatpak-query = q; root.flatpak-query-edited(q); }
+        app-clicked(p) => { root.flatpak-app-clicked(p); }
+        details-back => { root.flatpak-details-back(); }
+        install-user => { root.flatpak-install(0); }
+        install-system => { root.flatpak-install(1); }
+        remove => { root.flatpak-remove(); }
+        update => { root.flatpak-update(); }
+        upgrade-all => { root.flatpak-upgrade-all(); }
+        refresh-user => { root.flatpak-refresh(0); }
+        refresh-system => { root.flatpak-refresh(1); }
+        run-app => { root.flatpak-run(); }
+        kill-app => { root.flatpak-kill(); }
+        open-console => { root.show-console = true; }
     }
 
     // ═════════════ side menu: Categories / Groups / Repositories ═════════════
@@ -734,6 +838,16 @@ export component MainWindow inherits Window {
                 Rectangle { vertical-stretch: 1; }
 
                 Rectangle { height: 1px; background: Theme.surface0; }
+                if root.flatpak-available && root.flatpak-enabled : MenuRow {
+                    label: Strings.menu-flatpak;
+                    icon: @image-url("repositories.svg");
+                    accent: Theme.blue;
+                    active: root.view == AppView.flatpak;
+                    clicked => {
+                        root.menu-open = false;
+                        root.menu-flatpak();
+                    }
+                }
                 MenuRow {
                     label: Strings.menu-settings;
                     icon: @image-url("settings.svg");

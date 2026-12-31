@@ -1,5 +1,6 @@
+import { Theme } from "theme.slint";
 import { Strings } from "strings.slint";
-import { UiSecondManager, UiSettingsNav } from "types.slint";
+import { UiSecondManager, UiSettingsNav, UiFlatpakRemote } from "types.slint";
 import { SettingsPageShell, SettingsNavCard } from "components/settings_kit.slint";
 
 // Settings > Second package manager settings: one wide row per compiled-in
@@ -21,11 +22,313 @@ export component SecondManagersView inherits SettingsPageShell {
 // One manager's own settings page. The entries are evaluated in Rust: each
 // card can be hidden, marked completed (then it does nothing), or lead to a
 // different setup page depending on the conditions.
+component FlatpakRemoteRow inherits Rectangle {
+    in property <string> remote-name;
+    in property <string> remote-url;
+    in property <string> scope;
+    in property <bool> gpg-verify: true;
+    in property <bool> disabled: false;
+    in-out property <string> edit-name;
+    in-out property <string> edit-url;
+    in-out property <bool> edit-gpg: true;
+    callback save(string, string, string, string, bool);
+    callback remove(string, string);
+
+    init => {
+        root.edit-name = root.remote-name;
+        root.edit-url = root.remote-url;
+        root.edit-gpg = root.gpg-verify;
+    }
+
+    background: Theme.mantle;
+    border-radius: 8px;
+    height: col.preferred-height + 18px;
+    col := VerticalLayout {
+        padding: 9px;
+        spacing: 7px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                horizontal-stretch: 1;
+                text: root.remote-name + " · " + root.scope + (root.disabled ? " · disabled" : "");
+                color: Theme.text;
+                font-size: 12px;
+                font-weight: 600;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                width: 74px;
+                height: 26px;
+                border-radius: 7px;
+                background: rr.has-hover ? Theme.red.transparentize(0.2) : Theme.surface1;
+                rr := TouchArea { mouse-cursor: pointer; clicked => { root.remove(root.remote-name, root.scope); } }
+                Text { text: Strings.flatpak-remove-remote; color: Theme.text; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 30px;
+                border-radius: 6px;
+                background: Theme.surface0;
+                TextInput {
+                    width: parent.width - 10px;
+                    x: 5px;
+                    height: parent.height;
+                    text <=> root.edit-name;
+                    color: Theme.text;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 2;
+                height: 30px;
+                border-radius: 6px;
+                background: Theme.surface0;
+                TextInput {
+                    width: parent.width - 10px;
+                    x: 5px;
+                    height: parent.height;
+                    text <=> root.edit-url;
+                    color: Theme.text;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: "GPG verify"; color: Theme.overlay1; font-size: 11px; vertical-alignment: center; }
+            Rectangle {
+                width: 54px;
+                height: 24px;
+                border-radius: 12px;
+                background: root.edit-gpg ? Theme.green : Theme.surface2;
+                gf := TouchArea { mouse-cursor: pointer; clicked => { root.edit-gpg = !root.edit-gpg; } }
+                Text { text: root.edit-gpg ? "On" : "Off"; color: root.edit-gpg ? Theme.crust : Theme.text; font-size: 10px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            Text { horizontal-stretch: 1; text: ""; }
+            Rectangle {
+                width: 78px;
+                height: 28px;
+                border-radius: 7px;
+                background: sb.has-hover ? Theme.blue.brighter(0.1) : Theme.blue;
+                sb := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.save(root.remote-name, root.scope, root.edit-name, root.edit-url, root.edit-gpg); }
+                }
+                Text { text: "Save"; color: Theme.crust; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+    }
+}
+
+component FlatpakSettingsCard inherits Rectangle {
+    in property <bool> available: false;
+    in property <bool> enabled: true;
+    in property <string> default-scope: "user";
+    in property <string> status;
+    in property <[UiFlatpakRemote]> remotes;
+    in property <int> refresh-tick: 0;
+
+    callback enabled-toggled(bool);
+    callback scope-changed(int);
+    callback refresh(int);
+    callback repair();
+    callback cleanup();
+    callback remote-remove(string, string);
+    callback remote-add(string, string, string, bool);
+    callback remote-modify(string, string, string, string, bool);
+
+    in-out property <string> new-name;
+    in-out property <string> new-url;
+    in-out property <int> new-scope: 0;
+    in-out property <bool> new-gpg: true;
+
+    background: Theme.surface0;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.surface1;
+    height: fp-layout.preferred-height + 32px;
+
+    fp-layout := VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        Text { text: Strings.flatpak-settings; color: Theme.text; font-size: 16px; font-weight: 700; }
+        Text { text: root.status; color: root.available ? Theme.green : Theme.red; font-size: 13px; wrap: word-wrap; }
+
+        HorizontalLayout {
+            spacing: 10px;
+            Text { text: "Enabled"; color: Theme.text; font-size: 13px; vertical-alignment: center; }
+            Rectangle {
+                width: 64px;
+                height: 28px;
+                border-radius: 14px;
+                background: root.enabled ? Theme.green : Theme.surface2;
+                tgl := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.enabled-toggled(!root.enabled); }
+                }
+                Text {
+                    text: root.enabled ? "On" : "Off";
+                    color: root.enabled ? Theme.crust : Theme.text;
+                    font-size: 11px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            Text { text: "Default scope:"; color: Theme.text; font-size: 13px; vertical-alignment: center; }
+            Rectangle {
+                width: 96px;
+                height: 30px;
+                border-radius: 8px;
+                background: sc-ta.has-hover ? Theme.surface2 : Theme.surface1;
+                sc-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.scope-changed(root.default-scope == "user" ? 1 : 0); }
+                }
+                Text {
+                    text: root.default-scope == "system" ? "System" : "User";
+                    color: Theme.text;
+                    font-size: 12px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            Rectangle {
+                height: 32px;
+                width: 190px;
+                border-radius: 8px;
+                background: r1.has-hover ? Theme.surface2 : Theme.surface1;
+                r1 := TouchArea { mouse-cursor: pointer; clicked => { root.refresh(0); } }
+                Text { text: Strings.flatpak-refresh-user; color: Theme.text; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            Rectangle {
+                height: 32px;
+                width: 210px;
+                border-radius: 8px;
+                background: r2.has-hover ? Theme.surface2 : Theme.surface1;
+                r2 := TouchArea { mouse-cursor: pointer; clicked => { root.refresh(1); } }
+                Text { text: Strings.flatpak-refresh-system; color: Theme.text; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            Rectangle {
+                height: 32px;
+                width: 170px;
+                border-radius: 8px;
+                background: r3.has-hover ? Theme.surface2 : Theme.surface1;
+                r3 := TouchArea { mouse-cursor: pointer; clicked => { root.repair(); } }
+                Text { text: Strings.flatpak-repair; color: Theme.text; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            Rectangle {
+                height: 32px;
+                width: 170px;
+                border-radius: 8px;
+                background: r4.has-hover ? Theme.surface2 : Theme.surface1;
+                r4 := TouchArea { mouse-cursor: pointer; clicked => { root.cleanup(); } }
+                Text { text: Strings.flatpak-cleanup; color: Theme.text; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+
+        Text { text: Strings.flatpak-remotes; color: Theme.text; font-size: 14px; font-weight: 700; }
+        for r in root.remotes : FlatpakRemoteRow {
+            remote-name: r.name;
+            remote-url: r.url;
+            scope: r.scope;
+            gpg-verify: r.gpg-verify;
+            disabled: r.disabled;
+            save(n, s, nn, u, g) => { root.remote-modify(n, s, nn, u, g); }
+            remove(n, s) => { root.remote-remove(n, s); }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 32px;
+                border-radius: 6px;
+                background: Theme.mantle;
+                TextInput {
+                    width: parent.width - 12px;
+                    x: 6px;
+                    height: parent.height;
+                    text <=> root.new-name;
+                    color: Theme.text;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 2;
+                height: 32px;
+                border-radius: 6px;
+                background: Theme.mantle;
+                TextInput {
+                    width: parent.width - 12px;
+                    x: 6px;
+                    height: parent.height;
+                    text <=> root.new-url;
+                    color: Theme.text;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+            Rectangle {
+                width: 92px;
+                height: 32px;
+                border-radius: 8px;
+                background: ns.has-hover ? Theme.surface2 : Theme.surface1;
+                ns := TouchArea { mouse-cursor: pointer; clicked => { root.new-scope = root.new-scope == 0 ? 1 : 0; } }
+                Text { text: root.new-scope == 0 ? "User" : "System"; color: Theme.text; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            Rectangle {
+                width: 96px;
+                height: 32px;
+                border-radius: 8px;
+                background: Theme.blue;
+                ab := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.remote-add(root.new-name, root.new-url, root.new-scope == 1 ? "system" : "user", root.new-gpg);
+                        root.new-name = "";
+                        root.new-url = "";
+                    }
+                }
+                Text { text: Strings.flatpak-add-remote; color: Theme.crust; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+    }
+}
+
 export component SecondManagerPage inherits SettingsPageShell {
     in property <string> manager-id;
     in property <string> manager-title;
     in property <[UiSettingsNav]> entries;
+    in property <bool> flatpak-available: false;
+    in property <bool> flatpak-implemented: false;
+    in property <bool> flatpak-enabled: true;
+    in property <string> flatpak-default-scope: "user";
+    in property <string> flatpak-status;
+    in property <[UiFlatpakRemote]> flatpak-remotes;
+    in property <int> refresh-tick: 0;
     callback entry-clicked(string);
+    callback flatpak-enabled-toggled(bool);
+    callback flatpak-scope-changed(int);
+    callback flatpak-refresh(int);
+    callback flatpak-repair();
+    callback flatpak-cleanup();
+    callback flatpak-remote-remove(string, string);
+    callback flatpak-remote-add(string, string, string, bool);
+    callback flatpak-remote-modify(string, string, string, string, bool);
 
     page-title: root.manager-title;
     page-subtitle: "";
@@ -37,5 +340,22 @@ export component SecondManagerPage inherits SettingsPageShell {
         completed: entry.completed;
         enabled: entry.enabled;
         clicked => { root.entry-clicked(entry.id); }
+    }
+
+    if root.manager-id == "flatpak" && root.flatpak-implemented : FlatpakSettingsCard {
+        available: root.flatpak-available;
+        enabled: root.flatpak-enabled;
+        default-scope: root.flatpak-default-scope;
+        status: root.flatpak-status;
+        remotes: root.flatpak-remotes;
+        refresh-tick: root.refresh-tick;
+        enabled-toggled(v) => { root.flatpak-enabled-toggled(v); }
+        scope-changed(v) => { root.flatpak-scope-changed(v); }
+        refresh(v) => { root.flatpak-refresh(v); }
+        repair => { root.flatpak-repair(); }
+        cleanup => { root.flatpak-cleanup(); }
+        remote-remove(n, s) => { root.flatpak-remote-remove(n, s); }
+        remote-add(n, u, s, g) => { root.flatpak-remote-add(n, u, s, g); }
+        remote-modify(n, s, nn, u, g) => { root.flatpak-remote-modify(n, s, nn, u, g); }
     }
 }

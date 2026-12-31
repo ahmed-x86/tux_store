@@ -20,7 +20,9 @@
         "baobab",
         "filelight",
         "bleachbit",
-        "ventoy-bin"
+        "ventoy-bin",
+        "flatpak/org.mozilla.firefox",
+        "script/anicraft-id-1"
       ]
     },
     {

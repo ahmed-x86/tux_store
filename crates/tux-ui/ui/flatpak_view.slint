@@ -1,0 +1,393 @@
+import { Theme } from "theme.slint";
+import { Strings } from "strings.slint";
+import { UiPackage, UiFlatpakDetails, UiFlatpakUpdate } from "types.slint";
+import { FilterChip } from "components/filter_chip.slint";
+import { SearchBox } from "components/search_box.slint";
+
+component FlatpakRow inherits Rectangle {
+    in property <UiPackage> pkg;
+    in property <int> accent-idx: 0;
+    callback clicked();
+
+    height: 64px;
+    border-radius: 12px;
+    background: ta.has-hover ? Theme.surface1 : Theme.surface0;
+    border-width: 1px;
+    border-color: ta.has-hover ? Theme.surface2 : Theme.surface1;
+    animate background { duration: 140ms; }
+
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+
+        Rectangle {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: Theme.accents[mod(root.accent-idx, Theme.accents.length)];
+            if root.pkg.icon.width > 0 : Image {
+                source: root.pkg.icon;
+                width: 40px;
+                height: 40px;
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text { text: root.pkg.pretty-name; color: Theme.text; font-size: 14px; font-weight: 700; overflow: elide; }
+            Text { text: root.pkg.description; color: Theme.overlay1; font-size: 12px; overflow: elide; }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text { text: root.pkg.repo; color: Theme.overlay0; font-size: 11px; horizontal-alignment: right; }
+            Text {
+                text: root.pkg.installed ? (root.pkg.update-available ? root.pkg.installed-version + " → " + root.pkg.version : root.pkg.installed-version) : root.pkg.version;
+                color: root.pkg.update-available ? Theme.yellow : Theme.overlay1;
+                font-size: 11px;
+                horizontal-alignment: right;
+            }
+        }
+    }
+}
+
+// Small text button used for the Flatpak actions.
+component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> danger: false;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: 34px;
+    preferred-width: lbl.preferred-width + 28px;
+    border-radius: 9px;
+    background: !root.enabled ? Theme.surface0.transparentize(0.5)
+        : root.primary ? (ta.has-hover ? Theme.blue.transparentize(0.15) : Theme.blue)
+        : root.danger ? (ta.has-hover ? Theme.red.transparentize(0.1) : Theme.red.transparentize(0.25))
+        : (ta.has-hover ? Theme.surface2 : Theme.surface1);
+    border-width: 1px;
+    border-color: Theme.surface2;
+    opacity: root.enabled ? 1.0 : 0.5;
+
+    ta := TouchArea {
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => { if (root.enabled) { root.clicked(); } }
+    }
+    lbl := Text {
+        text: root.label;
+        color: root.primary ? Theme.crust : Theme.text;
+        font-size: 12px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// Top-level Flatpak page: Discover / Installed / Updates tabs plus an inline
+// detail panel with permissions, EOL warning and actions.
+export component FlatpakView inherits Rectangle {
+    in property <int> tab: 0;
+    in-out property <string> query;
+    in property <[UiPackage]> discover;
+    in property <[UiPackage]> installed;
+    in property <[UiFlatpakUpdate]> updates;
+    in property <bool> loading: false;
+    in property <string> status;
+    in property <string> error;
+    in property <UiFlatpakDetails> details;
+    in property <bool> busy: false;
+    in property <int> refresh-tick: 0;
+
+    callback back-clicked();
+    callback tab-changed(int);
+    callback query-edited(string);
+    callback app-clicked(UiPackage);
+    callback details-back();
+    callback install-user();
+    callback install-system();
+    callback remove();
+    callback update();
+    callback upgrade-all();
+    callback refresh-user();
+    callback refresh-system();
+    callback run-app();
+    callback kill-app();
+    callback open-console();
+
+    background: Theme.base;
+
+    VerticalLayout {
+        // ── header ──
+        Rectangle {
+            height: 66px;
+            background: Theme.mantle;
+            border-color: Theme.surface0;
+            border-width: 1px;
+
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 14px;
+
+                Rectangle {
+                    width: 40px;
+                    height: 36px;
+                    border-radius: 10px;
+                    background: hb.has-hover ? Theme.surface1 : Theme.surface0;
+                    border-color: hb.has-hover ? Theme.blue : Theme.surface1;
+                    border-width: 1px;
+                    hb := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.back-clicked(); }
+                    }
+                    Text {
+                        text: "⟨";
+                        color: hb.has-hover ? Theme.blue : Theme.text;
+                        font-size: 20px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    Text { text: Strings.menu-flatpak; color: Theme.text; font-size: 17px; font-weight: 800; }
+                    Text { text: root.status; color: Theme.overlay1; font-size: 12px; }
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                if !root.details.loaded : HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    FilterChip { label: Strings.flatpak-discover; active: root.tab == 0; clicked => { root.tab-changed(0); } }
+                    FilterChip { label: Strings.flatpak-installed; active: root.tab == 1; clicked => { root.tab-changed(1); } }
+                    FilterChip { label: Strings.flatpak-updates; active: root.tab == 2; clicked => { root.tab-changed(2); } }
+                }
+            }
+        }
+
+        if root.error != "" : Rectangle {
+            height: 40px;
+            background: Theme.red.transparentize(0.85);
+            Text {
+                padding-left: 20px;
+                padding-right: 20px;
+                text: root.error;
+                color: Theme.red;
+                font-size: 13px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        // ── details panel ──
+        if root.details.loaded : Flickable {
+            content-height: details-layout.preferred-height;
+
+            VerticalLayout {
+                padding-left: 32px;
+                padding-right: 32px;
+                padding-top: 24px;
+                padding-bottom: 48px;
+                spacing: 14px;
+
+                details-layout := VerticalLayout {
+                    max-width: 860px;
+                    spacing: 14px;
+
+                    Text { text: root.details.name; color: Theme.text; font-size: 26px; font-weight: 800; }
+                    Text { text: root.details.native-id + (root.details.developer != "" ? " · " + root.details.developer : "") + (root.details.verified ? " · Verified" : ""); color: Theme.overlay1; font-size: 13px; }
+                    Text { text: root.details.summary; color: Theme.text; font-size: 15px; wrap: word-wrap; }
+                    if root.details.eol != "" : Rectangle {
+                        height: eol-lbl.preferred-height + 20px;
+                        background: Theme.yellow.transparentize(0.85);
+                        border-radius: 8px;
+                        eol-lbl := Text {
+                            padding: 10px;
+                            text: "End of life: " + root.details.eol + (root.details.replacement != "" ? " — replacement: " + root.details.replacement : "");
+                            color: Theme.yellow;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+                    if root.details.description != "" : Text {
+                        text: root.details.description;
+                        color: Theme.subtext1;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        ActionButton {
+                            label: root.details.installed-user ? Strings.flatpak-remove : Strings.flatpak-install-user;
+                            primary: !root.details.installed-user;
+                            enabled: !root.busy;
+                            clicked => {
+                                if (root.details.installed-user) { root.remove(); } else { root.install-user(); }
+                            }
+                        }
+                        ActionButton {
+                            label: root.details.installed-system ? Strings.flatpak-remove : Strings.flatpak-install-system;
+                            danger: root.details.installed-system;
+                            enabled: !root.busy;
+                            clicked => {
+                                if (root.details.installed-system) { root.remove(); } else { root.install-system(); }
+                            }
+                        }
+                        if root.details.update-available : ActionButton {
+                            label: Strings.flatpak-update + " (" + root.details.installed-version + " → " + root.details.new-version + ")";
+                            primary: true;
+                            enabled: !root.busy;
+                            clicked => { root.update(); }
+                        }
+                        if root.details.installed-user || root.details.installed-system : ActionButton {
+                            label: Strings.flatpak-run;
+                            enabled: !root.busy;
+                            clicked => { root.run-app(); }
+                        }
+                        if root.details.installed-user || root.details.installed-system : ActionButton {
+                            label: Strings.flatpak-stop;
+                            enabled: !root.busy;
+                            clicked => { root.kill-app(); }
+                        }
+                    }
+
+                    if root.details.remotes != "" : Text {
+                        text: "Remotes: " + root.details.remotes;
+                        color: Theme.overlay1;
+                        font-size: 12px;
+                    }
+
+                    Rectangle { height: 1px; background: Theme.surface0; }
+                    Text { text: Strings.flatpak-permissions; color: Theme.text; font-size: 16px; font-weight: 700; }
+                    if root.details.malformed > 0 : Text {
+                        text: Strings.flatpak-malformed;
+                        color: Theme.yellow;
+                        font-size: 12px;
+                    }
+                    for p in root.details.permissions : Rectangle {
+                        height: max(52px, perm-lbl.preferred-height + 20px);
+                        background: Theme.surface0;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: Theme.surface1;
+                        perm-lbl := VerticalLayout {
+                            padding: 12px;
+                            spacing: 4px;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Text { text: p.title; color: Theme.text; font-size: 13px; font-weight: 700; }
+                                Text {
+                                    text: p.absent ? "Not granted" : p.risk;
+                                    color: p.absent ? Theme.overlay0 : (p.risk == "High" ? Theme.red : (p.risk == "Medium" ? Theme.yellow : Theme.green));
+                                    font-size: 11px;
+                                    font-weight: 700;
+                                }
+                            }
+                            Text { text: p.summary; color: Theme.overlay1; font-size: 12px; wrap: word-wrap; }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── list tabs ──
+        if !root.details.loaded : VerticalLayout {
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 16px;
+            spacing: 12px;
+
+            if root.tab == 0 : HorizontalLayout {
+                spacing: 8px;
+                SearchBox {
+                    text <=> root.query;
+                    placeholder: Strings.search-placeholder;
+                    edited(t) => { root.query-edited(t); }
+                    accepted(t) => { root.query-edited(t); }
+                }
+                ActionButton { label: Strings.flatpak-refresh-user; enabled: !root.busy; clicked => { root.refresh-user(); } }
+                ActionButton { label: Strings.flatpak-refresh-system; enabled: !root.busy; clicked => { root.refresh-system(); } }
+            }
+            if root.tab == 2 : HorizontalLayout {
+                spacing: 8px;
+                ActionButton { label: Strings.flatpak-upgrade-all; primary: true; enabled: !root.busy; clicked => { root.upgrade-all(); } }
+            }
+
+            if root.loading : Text { text: "Loading…"; color: Theme.overlay1; font-size: 13px; }
+            if !root.loading && root.tab == 0 && root.discover.length == 0 : Text { text: Strings.flatpak-empty; color: Theme.overlay1; font-size: 13px; }
+            if !root.loading && root.tab == 1 && root.installed.length == 0 : Text { text: Strings.flatpak-empty; color: Theme.overlay1; font-size: 13px; }
+            if !root.loading && root.tab == 2 && root.updates.length == 0 : Text { text: Strings.flatpak-empty; color: Theme.overlay1; font-size: 13px; }
+
+            Flickable {
+                visible: root.tab == 0 || root.tab == 1;
+                content-height: list-col.preferred-height;
+                VerticalLayout {
+                    list-col := VerticalLayout {
+                        spacing: 8px;
+                        for p in root.discover : FlatpakRow {
+                            visible: root.tab == 0;
+                            height: root.tab == 0 ? 64px : 0px;
+                            pkg: p;
+                            clicked => { root.app-clicked(p); }
+                        }
+                        for p in root.installed : FlatpakRow {
+                            visible: root.tab == 1;
+                            height: root.tab == 1 ? 64px : 0px;
+                            pkg: p;
+                            clicked => { root.app-clicked(p); }
+                        }
+                    }
+                }
+            }
+
+            if root.tab == 2 : Flickable {
+                content-height: upd-col.preferred-height;
+                VerticalLayout {
+                    upd-col := VerticalLayout {
+                        spacing: 8px;
+                        for u in root.updates : Rectangle {
+                            height: 62px;
+                            border-radius: 12px;
+                            background: Theme.surface0;
+                            border-width: 1px;
+                            border-color: Theme.surface1;
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 14px;
+                                spacing: 10px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    spacing: 2px;
+                                    Text { text: u.pretty-name; color: Theme.text; font-size: 14px; font-weight: 700; overflow: elide; }
+                                    Text { text: u.old-version + " → " + u.new-version + " · " + u.scope + (u.eol != "" ? " · EOL: " + u.eol : ""); color: u.eol != "" ? Theme.yellow : Theme.overlay1; font-size: 12px; overflow: elide; }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: Theme.surface0; }
+            HorizontalLayout {
+                spacing: 8px;
+                ActionButton { label: Strings.console-button; clicked => { root.open-console(); } }
+            }
+        }
+    }
+}

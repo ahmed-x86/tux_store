@@ -121,6 +121,12 @@ fn wire(ui: &MainWindow) {
             });
         }
     });
+    ui.on_search_source_pkg_toggled(|on| {
+        with_state(|st| st.set_search_source_pkg(on));
+    });
+    ui.on_search_source_flatpak_toggled(|on| {
+        with_state(|st| st.set_search_source_flatpak(on));
+    });
     ui.on_request_more_results(|| {
         with_state(|st| st.more_search());
     });
@@ -314,6 +320,13 @@ fn wire(ui: &MainWindow) {
     ui.on_second_nav_clicked(|id| {
         with_state(|st| st.second_nav_clicked(id.as_str()));
     });
+    ui.on_second_manager_opened(|id| {
+        with_state(|st| {
+            if id.as_str() == "flatpak" {
+                st.open_flatpak_settings();
+            }
+        });
+    });
     ui.on_clear_icon_cache(|| {
         with_state(|st| st.clear_icon_cache());
     });
@@ -322,6 +335,79 @@ fn wire(ui: &MainWindow) {
     });
     ui.on_clear_log_confirmed(|| {
         with_state(|st| st.clear_detailed_log());
+    });
+
+    // ── Flatpak page / settings ──
+    ui.on_menu_flatpak(|| {
+        with_state(|st| st.open_flatpak_page());
+    });
+    ui.on_flatpak_back(|| {
+        with_state(|st| st.flatpak_back());
+    });
+    ui.on_flatpak_tab_changed(|tab| {
+        with_state(|st| st.flatpak_tab_changed(tab));
+    });
+    ui.on_flatpak_query_edited(|q| {
+        with_state(|st| st.flatpak_query_edited(q.as_str()));
+    });
+    ui.on_flatpak_app_clicked(|pkg| {
+        with_state(|st| st.flatpak_app_clicked(pkg));
+    });
+    ui.on_flatpak_details_back(|| {
+        with_state(|st| st.flatpak_details_back());
+    });
+    ui.on_flatpak_install(|scope| {
+        with_state(|st| st.flatpak_install(scope));
+    });
+    ui.on_flatpak_remove(|| {
+        with_state(|st| st.flatpak_remove());
+    });
+    ui.on_flatpak_update(|| {
+        with_state(|st| st.flatpak_update());
+    });
+    ui.on_flatpak_upgrade_all(|| {
+        with_state(|st| st.flatpak_upgrade_all());
+    });
+    ui.on_flatpak_refresh(|scope| {
+        with_state(|st| st.flatpak_refresh(scope));
+    });
+    ui.on_flatpak_repair(|| {
+        with_state(|st| st.flatpak_repair());
+    });
+    ui.on_flatpak_cleanup(|| {
+        with_state(|st| st.flatpak_cleanup());
+    });
+    ui.on_flatpak_run(|| {
+        with_state(|st| st.flatpak_run());
+    });
+    ui.on_flatpak_kill(|| {
+        with_state(|st| st.flatpak_kill());
+    });
+    ui.on_flatpak_enabled_toggled(|v| {
+        with_state(|st| st.flatpak_enabled_toggled(v));
+    });
+    ui.on_flatpak_scope_changed(|v| {
+        with_state(|st| st.flatpak_scope_changed(v));
+    });
+    ui.on_flatpak_remote_remove(|name, scope| {
+        with_state(|st| st.flatpak_remote_remove(name.as_str(), scope.as_str()));
+    });
+    ui.on_flatpak_remote_add(|name, url, scope, gpg| {
+        with_state(|st| st.flatpak_remote_add(name.as_str(), url.as_str(), scope.as_str(), gpg));
+    });
+    ui.on_flatpak_remote_modify(|name, scope, new_name, new_url, gpg| {
+        with_state(|st| {
+            st.flatpak_remote_modify(
+                name.as_str(),
+                scope.as_str(),
+                new_name.as_str(),
+                new_url.as_str(),
+                gpg,
+            )
+        });
+    });
+    ui.on_show_console_clicked(|| {
+        with_state(|st| st.open_console());
     });
 }
 

@@ -13,6 +13,7 @@
 
 mod catalog;
 mod normalize;
+mod second;
 
 pub use normalize::normalize_arabic;
 
@@ -44,6 +45,8 @@ pub struct SearchModule {
     current_details: Arc<Mutex<Option<String>>>,
     /// Newest search wins: older ones skip publishing their (stale) results.
     search_gen: Arc<AtomicU64>,
+    /// Secondary package managers compiled into this build (Flatpak, …).
+    second: second::Managers,
 }
 
 impl Module for SearchModule {
@@ -139,17 +142,28 @@ impl Module for SearchModule {
                     self.taxonomy_packages(kind, id);
                 }
             }
+            Message::SecondOperationFinished { .. } => {
+                for m in &self.second {
+                    m.invalidate_caches();
+                }
+            }
             Message::OperationFinished { .. }
             | Message::ScriptEnded { .. }
             | Message::ClearIconCache => {
                 *lock(&self.home_cache) = None;
                 lock(&self.details_cache).clear();
                 self.engine.invalidate_caches();
+                for m in &self.second {
+                    m.invalidate_caches();
+                }
             }
             Message::MemoryTick { rss_kb, budget_kb } => {
                 // Over budget: shed every cached details page except the open
                 // one. The Home cache is small and untouched.
                 if rss_kb > budget_kb {
+                    for m in &self.second {
+                        m.shed_caches();
+                    }
                     let open = lock(&self.current_details).clone();
                     let mut cache = lock(&self.details_cache);
                     if cache.len() > 1 {
@@ -163,6 +177,18 @@ impl Module for SearchModule {
                         );
                     }
                 }
+            }
+            msg @ (Message::SecondSearchRequested { .. }
+            | Message::SecondDiscoverRequested { .. }
+            | Message::SecondDetailsRequested { .. }
+            | Message::SecondInstalledRequested { .. }
+            | Message::SecondUpdatesRequested { .. }
+            | Message::SecondAddonsRequested { .. }
+            | Message::SecondRemotesRequested { .. }
+            | Message::SecondStatusRequested { .. }
+            | Message::SecondLocalFileRequested { .. }
+            | Message::SecondUnusedRequested { .. }) => {
+                second::handle(&self.second, self.bus, msg);
             }
             _ => {}
         }
@@ -182,6 +208,7 @@ impl SearchModule {
             details_cache: Arc::default(),
             current_details: Arc::default(),
             search_gen: Arc::default(),
+            second: second::registry(),
         }
     }
 
@@ -493,6 +520,35 @@ fn scan_cover_folders() -> Vec<String> {
 }
 
 /// One `packages_by_name` lookup for the whole curated list, then split into
+/// A `categories.json` entry can point to a non-native package page:
+/// `flatpak/<app-id>` or `script/<script-id>`. It is shown as a normal card;
+/// the UI opens the Flatpak or add-on page for it.
+fn virtual_package(catalog: &Catalog, name: &str) -> Option<Package> {
+    if let Some(rest) = name.strip_prefix("flatpak/") {
+        if rest.is_empty() {
+            return None;
+        }
+        let id = rest.strip_prefix("runtime/").unwrap_or(rest);
+        return Some(Package {
+            name: name.to_string(),
+            title: id.to_string(),
+            repo: "flatpak".into(),
+            description: "Flatpak package".into(),
+            ..Default::default()
+        });
+    }
+    if let Some(id) = name.strip_prefix("script/") {
+        if id.is_empty() {
+            return None;
+        }
+        let script = catalog.scripts.iter().find(|l| l.script.id == id)?;
+        let mut pkg = script.script.package();
+        pkg.name = name.to_string();
+        return Some(pkg);
+    }
+    None
+}
+
 /// sections. On a manager with no package adapter only the script shelf is built.
 fn build_home(engine: &dyn PackageEngine, catalog: &Catalog, scripts_only: bool) -> Vec<Section> {
     let cover_folders = scan_cover_folders();
@@ -520,7 +576,9 @@ fn build_home(engine: &dyn PackageEngine, catalog: &Catalog, scripts_only: bool)
                 packages: def
                     .packages
                     .iter()
-                    .filter_map(|n| by_name.get(n).cloned())
+                    .filter_map(|n| {
+                        by_name.get(n).cloned().or_else(|| virtual_package(catalog, n))
+                    })
                     .collect(),
             })
             .collect();

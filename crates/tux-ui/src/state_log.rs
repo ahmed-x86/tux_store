@@ -422,6 +422,7 @@ impl State {
                     format!("BrowseView ({sec})")
                 }
             }
+            AppView::Flatpak => "FlatpakView".to_string(),
             AppView::SecondSettings => "SecondManagersView".to_string(),
             AppView::SecondPage => {
                 format!("SecondManagerPage ({})", ui.get_second_manager_title())
@@ -529,6 +530,7 @@ impl State {
                     visible_sections.push("TaxonomyEntriesList".to_string());
                 }
             }
+            AppView::Flatpak => visible_sections.push("FlatpakView".to_string()),
             AppView::SecondSettings => visible_sections.push("SecondManagersList".to_string()),
             AppView::SecondPage => visible_sections.push("SecondManagerNavCards".to_string()),
         }

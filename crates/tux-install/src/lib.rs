@@ -10,6 +10,8 @@
 //! owns the bus lifecycle, the `busy` flag, and plan weights learned from
 //! `DetailsReady`.
 
+mod second;
+
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -27,6 +29,7 @@ pub struct InstallModule {
     engine: Arc<dyn PackageEngine>,
     busy: Arc<AtomicBool>,
     plans: Arc<Mutex<HashMap<String, Weights>>>,
+    second: second::SecondTx,
 }
 
 impl Module for InstallModule {
@@ -92,17 +95,21 @@ impl Module for InstallModule {
                 }
             }
             Message::ClearIconCache => lock(&self.plans).clear(),
-            _ => {}
+            other => {
+                let _ = second::handle(&self.second, self.bus, other);
+            }
         }
     }
 }
 
 impl InstallModule {
     fn with_engine(bus: Bus, engine: Arc<dyn PackageEngine>) -> Self {
+        let busy: Arc<AtomicBool> = Arc::default();
         Self {
             bus,
             engine,
-            busy: Arc::default(),
+            second: second::SecondTx::new(busy.clone()),
+            busy,
             plans: Arc::default(),
         }
     }

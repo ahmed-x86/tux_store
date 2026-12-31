@@ -1,6 +1,6 @@
 // Plain data shared between Rust (tux-ui/src) and the .slint views.
 
-export enum AppView { main, details, settings, addons, browse, second-settings, second-page }
+export enum AppView { main, details, settings, addons, browse, second-settings, second-page, flatpak }
 export enum OpPhase { idle, running, done }
 export enum OpKind { install, remove, upgrade, update }
 
@@ -171,6 +171,54 @@ export struct UiScriptView {
     link-url: string,
     input-kind: int,       // 0 no text box · 1 text_input · 2 path_picker
     input-placeholder: string,
+}
+
+// ── Flatpak (secondary package manager) ──
+export struct UiFlatpakPermission {
+    title: string,
+    summary: string,
+    risk: string,
+    absent: bool,
+    items: [string],
+}
+
+export struct UiFlatpakDetails {
+    loaded: bool,
+    native-id: string,
+    name: string,
+    summary: string,
+    description: string,
+    developer: string,
+    categories: string,
+    verified: bool,
+    eol: string,
+    replacement: string,
+    permissions: [UiFlatpakPermission],
+    malformed: int,
+    installed-user: bool,
+    installed-system: bool,
+    update-available: bool,
+    installed-version: string,
+    new-version: string,
+    remotes: string,
+    error: string,
+}
+
+export struct UiFlatpakUpdate {
+    name: string,
+    pretty-name: string,
+    old-version: string,
+    new-version: string,
+    scope: string,
+    eol: string,
+}
+
+export struct UiFlatpakRemote {
+    name: string,
+    url: string,
+    scope: string,
+    gpg-verify: bool,
+    disabled: bool,
 }
 
 // Extra facts on an add-on package's own page.

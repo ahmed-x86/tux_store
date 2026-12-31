@@ -8,7 +8,15 @@
 use crate::backend::{BackendKind, Feature};
 use crate::engine::Engine;
 use crate::script::{ButtonStyle, InputRules, Tone};
+use crate::second_package_manager::{
+    SecondInstallOptions, SecondLocalFile, SecondManagerError, SecondPackageDetails,
+    SecondPackageScope, SecondPackageTarget, SecondRemote, SecondRemoveOptions, SecondUpdate,
+};
 use serde::{Deserialize, Serialize};
+
+fn default_true() -> bool {
+    true
+}
 
 // ───────────────────────────── data types ─────────────────────────────
 
@@ -679,6 +687,305 @@ pub enum Message {
         id: String,
         success: bool,
     },
+
+    // ── secondary package managers (Flatpak, …) ──
+    SecondSearchRequested {
+        manager: String,
+        query: String,
+        #[serde(default)]
+        generation: u64,
+        #[serde(default)]
+        remote: Option<String>,
+        #[serde(default)]
+        scope: Option<SecondPackageScope>,
+    },
+    SecondSearchReady {
+        manager: String,
+        query: String,
+        #[serde(default)]
+        generation: u64,
+        #[serde(default)]
+        packages: Vec<Package>,
+        #[serde(default)]
+        error: Option<SecondManagerError>,
+    },
+    SecondDiscoverRequested {
+        manager: String,
+        #[serde(default)]
+        generation: u64,
+        #[serde(default)]
+        category: Option<String>,
+        #[serde(default)]
+        remote: Option<String>,
+    },
+    SecondDiscoverReady {
+        manager: String,
+        #[serde(default)]
+        generation: u64,
+        #[serde(default)]
+        packages: Vec<Package>,
+        #[serde(default)]
+        categories: Vec<(String, usize)>,
+        #[serde(default)]
+        error: Option<SecondManagerError>,
+    },
+    SecondDetailsRequested {
+        manager: String,
+        target: SecondPackageTarget,
+        #[serde(default)]
+        generation: u64,
+    },
+    SecondDetailsReady {
+        manager: String,
+        target: SecondPackageTarget,
+        #[serde(default)]
+        generation: u64,
+        #[serde(default)]
+        details: Option<SecondPackageDetails>,
+        #[serde(default)]
+        error: Option<SecondManagerError>,
+    },
+    SecondInstalledRequested {
+        manager: String,
+        #[serde(default)]
+        generation: u64,
+        #[serde(default)]
+        include_runtimes: bool,
+    },
+    SecondInstalledReady {
+        manager: String,
+        #[serde(default)]
+        generation: u64,
+        #[serde(default)]
+        packages: Vec<Package>,
+        #[serde(default)]
+        error: Option<SecondManagerError>,
+    },
+    SecondUpdatesRequested {
+        manager: String,
+        #[serde(default)]
+        generation: u64,
+    },
+    SecondUpdatesReady {
+        manager: String,
+        #[serde(default)]
+        generation: u64,
+        #[serde(default)]
+        updates: Vec<SecondUpdate>,
+        #[serde(default)]
+        error: Option<SecondManagerError>,
+    },
+    SecondAddonsRequested {
+        manager: String,
+        target: SecondPackageTarget,
+    },
+    SecondAddonsReady {
+        manager: String,
+        target: SecondPackageTarget,
+        #[serde(default)]
+        packages: Vec<Package>,
+    },
+    SecondRemotesRequested {
+        manager: String,
+    },
+    SecondRemotesReady {
+        manager: String,
+        #[serde(default)]
+        remotes: Vec<SecondRemote>,
+        #[serde(default)]
+        error: Option<SecondManagerError>,
+    },
+    SecondStatusRequested {
+        manager: String,
+        #[serde(default)]
+        refresh: bool,
+    },
+    SecondStatusReady {
+        manager: String,
+        available: bool,
+        implemented: bool,
+        enabled: bool,
+        #[serde(default)]
+        error: Option<SecondManagerError>,
+    },
+    SecondLocalFileRequested {
+        manager: String,
+        path: String,
+    },
+    SecondLocalFileReady {
+        manager: String,
+        preview: SecondLocalFile,
+    },
+    SecondUnusedRequested {
+        manager: String,
+        scope: SecondPackageScope,
+    },
+    SecondUnusedReady {
+        manager: String,
+        scope: SecondPackageScope,
+        #[serde(default)]
+        refs: Vec<SecondPackageTarget>,
+        #[serde(default)]
+        error: Option<SecondManagerError>,
+    },
+
+    // ── secondary icons & screenshots (source-keyed cache) ──
+    SecondIconRequested {
+        manager: String,
+        key: String,
+        native_id: String,
+        #[serde(default)]
+        icon_name: Option<String>,
+        #[serde(default)]
+        icon_url: Option<String>,
+        #[serde(default)]
+        local_icon_paths: Vec<String>,
+        #[serde(default)]
+        size: u32,
+    },
+    SecondIconReady {
+        manager: String,
+        key: String,
+        path: String,
+    },
+    SecondIconFailed {
+        manager: String,
+        key: String,
+    },
+    SecondScreenshotsRequested {
+        manager: String,
+        key: String,
+        native_id: String,
+        #[serde(default)]
+        urls: Vec<String>,
+    },
+    SecondScreenshotsReady {
+        manager: String,
+        key: String,
+        #[serde(default)]
+        images: Vec<String>,
+    },
+
+    // ── secondary transactions (UI → install) and events ──
+    SecondInstallRequested {
+        manager: String,
+        request: SecondPackageTarget,
+        #[serde(default)]
+        options: SecondInstallOptions,
+    },
+    SecondRemoveRequested {
+        manager: String,
+        target: SecondPackageTarget,
+        #[serde(default)]
+        options: SecondRemoveOptions,
+    },
+    SecondUpdateRequested {
+        manager: String,
+        target: SecondPackageTarget,
+    },
+    SecondUpgradeRequested {
+        manager: String,
+        #[serde(default)]
+        scope: Option<SecondPackageScope>,
+    },
+    SecondRefreshCatalogsRequested {
+        manager: String,
+        #[serde(default)]
+        scope: Option<SecondPackageScope>,
+    },
+    SecondRemoteAddRequested {
+        manager: String,
+        name: String,
+        url: String,
+        scope: SecondPackageScope,
+        #[serde(default = "default_true")]
+        gpg_verify: bool,
+    },
+    SecondRemoteRemoveRequested {
+        manager: String,
+        name: String,
+        scope: SecondPackageScope,
+        #[serde(default)]
+        force: bool,
+    },
+    SecondRemoteModifyUrlRequested {
+        manager: String,
+        name: String,
+        new_url: String,
+        scope: SecondPackageScope,
+    },
+    SecondRemoteModifyRequested {
+        manager: String,
+        name: String,
+        #[serde(default)]
+        new_name: String,
+        #[serde(default)]
+        new_url: String,
+        #[serde(default)]
+        gpg_verify: Option<bool>,
+        scope: SecondPackageScope,
+    },
+    SecondLocalInstallRequested {
+        manager: String,
+        path: String,
+        #[serde(default)]
+        options: SecondInstallOptions,
+    },
+    SecondRepairRequested {
+        manager: String,
+        scope: SecondPackageScope,
+    },
+    SecondCleanupRequested {
+        manager: String,
+        scope: SecondPackageScope,
+    },
+    SecondRunRequested {
+        manager: String,
+        target: SecondPackageTarget,
+    },
+    SecondKillRequested {
+        manager: String,
+        target: SecondPackageTarget,
+    },
+    SecondCancelRequested {
+        operation_id: u64,
+    },
+    SecondOperationStarted {
+        manager: String,
+        operation_id: u64,
+        action: String,
+        target: String,
+        #[serde(default)]
+        scope: Option<SecondPackageScope>,
+    },
+    SecondOperationOutput {
+        manager: String,
+        operation_id: u64,
+        text: String,
+    },
+    SecondOperationProgress {
+        manager: String,
+        operation_id: u64,
+        fraction: f64,
+    },
+    SecondOperationFinished {
+        manager: String,
+        operation_id: u64,
+        action: String,
+        target: String,
+        success: bool,
+        exit_code: i32,
+        #[serde(default)]
+        error: Option<SecondManagerError>,
+    },
+    SecondLaunchFinished {
+        manager: String,
+        target: SecondPackageTarget,
+        action: String,
+        success: bool,
+        #[serde(default)]
+        error: Option<SecondManagerError>,
+    },
 }
 
 impl Message {
@@ -769,5 +1076,40 @@ mod tests {
         pkg.version = String::new();
         pkg.set_installed_version("3.0.6-1", true);
         assert!(!pkg.update_available);
+    }
+
+    #[test]
+    fn secondary_messages_roundtrip() {
+        let msgs = vec![
+            Message::SecondSearchRequested {
+                manager: "flatpak".into(),
+                query: "firefox".into(),
+                generation: 42,
+                remote: Some("flathub".into()),
+                scope: Some(SecondPackageScope::User),
+            },
+            Message::SecondInstallRequested {
+                manager: "flatpak".into(),
+                request: SecondPackageTarget {
+                    manager: "flatpak".into(),
+                    native_id: "org.mozilla.firefox".into(),
+                    ..Default::default()
+                },
+                options: SecondInstallOptions::default(),
+            },
+            Message::SecondOperationFinished {
+                manager: "flatpak".into(),
+                operation_id: 7,
+                action: "install".into(),
+                target: "org.mozilla.firefox".into(),
+                success: false,
+                exit_code: 1,
+                error: Some(SecondManagerError::Cancelled),
+            },
+        ];
+        for msg in msgs {
+            let bytes = msg.encode().unwrap();
+            let _decoded = Message::decode(&bytes).unwrap();
+        }
     }
 }

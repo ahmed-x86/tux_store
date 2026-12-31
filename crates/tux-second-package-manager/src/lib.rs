@@ -30,11 +30,11 @@ mod tests {
 
     #[cfg(feature = "flatpak")]
     #[test]
-    fn flatpak_scaffold_is_inert() {
+    fn flatpak_manager_exposes_implemented_capabilities() {
         let m = super::FlatpakManager::new();
         assert_eq!(m.id(), "flatpak");
-        assert!(m.search("x").is_empty());
-        assert!(!m.info().implemented);
+        assert_eq!(m.display_name(), "Flatpak");
+        assert_eq!(m.info().implemented, m.is_available_on_this_system());
     }
 
     #[cfg(feature = "snap")]
